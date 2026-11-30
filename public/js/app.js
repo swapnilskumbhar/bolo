@@ -17,8 +17,6 @@ let ask = null; // follow-up question waiting for an answer
 let failures = 0;
 let lastViaVoice = false;
 let listening = null;
-let handsFree = false; // true while the user is talking turn after turn
-const STOP_WORDS = /^(bas|bas karo|ruko|ruk jao|band karo|mic band|stop|बस|रुको|बंद करो)[s.!]*$/i;
 
 const ICON = { sale: '💰', purchase: '📦', credit_given: '📒', payment_received: '🤝', expense: '🧾' };
 const LABEL = { sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha' };
@@ -40,8 +38,8 @@ const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 
 async function say(text, { listen = false } = {}) {
   $('#hint').textContent = text;
   await speak(text, ui.lang);
-  // Hands-free: after a spoken turn the mic reopens by itself (one silent turn closes it).
-  if ((listen || handsFree) && lastViaVoice && canListen() && navigator.onLine && !listening && !padState && !cust) startListening({ auto: true });
+
+  if (listen && lastViaVoice && canListen() && navigator.onLine) startListening();
 }
 
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
@@ -51,8 +49,6 @@ async function handleText(raw, viaVoice, alts = []) {
   let text = String(raw || '').trim();
   if (!text) return;
   lastViaVoice = viaVoice;
-  if (viaVoice && STOP_WORDS.test(text)) { handsFree = false; showLive(text); return say('Theek hai, mic band. Zarurat ho toh dabaiye.'); }
-  if (viaVoice) handsFree = true;
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
   showLive(text);
@@ -718,8 +714,8 @@ function setMic(state) {
 }
 function setBusy(b) { $('#mic').classList.toggle('busy', b); if (b) $('#hint').textContent = 'Samajh raha hoon…'; }
 
-async function startListening({ auto = false } = {}) {
-  if (listening) { if (!auto) { handsFree = false; listening.stop(); } return; }
+async function startListening() {
+  if (listening) { listening.stop(); return; }
   stopSpeaking();
   if (!canListen()) { $('#hint').textContent = 'Is browser mein voice nahi chalti. Chrome kholiye, ya neeche likhiye.'; return; }
   if (!navigator.onLine) { openPad(); $('#hint').textContent = 'Internet nahi hai. Button se likhiye, sab save hoga.'; return; }
@@ -738,7 +734,6 @@ async function startListening({ auto = false } = {}) {
     setMic('off');
     if (err.code === 'aborted') return;
     if (err.code === 'no-speech') {
-      if (auto && !waitingReply) { handsFree = false; $('#hint').textContent = 'Mic dabaiye aur boliye'; return; }
       if (waitingReply) { $('#hint').textContent = 'Haan ya Nahi dabaiye, ya mic dabakar boliye.'; return; }
       failures++;
       if (failures >= 2) { openPad(); say('Shor zyada hai? Button se likh dijiye.'); } else say('Kuch sunai nahi diya. Phir se boliye.');
