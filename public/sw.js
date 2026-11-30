@@ -1,9 +1,12 @@
 // Network first, cache as fallback: the app shell still opens on a bad connection.
-const CACHE = 'bolo-shell-v1';
+const CACHE = 'bolo-shell-v2';
 const SHELL = ['/', '/styles.css', '/js/app.js', '/js/parser.js', '/js/store.js', '/js/speech.js', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (e) => {
+  // Drop caches from older versions so an update is never hidden behind a stale copy.
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;

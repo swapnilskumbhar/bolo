@@ -92,6 +92,12 @@ export function createStore(storage = globalThis.localStorage) {
     get state() { return state; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     reset() { state = seedState(); save(); },
+    /** Start with an empty book: no customers, entries or cash counts. */
+    clearAll() {
+      state = { version: 1, shopName: state.shopName || 'Meri Dukaan', openingCash: state.openingCash ?? 1000,
+        customers: [], entries: [], cashChecks: [], createdAt: Date.now() };
+      save();
+    },
     customer(id) { return state.customers.find((c) => c.id === id) || null; },
 
     /** Customers shown in lists and matched by voice (archived ones are hidden). */

@@ -827,12 +827,12 @@ function renderPanel() {
     const rows = store.customers().map((c) => ({ ...c, balance: store.balance(c.id), since: store.dueSince(c.id) }))
       .map((c) => ({ ...c, days: c.since ? Math.floor((Date.now() - c.since) / 86400000) : 0 }))
       .sort((a, b) => b.balance - a.balance);
-    p.innerHTML = '<button class="btn ghost" data-act="cust-new">➕ Naya grahak</button>' +
+    p.innerHTML = '<button class="btn ghost" data-act="cust-new">➕ Naya grahak</button>' + (
       rows.map((c) => `<div class="row"><span><button class="cname" data-act="cust-open" data-id="${c.id}">${esc(c.name)}${c.phone ? ' <i title="Number saved">📞</i>' : ''} ›</button>` +
       `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small>` : ''}</span>` +
       `<b class="${c.balance > 0 ? 'due' : c.balance < 0 ? 'adv' : ''}">${c.balance > 0 ? `₹${R(c.balance)} baaki` : c.balance < 0 ? `₹${R(-c.balance)} advance` : 'saaf'}</b>` +
       (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a>` : '<span class="sp"></span>') + '</div>').join('') ||
-      '<p class="muted">Abhi koi grahak nahi.</p>';
+      '<p class="muted">Abhi koi grahak nahi. Boliye: "Naya grahak Raju"</p>');
   } else if (ui.tab === 'entries') {
     const list = store.state.entries.filter((e) => e.book === ui.book).slice(-40).reverse();
     p.innerHTML = '<button class="btn ghost" data-act="undo">↩ Last wala hatao</button>' + list.map((e) => entryRow(e)).join('');
@@ -960,7 +960,19 @@ function bind() {
   });
   $('#lang').value = ui.lang;
   $('#lang').addEventListener('change', (ev) => { ui.lang = ev.target.value; setPref('bolo.lang', ui.lang); });
-  $('#resetDemo').addEventListener('click', () => { if (confirm('Demo data wapas shuru se? Aapki entries hat jayengi.')) { store.reset(); cancelAll(); renderAll(); } });
+  $('#resetDemo').addEventListener('click', () => {
+    if (!confirm('Demo data wapas shuru se? Aapki entries hat jayengi.')) return;
+    store.reset(); cancelAll(); closeCust(); renderAll();
+    window.scrollTo(0, 0);
+    showBriefing(false); // show the morning card again, as on a fresh day
+    toast('✓ Demo data wapas aa gaya');
+  });
+  $('#clearAll').addEventListener('click', () => {
+    if (!confirm('Sab kuch mita dein? Saare grahak, entries aur galla count hat jayenge. Yeh wapas nahi aayega.')) return;
+    store.clearAll(); cancelAll(); closeCust(); renderAll();
+    window.scrollTo(0, 0);
+    toast('✓ Khata khaali. Ab boliye: "Naya grahak Raju"');
+  });
 
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]');
