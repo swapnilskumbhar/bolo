@@ -134,6 +134,13 @@ const REMIND = L('yaad reminder remind whatsapp tagada');
 const REPORT = L('report record statement loan pdf');
 const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
+// Managing customers by voice: "Naya grahak Raju, number 98...", "Imran ka number ...", "Raju ko hata do", "Sunita ka hisaab dikhao".
+const CUST = L('grahak graahak grahaak customer party');
+const ADD_WORDS = L('naya naye nayi new add jodo jod jodna banao');
+const PHONE_WORDS = L('number nambar numbar nanbar mobile mobail phone contact');
+const REMOVE = L('hata hatao hatado hatana mita mitao mitado delete remove nikalo band');
+const SHOW = L('dikhao dikha dikhado kholo khol open');
+const DETAIL = L('hisab hisaab khata details detail entries record');
 
 const HONORIFIC = L('bhai ji bhaiya didi aunty uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
 const STRONG_POST = L('ne ko');
@@ -167,7 +174,7 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
   ...HONORIFIC, ...STRONG_POST, ...WEAK_POST, ...NUM.keys(), ...MULT.keys(), ...FRAC.keys(), ...MOD.keys(),
-  ...L('dilao gae gai aa a')]);
+  ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...L('dilao gae gai aa a naam')]);
 const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS]);
 
 const CONJ = L('aur and plus phir fir then ani tatha');
@@ -404,10 +411,23 @@ function modeOf(t) {
   return null;
 }
 
+/** Pull a 10-digit Indian mobile number out of the sentence ("98765 43210", "+91-98765-43210"). */
+export function findPhone(text) {
+  const s = transliterate(String(text || ''));
+  for (const m of s.matchAll(/\+?\d[\d\s-]{8,16}\d/g)) {
+    let d = m[0].replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+    else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+    if (/^[6-9]\d{9}$/.test(d)) return { phone: d, rest: `${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}` };
+  }
+  return null;
+}
+
 export function parse(text, ctx = {}) {
   const book = ctx.mode === 'ghar' ? 'ghar' : 'dukaan';
   const customers = ctx.customers || [];
-  const { tokens, question: hasQ } = normalize(text);
+  const phoneHit = findPhone(text);
+  const { tokens, question: hasQ } = normalize(phoneHit ? phoneHit.rest : text);
   let toks = numberize(tokens);
   const corr = applyCorrection(toks);
   toks = corr.toks;
@@ -445,6 +465,28 @@ export function parse(text, ctx = {}) {
   };
 
   const hasUpi = has(UPI);
+
+  /* ---------- managing customers ---------- */
+  const anyMention = mention || weakMention;
+  const noAmount = amountsAll.length === 0;
+  let custOp = null;
+  if (phoneHit && noAmount && (anyMention || has(PHONE_WORDS) || has(CUST) || has(ADD_WORDS))) custOp = anyMention?.known ? 'phone' : 'add';
+  else if (has(ADD_WORDS) && has(CUST) && noAmount) custOp = 'add';
+  else if (anyMention && noAmount && has(REMOVE)) custOp = 'delete';
+  else if (anyMention?.known && noAmount && has(SHOW) && (has(DETAIL) || has(CUST))) custOp = 'show';
+  if (custOp) {
+    result.intent = 'customer';
+    result.customer = { op: custOp, phone: phoneHit?.phone || null };
+    if (anyMention) usePerson(anyMention);
+    else {
+      // "Naya grahak Raju Yadav": the name is whatever is left that is not a command word.
+      const name = words.filter((t) => /^[a-z]+$/.test(t.c) && !NOT_A_NAME.has(t.c)).slice(0, 3).map((t) => t.raw).join(' ');
+      if (name) result.person = { id: null, name: titleCase(name), isNew: true };
+    }
+    if (custOp === 'add' && result.person?.id) result.customer.exists = true;
+    result.confidence = result.person || result.candidates ? 0.9 : 0.6;
+    return result;
+  }
 
   /* ---------- commands and questions ---------- */
   if (has(UNDO)) { result.intent = 'undo'; result.confidence = 0.95; return result; }

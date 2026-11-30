@@ -141,3 +141,17 @@ main { padding: 0 16px 24px; }
   #report, #report * { visibility: visible; }
   #report { position: absolute; left: 0; top: 0; width: 100%; }
 }
+
+/* Customers */
+.cname { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cname:hover, .cname:focus-visible { color: var(--brand); text-decoration: underline; }
+.cname i { font-style: normal; font-size: .8rem; }
+.cform label { display: block; font-weight: 600; font-size: .9rem; margin: 10px 0; }
+.cform input { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: inherit; font-weight: 400; }
+.cphone { margin: 6px 0 10px; } .cphone a { color: var(--blue); font-weight: 600; }
+.cbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cbtns .btn.opt { padding: 8px 12px; }
+.sheet h4 { margin: 14px 0 4px; }
+.actions.one { grid-template-columns: 1fr; margin-top: 10px; }
+.btn.danger { background: var(--red); }
+.amount.due { color: var(--red); } .amount.adv { color: var(--blue); }

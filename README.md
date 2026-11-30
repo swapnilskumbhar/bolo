@@ -53,6 +53,17 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Kiska 15 din se zyada baaki hai? | Overdue dues, each with a WhatsApp reminder button |
 | Mahine ka record banao | Monthly record (sales, purchases, dues), printable as PDF |
 | Last wala hata do | Undo |
+| Naya grahak Raju, number 98765 43210 | Adds a customer with a WhatsApp number (read back digit by digit first) |
+| Imran ka number 91234 56780 hai | Saves a customer's number, so 📲 reminders open their chat directly |
+| Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
+| Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
+
+**Customers (Khata tab):** "➕ Naya grahak" adds one by hand. Tap a name to:
+- ✏️ **Badlo**: edit the name or number.
+- 🔀 **Jodo**: merge a misheard duplicate ("Rames") into the right customer, moving all their entries.
+- 🗑️ **Hatao**: remove the customer. Customers with past entries are archived, so old totals stay correct. Saying the same name again later brings them back.
+
+Duplicate names are caught by sound, so "Suneeta" counts as "Sunita".
 
 **Ghar (personal) mode:** "Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80" is saved as three spends totalling 2,580. "Is mahine Zomato pe kitna gaya?" also compares the total with last month.
 
@@ -103,7 +114,7 @@ Chrome mic (Web Speech API, hi-IN / mr-IN / en-IN)
 
 ```bash
 npm install
-npm test      # 23 tests: parser + ledger
+npm test      # parser + ledger tests
 npm start     # http://localhost:3000
 ```
 

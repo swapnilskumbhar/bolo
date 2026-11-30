@@ -38,3 +38,52 @@ test('new customer is created and removed on undo', () => {
   s.undo();
   assert.ok(!s.state.customers.some((c) => c.name === 'Raju'));
 });
+
+test('customers: add with phone, no duplicates, edit', () => {
+  const s = createStore(memory());
+  const r = s.addCustomer('raju yadav', '+91 98765-43210');
+  assert.equal(r.customer.name, 'Raju Yadav');
+  assert.equal(r.customer.phone, '9876543210');
+  assert.equal(s.addCustomer('Suneeta').error, 'exists'); // sounds like Sunita
+  assert.equal(s.addCustomer('  ').error, 'empty');
+  assert.equal(s.addCustomer('Kamal', '12345').error, 'phone');
+  assert.equal(s.updateCustomer(r.customer.id, { name: 'Imran' }).error, 'exists');
+  s.updateCustomer(r.customer.id, { name: 'Raju Bhai', phone: '' });
+  assert.equal(s.customer(r.customer.id).name, 'Raju Bhai');
+  assert.equal(s.customer(r.customer.id).phone, '');
+});
+
+test('customers: delete is blocked with dues, archives with history, restores by name', () => {
+  const s = createStore(memory());
+  assert.equal(s.deleteCustomer('c1').error, 'balance'); // Ramesh Patil owes 400
+  const fresh = s.addCustomer('Kamal').customer;
+  assert.equal(s.deleteCustomer(fresh.id).archived, false);
+  assert.equal(s.customer(fresh.id), null);
+  // Ramesh Sharma: 150 credit, 150 paid -> balance 0 but has history
+  const r = s.deleteCustomer('c2');
+  assert.equal(r.archived, true);
+  assert.ok(!s.customers().some((c) => c.id === 'c2'));
+  assert.equal(s.totals(0).credit > 0, true); // old entries still counted
+  const back = s.addCustomer('Ramesh Sharma');
+  assert.equal(back.restored, true);
+  assert.equal(back.customer.id, 'c2');
+});
+
+test('customers: merge moves entries and balances', () => {
+  const s = createStore(memory());
+  s.add({ book: 'dukaan', intent: 'credit_given', person: { id: null, name: 'Rames', isNew: true }, amount: 100 });
+  const wrong = s.customers().find((c) => c.name === 'Rames');
+  const r = s.mergeCustomers(wrong.id, 'c1');
+  assert.equal(r.moved, 1);
+  assert.equal(s.balance('c1'), 500);
+  assert.equal(s.customer(wrong.id), null);
+});
+
+test('undo keeps a customer that was edited by hand', () => {
+  const s = createStore(memory());
+  s.add({ book: 'dukaan', intent: 'credit_given', person: { id: null, name: 'Kamal', isNew: true }, amount: 50 });
+  const k = s.customers().find((c) => c.name === 'Kamal');
+  s.updateCustomer(k.id, { phone: '9876543210' });
+  s.undo();
+  assert.ok(s.customer(k.id));
+});

@@ -180,3 +180,28 @@ test('yes / no / partial fix', () => {
   assert.equal(readDirection('maine udhaar diya'), 'credit_given');
   assert.equal(readDirection('mujhe mile'), 'payment_received');
 });
+
+test('customer commands by voice', () => {
+  const add = P('Naya grahak Raju, number 98765 43210');
+  assert.equal(add.intent, 'customer');
+  assert.equal(add.customer.op, 'add');
+  assert.equal(add.person.name, 'Raju');
+  assert.equal(add.customer.phone, '9876543210');
+  const hi = P('नया ग्राहक राजू नंबर 98765 43210');
+  assert.equal(hi.customer.op, 'add');
+  assert.equal(hi.customer.phone, '9876543210');
+  assert.equal(P('Naya grahak Raju Yadav').person.name, 'Raju Yadav');
+  const ph = P('Imran ka number +91-98765-43210 hai');
+  assert.equal(ph.customer.op, 'phone');
+  assert.equal(ph.person.id, 'c4');
+  const del = P('Sunita ka khata band karo');
+  assert.equal(del.customer.op, 'delete');
+  assert.equal(del.person.id, 'c3');
+  assert.equal(P('Ramesh ko hata do').candidates.length, 2);
+  const show = P('Sunita ka hisaab dikhao');
+  assert.equal(show.customer.op, 'show');
+  // These must keep their old meaning.
+  assert.equal(P('Last wala hata do').intent, 'undo');
+  assert.equal(P('Sunita ka kitna baaki hai').intent, 'query');
+  assert.equal(P('Ramesh Patil ko 460 udhaar diya').intent, 'credit_given');
+});

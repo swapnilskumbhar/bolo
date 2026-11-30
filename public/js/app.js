@@ -24,12 +24,13 @@ const CAT_WORD = { Food: 'khane', 'Food delivery': 'Zomato Swiggy', Travel: 'aan
 const CATS = ['Food', 'Food delivery', 'Travel', 'Groceries', 'Bills', 'Shopping', 'Health', 'Other'];
 const EXAMPLES = {
   dukaan: ['Ramesh ko 460 udhaar diya', 'Sunita ne 200 Paytm kiye', 'Imran ke 500 cash aa gaye', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe',
-    'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do'],
+    'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do',
+    'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao'],
   ghar: ['Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
     'Is mahine Zomato pe kitna gaya?', 'Last wala hata do'],
 };
 
-const ctx = () => ({ mode: ui.book, customers: store.state.customers });
+const ctx = () => ({ mode: ui.book, customers: store.customers() });
 const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 'expense'].includes(i);
 
 /* ------------------------------ speaking ------------------------------ */
@@ -84,6 +85,7 @@ function route(r) {
   if (r.intent === 'undo') return doUndo();
   if (r.intent === 'query') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : answerQuery(r);
   if (r.intent === 'remind') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doRemind(r);
+  if (r.intent === 'customer') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doCustomer(r);
   const q = needQuestion(r);
   if (q) return askQuestion(r, q);
   if (!isMoney(r.intent)) return notUnderstood();
@@ -126,7 +128,7 @@ function applyAnswer(i, text) {
     entry.amount = a;
     if (entry.items?.length === 1) entry.items[0].amount = a;
   } else if (q.type === 'person') {
-    const p = resolvePersonName(text, store.state.customers);
+    const p = resolvePersonName(text, store.customers());
     if (!p) return false;
     if (p.ambiguous) entry.candidates = p.candidates; else entry.person = p;
   } else if (q.type === 'category') {
@@ -225,6 +227,11 @@ function applyFix(e, text) {
 function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
+  if (pending.kind === 'customer') {
+    if (yn.answer === 'no') return cancelAll('Theek hai, kuch nahi badla.');
+    pending = null;
+    return handleCommand(text);
+  }
   if (yn.answer === 'no') {
     if (yn.rest && applyFix(pending, yn.rest)) return route(pending);
     cancelAll('Theek hai, nahi likha. Phir se boliye.');
@@ -237,6 +244,7 @@ function handleConfirmReply(text) {
 
 function commit() {
   if (!pending) return;
+  if (pending.kind === 'customer') return commitCustomer();
   const e = store.add(pending);
   pending = null;
   failures = 0;
@@ -265,6 +273,205 @@ function describe(e) {
   const what = e.items?.filter((i) => i.name).map((i) => i.name).join(', ');
   const parts = [LABEL[e.intent] || e.intent, p, what, `₹${R(e.amount)}`].filter(Boolean);
   return parts.join(' · ');
+}
+
+/* ------------------------------ customers by voice ------------------------------ */
+const fmtPhone = (p) => (p ? `${p.slice(0, 5)} ${p.slice(5)}` : '');
+const sayDigits = (p) => p.split('').join(' ');
+const balanceText = (b) => (b > 0 ? `₹${R(b)} baaki` : b < 0 ? `₹${R(-b)} advance` : 'hisaab saaf');
+const CUST_ERR = {
+  empty: () => 'Naam likhiye.',
+  phone: () => 'Mobile number 10 digit ka hona chahiye (6, 7, 8 ya 9 se shuru).',
+  exists: (r) => `${r.customer.name} naam ka grahak pehle se hai.`,
+  missing: () => 'Yeh grahak nahi mila.',
+  balance: (r) => (r.balance > 0 ? `${r.customer.name} ka ₹${R(r.balance)} baaki hai. Pehle hisaab saaf kijiye, phir hatayenge.`
+    : `${r.customer.name} ka ₹${R(-r.balance)} advance jama hai. Pehle lauta dijiye, phir hatayenge.`),
+};
+const custError = (r) => (CUST_ERR[r.error] || CUST_ERR.missing)(r);
+
+function doCustomer(r) {
+  failures = 0;
+  let { op } = r.customer;
+  const p = r.person;
+  if (op === 'show') {
+    if (!p?.id) { showInfo('🔍', `${p?.name || 'Is naam'} ka khata nahi mila.`); return say(`${p?.name || 'Is naam'} ka khata nahi mila.`); }
+    cancelAll();
+    openCustomer(p.id);
+    return say(`${p.name}: ${balanceText(store.balance(p.id)).replace('₹', '')}.`);
+  }
+  if (op === 'add') {
+    if (!p?.name) { cancelAll(); openCustomerForm(null, { phone: r.customer.phone || '' }); return say('Naye grahak ka naam boliye ya likhiye.'); }
+    if (p.id) {
+      if (!r.customer.phone) { cancelAll(); openCustomer(p.id); return say(`${p.name} pehle se khate mein hai.`); }
+      op = 'phone';
+    }
+  }
+  if (op === 'phone' && !p?.id) op = 'add';
+  if (op === 'delete') {
+    if (!p?.id) { const t = `${p?.name || 'Is naam'} naam ka grahak nahi mila.`; showInfo('🔍', t); return say(t); }
+    const bal = store.balance(p.id);
+    if (bal !== 0) { const t = custError({ error: 'balance', balance: bal, customer: p }); showInfo('⚠️', t); return say(t); }
+  }
+  pending = { kind: 'customer', op, person: p, phone: r.customer.phone || '', text: r.text };
+  ask = null;
+  renderCustomerConfirm();
+  say(customerReadback(pending), { listen: true });
+}
+
+function customerReadback(c, spoken = true) {
+  const name = c.person.name;
+  const num = spoken ? sayDigits(c.phone) : fmtPhone(c.phone);
+  if (c.op === 'add') return `Naya grahak ${name}${c.phone ? `, number ${num}` : ''}. Sahi hai?`;
+  if (c.op === 'phone') return `${name} ka number ${num} save karoon? Sahi hai?`;
+  const n = store.entriesOf(c.person.id).length;
+  return `${name} ko khate se hata doon?${n ? ` Purani ${n} entries record mein rahengi.` : ''} Sahi hai?`;
+}
+
+function renderCustomerConfirm() {
+  const c = pending;
+  const badge = { add: '➕ Naya grahak', phone: '📞 Number', delete: '🗑️ Grahak hatana' }[c.op];
+  const bal = c.person.id ? `<small>${balanceText(store.balance(c.person.id))}</small>` : '';
+  renderCard(`<div class="card-head"><span class="badge ${c.op === 'delete' ? 'expense' : 'info'}">${badge}</span>` +
+    '<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>' +
+    `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>` +
+    (c.phone ? `<div class="amount sm">📞 ${fmtPhone(c.phone)}</div>` : '') +
+    `<p class="say">${esc(customerReadback(c, false))}</p>` +
+    '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
+}
+
+function commitCustomer() {
+  const c = pending;
+  pending = null;
+  let r;
+  if (c.op === 'add') r = store.addCustomer(c.person.name, c.phone);
+  else if (c.op === 'phone') r = store.updateCustomer(c.person.id, { phone: c.phone });
+  else r = store.deleteCustomer(c.person.id);
+  renderCard(null);
+  renderAll();
+  if (r.error) { const t = custError(r); showInfo('⚠️', t); return say(t); }
+  failures = 0;
+  const name = r.customer.name;
+  if (c.op === 'delete') { toast(`🗑️ ${name} ko khate se hata diya`); return say(`${name} ko hata diya.`); }
+  setTab('khata');
+  if (c.op === 'add') { toast(`✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${name}`); return say(`${name} khate mein jud gaye.`); }
+  toast(`✓ ${name} ka number save: ${fmtPhone(r.customer.phone)}`);
+  return say(`${name} ka number save ho gaya.`);
+}
+
+/* ------------------------------ customer sheet ------------------------------ */
+let cust = null; // { mode: 'view'|'form'|'merge'|'confirmMerge'|'confirmDelete', id, target, note, error, prefill }
+
+function openCustomer(id) { cust = { mode: 'view', id }; renderCust(); $('#cust').classList.remove('hidden'); }
+function openCustomerForm(id = null, prefill = null) {
+  cust = { mode: 'form', id, prefill };
+  renderCust();
+  $('#cust').classList.remove('hidden');
+  setTimeout(() => $('#cust input[name="name"]')?.focus(), 50);
+}
+function closeCust() { $('#cust').classList.add('hidden'); cust = null; }
+
+function customerInfo(id) {
+  const c = store.customer(id);
+  if (!c) return null;
+  const since = store.dueSince(id);
+  return { ...c, balance: store.balance(id), days: since ? Math.floor((Date.now() - since) / 86400000) : 0 };
+}
+
+function entryRow(e, withName = true) {
+  const inflow = e.intent === 'sale' || e.intent === 'payment_received';
+  const when = new Date(e.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const mode = e.intent === 'credit_given' ? 'udhaar' : partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'cash')).join('+');
+  let label = describe(e).split(' · ').slice(0, -1);
+  if (!withName) label = [LABEL[e.intent] || e.intent];
+  return `<div class="row"><span>${ICON[e.intent] || ''} ${esc(label.join(' · '))}<small>${when} · ${mode}</small></span>` +
+    `<b class="${inflow ? 'in' : e.intent === 'credit_given' ? 'due' : 'out'}">${inflow ? '+' : '−'}₹${R(e.amount)}</b></div>`;
+}
+
+function renderCust() {
+  const s = cust;
+  if (!s) return;
+  const c = s.id ? customerInfo(s.id) : null;
+  if (s.id && !c) return closeCust();
+  let title = c ? `👤 ${esc(c.name)}` : '➕ Naya grahak';
+  let body = '';
+  const back = (label = 'Rehne do') => `<button type="button" class="btn no" data-cs="${c ? 'view' : 'close'}">${label}</button>`;
+  if (s.mode === 'form') {
+    if (c) title = `✏️ ${esc(c.name)}`;
+    const name = s.prefill?.name ?? c?.name ?? '';
+    const phone = s.prefill?.phone ?? c?.phone ?? '';
+    body = '<form class="cform" data-form="cust" novalidate>' +
+      `<label>Naam<input name="name" value="${esc(name)}" maxlength="40" autocomplete="off" placeholder="Jaise: Raju Yadav"></label>` +
+      `<label>Mobile (WhatsApp ke liye)<input name="phone" value="${esc(fmtPhone(phone) || phone)}" inputmode="tel" maxlength="16" autocomplete="off" placeholder="98765 43210"></label>` +
+      (s.error ? `<p class="warn">${esc(s.error)}</p>` : '') +
+      `<div class="actions"><button class="btn yes">✓ Save</button>${back()}</div></form>`;
+  } else if (s.mode === 'view') {
+    const list = store.entriesOf(c.id);
+    body = `<div class="amount ${c.balance > 0 ? 'due' : c.balance < 0 ? 'adv' : ''}">${balanceText(c.balance)}</div>` +
+      (c.balance > 0 && c.days ? `<p class="muted">${c.days} din se baaki</p>` : '') +
+      `<p class="cphone">📞 ${c.phone ? `<a href="tel:+91${c.phone}">${fmtPhone(c.phone)}</a>` : '<span class="muted">Number nahi hai. ✏️ Badlo dabakar jodiye.</span>'}</p>` +
+      '<div class="cbtns">' +
+      (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}">📲 Yaad dilao</a>` : '') +
+      '<button class="btn sm opt" data-cs="edit">✏️ Badlo</button><button class="btn sm opt" data-cs="merge">🔀 Jodo</button>' +
+      '<button class="btn sm opt" data-cs="delete">🗑️ Hatao</button></div>' +
+      (s.note ? `<p class="warn">${esc(s.note)}</p>` : '') +
+      `<h4>Entries (${list.length})</h4>` + (list.map((e) => entryRow(e, false)).join('') || '<p class="muted">Abhi koi entry nahi.</p>');
+  } else if (s.mode === 'confirmDelete') {
+    if (c.balance !== 0) {
+      body = `<p class="warn">${esc(custError({ error: 'balance', balance: c.balance, customer: c }))}</p><div class="actions">${back('Theek hai')}</div>`;
+    } else {
+      const n = store.entriesOf(c.id).length;
+      body = `<p class="q">${esc(c.name)} ko khate se hatayein?</p>` +
+        `<p class="muted">${n ? `Purani ${n} entries record aur totals mein rahengi; sirf naam list se hatega.` : 'Iski koi entry nahi hai.'}</p>` +
+        `<div class="actions"><button class="btn yes danger" data-cs="do-delete">🗑️ Haan, hatao</button>${back('Nahi')}</div>`;
+    }
+  } else if (s.mode === 'merge') {
+    const others = store.customers().filter((o) => o.id !== c.id);
+    body = `<p class="q">${esc(c.name)} ki entries kis grahak mein jodein?</p>` +
+      '<p class="muted">Ek hi aadmi do naam se ban gaya ho tab, jaise galat suna "Rames" ko "Ramesh Patil" mein.</p>' +
+      (others.length ? `<div class="opts">${others.map((o) => `<button class="btn opt" data-cs="merge-to" data-id="${o.id}">${esc(o.name)}</button>`).join('')}</div>`
+        : '<p class="muted">Koi aur grahak nahi hai.</p>') + `<div class="actions one">${back()}</div>`;
+  } else if (s.mode === 'confirmMerge') {
+    const t = store.customer(s.target);
+    const n = store.entriesOf(c.id).length;
+    body = `<p class="q">${esc(c.name)} ki ${n} entries ${esc(t?.name)} mein chali jayengi, aur "${esc(c.name)}" naam hat jayega. Pakka?</p>` +
+      `<p class="muted">Baad mein ${esc(t?.name)} ka baaki: ${balanceText(store.balance(s.target) + c.balance)}</p>` +
+      `<div class="actions"><button class="btn yes" data-cs="do-merge">🔀 Haan, jodo</button>${back('Nahi')}</div>`;
+  }
+  $('#cust').innerHTML = `<div class="sheet-in"><div class="card-head"><b>${title}</b><button class="x" data-cs="close" aria-label="Band karo">✕</button></div>${body}</div>`;
+}
+
+function saveCustForm(f) {
+  const name = f.elements.name.value, phone = f.elements.phone.value;
+  const r = cust.id ? store.updateCustomer(cust.id, { name, phone }) : store.addCustomer(name, phone);
+  if (r.error) { cust.error = custError(r); cust.prefill = { name, phone }; renderCust(); return; }
+  toast(cust.id ? `✓ Badal diya: ${r.customer.name}` : `✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${r.customer.name}`);
+  cust = { mode: 'view', id: r.customer.id };
+  renderAll();
+  renderCust();
+}
+
+function onCustClick(ev) {
+  if (ev.target === ev.currentTarget) return closeCust(); // tap outside the sheet
+  const b = ev.target.closest('[data-cs]');
+  if (!b || !cust) return;
+  const k = b.dataset.cs;
+  const id = cust.id;
+  if (k === 'close') return closeCust();
+  if (k === 'view') cust = { mode: 'view', id };
+  else if (k === 'edit') cust = { mode: 'form', id };
+  else if (k === 'merge') cust = { mode: 'merge', id };
+  else if (k === 'merge-to') cust = { mode: 'confirmMerge', id, target: b.dataset.id };
+  else if (k === 'delete') cust = { mode: 'confirmDelete', id };
+  else if (k === 'do-delete') {
+    const r = store.deleteCustomer(id);
+    if (r.error) cust = { mode: 'view', id, note: custError(r) };
+    else { closeCust(); renderAll(); toast(`🗑️ ${r.customer.name} ko khate se hata diya`); return; }
+  } else if (k === 'do-merge') {
+    const r = store.mergeCustomers(id, cust.target);
+    if (r.error) cust = { mode: 'view', id, note: custError(r) };
+    else { cust = { mode: 'view', id: r.customer.id }; renderAll(); toast(`🔀 ${r.moved} entries ${r.customer.name} mein jod di`); }
+  }
+  renderCust();
 }
 
 /* ------------------------------ commands ------------------------------ */
@@ -327,6 +534,7 @@ function answerQuery(r) {
     else {
       big = store.balance(p.id);
       text = big > 0 ? `${p.name} ka ${R(big)} rupaye baaki hai.` : big < 0 ? `${p.name} ka ${R(-big)} advance jama hai.` : `${p.name} ka hisaab saaf hai.`;
+      extra = `<button class="btn ghost" data-act="cust-open" data-id="${p.id}">📒 ${esc(p.name)} ka poora hisaab</button>`;
     }
   } else if (q.type === 'spend') {
     const t = store.totals(from, to, 'ghar');
@@ -382,7 +590,7 @@ async function aiParse(text) {
   try {
     const res = await fetch('/api/parse', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ text, book: ui.book, customers: store.state.customers.map((c) => c.name) }),
+      body: JSON.stringify({ text, book: ui.book, customers: store.customers().map((c) => c.name) }),
     });
     if (!res.ok) return null;
     const a = await res.json();
@@ -394,7 +602,7 @@ async function aiParse(text) {
       confidence: a.confidence ?? 0.8, source: 'ai',
     };
     if (a.person_name) {
-      const p = resolvePersonName(a.person_name, store.state.customers);
+      const p = resolvePersonName(a.person_name, store.customers());
       if (p?.ambiguous) r.candidates = p.candidates; else r.person = p;
     }
     return r;
@@ -488,7 +696,7 @@ function renderAsk() {
   if (q.options) body = `<div class="opts">${q.options.map((o, i) => `<button class="btn opt" data-act="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
   if (q.type === 'amount') body = '<form class="inline" data-form="amount"><input inputmode="decimal" placeholder="₹ amount" aria-label="Amount"><button class="btn yes">OK</button></form>';
   if (q.type === 'person') {
-    body = `<div class="opts">${store.state.customers.slice(0, 8).map((c, i) => `<button class="btn opt" data-act="pick" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>` +
+    body = `<div class="opts">${store.customers().slice(0, 8).map((c, i) => `<button class="btn opt" data-act="pick" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>` +
       '<form class="inline" data-form="person"><input placeholder="Naya naam" aria-label="Naam"><button class="btn yes">OK</button></form>';
   }
   const ctxLine = entry.amount != null ? `<div class="amount sm">₹${R(entry.amount)}</div>` : '';
@@ -527,22 +735,18 @@ function renderPanel() {
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-selected="${ui.tab === k}">${l}</button>`).join('');
   const p = $('#panel');
   if (ui.tab === 'khata') {
-    const rows = store.state.customers.map((c) => ({ ...c, balance: store.balance(c.id), since: store.dueSince(c.id) }))
+    const rows = store.customers().map((c) => ({ ...c, balance: store.balance(c.id), since: store.dueSince(c.id) }))
       .map((c) => ({ ...c, days: c.since ? Math.floor((Date.now() - c.since) / 86400000) : 0 }))
       .sort((a, b) => b.balance - a.balance);
-    p.innerHTML = rows.map((c) => `<div class="row"><span>${esc(c.name)}${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small>` : ''}</span>` +
+    p.innerHTML = '<button class="btn ghost" data-act="cust-new">➕ Naya grahak</button>' +
+      rows.map((c) => `<div class="row"><span><button class="cname" data-act="cust-open" data-id="${c.id}">${esc(c.name)}${c.phone ? ' <i title="Number saved">📞</i>' : ''} ›</button>` +
+      `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small>` : ''}</span>` +
       `<b class="${c.balance > 0 ? 'due' : c.balance < 0 ? 'adv' : ''}">${c.balance > 0 ? `₹${R(c.balance)} baaki` : c.balance < 0 ? `₹${R(-c.balance)} advance` : 'saaf'}</b>` +
       (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a>` : '<span class="sp"></span>') + '</div>').join('') ||
       '<p class="muted">Abhi koi grahak nahi.</p>';
   } else if (ui.tab === 'entries') {
     const list = store.state.entries.filter((e) => e.book === ui.book).slice(-40).reverse();
-    p.innerHTML = '<button class="btn ghost" data-act="undo">↩ Last wala hatao</button>' + list.map((e) => {
-      const inflow = e.intent === 'sale' || e.intent === 'payment_received';
-      const when = new Date(e.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-      const mode = e.intent === 'credit_given' ? 'udhaar' : partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'cash')).join('+');
-      return `<div class="row"><span>${ICON[e.intent] || ''} ${esc(describe(e).split(' · ').slice(0, -1).join(' · '))}<small>${when} · ${mode}</small></span>` +
-        `<b class="${inflow ? 'in' : e.intent === 'credit_given' ? 'due' : 'out'}">${inflow ? '+' : '−'}₹${R(e.amount)}</b></div>`;
-    }).join('');
+    p.innerHTML = '<button class="btn ghost" data-act="undo">↩ Last wala hatao</button>' + list.map((e) => entryRow(e)).join('');
   } else if (ui.tab === 'report') {
     const rep = store.monthReport();
     const t = rep.totals;
@@ -616,7 +820,7 @@ function renderPad() {
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'].map((k) => `<button data-pad="key" data-v="${k}">${k}</button>`).join('') +
       `</div><button class="btn yes wide" data-pad="next" ${s.digits && Number(s.digits) > 0 ? '' : 'disabled'}>Aage ➜</button>`;
   } else if (s.step === 'person') {
-    body = `<h3>Kiska?</h3><div class="grid names">${store.state.customers.map((c) => `<button class="big sm" data-pad="person" data-v="${c.id}">${esc(c.name)}</button>`).join('')}</div>` +
+    body = `<h3>Kiska?</h3><div class="grid names">${store.customers().map((c) => `<button class="big sm" data-pad="person" data-v="${c.id}">${esc(c.name)}</button>`).join('')}</div>` +
       '<form class="inline" data-form="padperson"><input placeholder="Naya naam" aria-label="Naya naam"><button class="btn yes">OK</button></form>';
   } else if (s.step === 'category') {
     body = `<h3>Kis cheez pe?</h3><div class="grid">${CATS.map((c) => `<button class="big sm" data-pad="cat" data-v="${c}">${c}</button>`).join('')}</div>`;
@@ -681,10 +885,12 @@ function bind() {
     else if (act === 'opt' && ask) { stopSpeaking(); listening?.abort(); handleAnswer('', Number(a.dataset.i)); }
     else if (act === 'pick' && ask) {
       stopSpeaking(); listening?.abort();
-      const c = store.state.customers[Number(a.dataset.i)];
+      const c = store.customers()[Number(a.dataset.i)];
       ask.entry.person = { id: c.id, name: c.name };
       const entry = ask.entry; ask = null; route(entry);
-    } else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
+    } else if (act === 'cust-new') openCustomerForm();
+    else if (act === 'cust-open') openCustomer(a.dataset.id);
+    else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
     else if (act === 'print') window.print();
   });
   $('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
@@ -693,13 +899,14 @@ function bind() {
     const f = ev.target.closest('form[data-form]');
     if (!f) return;
     ev.preventDefault();
+    if (f.dataset.form === 'cust') { if (cust) saveCustForm(f); return; }
     const v = f.querySelector('input').value.trim();
     if (!v) return;
     stopSpeaking(); listening?.abort();
     if (f.dataset.form === 'amount' && ask) handleAnswer(v, readAmount(v) != null ? readAmount(v) : null);
     else if (f.dataset.form === 'person' && ask) handleAnswer(v);
     else if (f.dataset.form === 'padperson' && padState) {
-      const p = resolvePersonName(v, store.state.customers);
+      const p = resolvePersonName(v, store.customers());
       padState.entry.person = p?.ambiguous ? p.candidates[0] : p;
       padNext();
     }
@@ -725,7 +932,8 @@ function bind() {
   window.addEventListener('online', () => $('#netPill').classList.add('hidden'));
   window.addEventListener('offline', () => $('#netPill').classList.remove('hidden'));
   if (!navigator.onLine) $('#netPill').classList.remove('hidden');
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { closePad(); cancelAll(); } });
+  $('#cust').addEventListener('click', onCustClick);
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (cust) closeCust(); else { closePad(); cancelAll(); } } });
 }
 
 bind();

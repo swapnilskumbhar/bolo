@@ -1,6 +1,8 @@
 // Bolo ledger: entries are the single source of truth; balances, cash in the
 // drawer (galla) and dues are always derived from them, so undo is just "remove last".
 
+import { nameKey } from './parser.js';
+
 const KEY = 'bolo.v1';
 const DAY = 86400000;
 
@@ -8,6 +10,21 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const startOfMonth = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
 const prevMonthStart = (t) => { const d = new Date(startOfMonth(t)); d.setMonth(d.getMonth() - 1); return d.getTime(); };
+
+const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40).replace(/\b[a-z]/g, (m) => m.toUpperCase());
+const nameKeyOf = (s) => cleanName(s).toLowerCase().split(' ').filter(Boolean).map(nameKey).join(' ');
+
+/**
+ * Indian mobile number as 10 digits. '' when empty, null when it is not a valid number.
+ * Accepts +91 / 91 / 0 prefixes, spaces and dashes.
+ */
+export function normalizePhone(p) {
+  let d = String(p ?? '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+}
 
 /** Split an entry into its cash / UPI parts. */
 export const partsOf = (e) => (e.splits?.length ? e.splits : [{ mode: e.mode === 'upi' ? 'upi' : 'cash', amount: e.amount }]);
@@ -70,18 +87,105 @@ export function createStore(storage = globalThis.localStorage) {
     reset() { state = seedState(); save(); },
     customer(id) { return state.customers.find((c) => c.id === id) || null; },
 
-    addCustomer(name) {
-      const c = { id: uid(), name, phone: '' };
-      state.customers.push(c);
-      return c;
+    /** Customers shown in lists and matched by voice (archived ones are hidden). */
+    customers() { return state.customers.filter((c) => !c.archived); },
+
+    /** Same person by name? Compares sound-alike keys, so "Suneeta" = "Sunita". */
+    findByName(name, exceptId = null) {
+      const k = nameKeyOf(name);
+      return k ? state.customers.find((c) => c.id !== exceptId && nameKeyOf(c.name) === k) || null : null;
     },
+
+    /**
+     * Add a customer. Returns { customer } or { error: 'empty' | 'phone' | 'exists', customer? }.
+     * A name that matches an archived customer brings that customer back.
+     */
+    addCustomer(name, phone = '', { quiet = false } = {}) {
+      const n = cleanName(name);
+      if (!n) return { error: 'empty' };
+      const ph = normalizePhone(phone);
+      if (ph === null) return { error: 'phone' };
+      const dup = api.findByName(n);
+      if (dup && !dup.archived) return { error: 'exists', customer: dup };
+      let c;
+      if (dup) {
+        delete dup.archived;
+        if (ph) dup.phone = ph;
+        c = dup;
+      } else {
+        c = { id: uid(), name: n, phone: ph, createdAt: Date.now() };
+        state.customers.push(c);
+      }
+      if (!quiet) save();
+      return { customer: c, restored: !!dup };
+    },
+
+    /** Change name and/or phone. Entries point at the id, so they follow the new name. */
+    updateCustomer(id, { name, phone } = {}) {
+      const c = api.customer(id);
+      if (!c) return { error: 'missing' };
+      const next = {};
+      if (name !== undefined) {
+        next.name = cleanName(name);
+        if (!next.name) return { error: 'empty' };
+        const dup = api.findByName(next.name, id);
+        if (dup && !dup.archived) return { error: 'exists', customer: dup };
+      }
+      if (phone !== undefined) {
+        next.phone = normalizePhone(phone);
+        if (next.phone === null) return { error: 'phone' };
+      }
+      Object.assign(c, next);
+      delete c.fromEntry; // edited by hand, so undo must not remove it
+      save();
+      return { customer: c };
+    },
+
+    /**
+     * Remove a customer. Refused while money is open (dues or advance).
+     * Customers with past entries are archived, so old totals stay correct.
+     */
+    deleteCustomer(id) {
+      const c = api.customer(id);
+      if (!c) return { error: 'missing' };
+      const bal = api.balance(id);
+      if (bal !== 0) return { error: 'balance', balance: bal, customer: c };
+      const used = state.entries.some((e) => e.personId === id);
+      if (used) c.archived = true;
+      else state.customers = state.customers.filter((x) => x.id !== id);
+      save();
+      return { customer: c, archived: used };
+    },
+
+    /** Move every entry of `fromId` to `toId` (e.g. a misheard "Rames" into "Ramesh Patil"). */
+    mergeCustomers(fromId, toId) {
+      const from = api.customer(fromId), to = api.customer(toId);
+      if (!from || !to || fromId === toId) return { error: 'missing' };
+      let moved = 0;
+      for (const e of state.entries) if (e.personId === fromId) { e.personId = toId; moved++; }
+      if (!to.phone && from.phone) to.phone = from.phone;
+      delete to.archived;
+      delete to.fromEntry;
+      state.customers = state.customers.filter((x) => x.id !== fromId);
+      save();
+      return { customer: to, moved };
+    },
+
+    /** A customer's entries, newest first. */
+    entriesOf(id) { return state.entries.filter((e) => e.personId === id).sort((a, b) => b.ts - a.ts); },
 
     /** Save a confirmed entry built from the parser output. */
     add(entry) {
+      const id = uid();
       let personId = entry.person?.id || null;
-      if (entry.person && !personId) personId = api.addCustomer(entry.person.name).id;
+      if (entry.person && !personId) {
+        const r = api.addCustomer(entry.person.name, '', { quiet: true });
+        personId = r.customer?.id || null;
+        // Created just for this entry: undo removes it again.
+        if (r.customer && !r.error && !r.restored) r.customer.fromEntry = id;
+      }
       const e = {
-        id: uid(), ts: Date.now(), book: entry.book, intent: entry.intent, personId, amount: entry.amount,
+        id, ts: Date.now(), book: entry.book, intent: entry.intent, personId, amount: entry.amount,
         mode: entry.splits?.length ? 'split' : (entry.mode || 'cash'), splits: entry.splits || null,
         items: entry.items || [], category: entry.category || null, text: entry.text || '',
       };
@@ -95,8 +199,8 @@ export function createStore(storage = globalThis.localStorage) {
       if (!e) return null;
       state.entries = state.entries.filter((x) => x !== e);
       // A customer created only for that entry goes too.
-      if (e.personId && !state.entries.some((x) => x.personId === e.personId) && !['c1', 'c2', 'c3', 'c4'].includes(e.personId)) {
-        state.customers = state.customers.filter((c) => c.id !== e.personId);
+      if (e.personId && !state.entries.some((x) => x.personId === e.personId)) {
+        state.customers = state.customers.filter((c) => !(c.id === e.personId && c.fromEntry === e.id));
       }
       save();
       return e;
