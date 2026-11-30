@@ -205,3 +205,14 @@ test('customer commands by voice', () => {
   assert.equal(P('Sunita ka kitna baaki hai').intent, 'query');
   assert.equal(P('Ramesh Patil ko 460 udhaar diya').intent, 'credit_given');
 });
+
+test('cash count and briefing sentences', () => {
+  const c = P('Galle mein 3150 hain');
+  assert.equal(c.intent, 'cash_count');
+  assert.equal(c.amount, 3150);
+  assert.equal(P('गल्ले में तीन हज़ार एक सौ पचास हैं').amount, 3150);
+  assert.equal(P('Cash count 2800').intent, 'cash_count');
+  assert.notEqual(P('Galle se 500 nikale').intent, 'cash_count');
+  assert.equal(P('Galle mein kitna cash hona chahiye?').query.type, 'cash');
+  assert.equal(P('Aaj ka haal batao').query.type, 'brief');
+});

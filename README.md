@@ -58,6 +58,11 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
 | Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
 
+| Galle mein 3150 hain | **Galla milan:** compares the counted cash with what the entries say should be in the drawer ("₹250 kam hai") and tracks shortfalls through the week |
+| Aaj ka haal batao | **Morning briefing**, spoken: yesterday's sales, whose dues to collect today, and the last cash shortfall. It also shows once a day when the app opens. |
+
+**Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
+
 **Customers (Khata tab):** "➕ Naya grahak" adds one by hand. Tap a name to:
 - ✏️ **Badlo**: edit the name or number.
 - 🔀 **Jodo**: merge a misheard duplicate ("Rames") into the right customer, moving all their entries.

@@ -50,10 +50,10 @@ export function seedState(now = Date.now()) {
     E({ ts: at(5), book: 'dukaan', intent: 'credit_given', personId: 'c3', amount: 250, text: 'Purana khata' }),
     E({ ts: at(3), book: 'dukaan', intent: 'payment_received', personId: 'c2', amount: 150, mode: 'upi', text: 'Ramesh Sharma ne 150 diye' }),
   ];
-  // A week of shop sales so "usual amount" checks and reports have history.
-  const sales = [3200, 4100, 2800, 3900, 4600, 3500, 3000];
+  // Two weeks of shop sales so "usual amount" checks and reports have history.
+  const sales = [2900, 3600, 2500, 3400, 4000, 3100, 2700, 3200, 4100, 2800, 3900, 4600, 3500, 3000];
   sales.forEach((amt, i) => {
-    const d = 7 - i;
+    const d = sales.length - i;
     entries.push(E({ ts: at(d, 20), book: 'dukaan', intent: 'sale', amount: amt, mode: 'split',
       splits: [{ mode: 'cash', amount: Math.round(amt * 0.6) }, { mode: 'upi', amount: amt - Math.round(amt * 0.6) }], text: `Din ki bikri ${amt}` }));
   });
@@ -71,13 +71,20 @@ export function seedState(now = Date.now()) {
       entries.push(E({ ts: thisMonth(d, 13), book: 'ghar', intent: 'expense', amount, category, items: [{ name, amount, category }], text: `${name} ${amount}` }));
     });
   entries.sort((a, b) => a.ts - b.ts);
-  return { version: 1, shopName: 'Sharma Kirana', openingCash: 1000, customers, entries, createdAt: now };
+  // Past end-of-day cash counts (galla milan): the drawer came up short twice this week.
+  const cashChecks = [
+    { ts: at(3, 21), expected: 2920, counted: 2800, diff: -120 },
+    { ts: at(2, 21), expected: 3340, counted: 3340, diff: 0 },
+    { ts: at(1, 21), expected: 2800, counted: 2500, diff: -300 },
+  ];
+  return { version: 1, shopName: 'Sharma Kirana', openingCash: 1000, customers, entries, cashChecks, createdAt: now };
 }
 
 export function createStore(storage = globalThis.localStorage) {
   let state;
   try { state = JSON.parse(storage?.getItem(KEY) || 'null'); } catch { state = null; }
   if (!state || state.version !== 1) state = seedState();
+  state.cashChecks ||= [];
   const listeners = new Set();
   const save = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
 
@@ -296,6 +303,50 @@ export function createStore(storage = globalThis.localStorage) {
       return xs[Math.floor(xs.length / 2)];
     },
 
+    /**
+     * Galla milan: the owner counts the drawer and says the amount. Compares with what
+     * the entries say should be there. A second count on the same day replaces the first.
+     */
+    addCashCheck(counted, now = Date.now()) {
+      const expected = api.galla(now);
+      const check = { ts: now, expected, counted, diff: Math.round((counted - expected) * 100) / 100 };
+      const day = startOfDay(now);
+      state.cashChecks = state.cashChecks.filter((c) => startOfDay(c.ts) !== day);
+      state.cashChecks.push(check);
+      save();
+      return check;
+    },
+
+    /** Cash counts since `from`, newest first, with the total shortfall. */
+    cashChecks(from = 0) {
+      const list = state.cashChecks.filter((c) => c.ts >= from).sort((a, b) => b.ts - a.ts);
+      const short = list.filter((c) => c.diff < 0);
+      return { list, shortDays: short.length, shortTotal: -short.reduce((a, c) => a + c.diff, 0) };
+    },
+
+    /** Numbers for the spoken morning briefing. */
+    briefing(now = Date.now()) {
+      const today = startOfDay(now);
+      const y = api.totals(today - DAY, today, 'dukaan');
+      const week = api.totals(today - 6 * DAY, Infinity, 'dukaan').sale;
+      const prevWeek = api.totals(today - 13 * DAY, today - 6 * DAY, 'dukaan').sale;
+      const dues = api.dues(now);
+      const collect = dues.filter((d) => d.days >= 7).slice(0, 3);
+      const lastCheck = state.cashChecks.filter((c) => c.ts < today).sort((a, b) => b.ts - a.ts)[0] || null;
+      const weekChecks = api.cashChecks(today - 7 * DAY);
+      const { thisM, lastM } = api.monthCompare(now);
+      const ghar = { yesterday: api.totals(today - DAY, today, 'ghar').expense, month: thisM.expense, lastMonth: lastM.expense };
+      const up = Object.keys(thisM.byCategory).map((c) => ({ c, now: thisM.byCategory[c], last: lastM.byCategory[c] || 0 }))
+        .filter((x) => x.last > 0 && x.now > x.last * 1.3).sort((a, b) => b.now / b.last - a.now / a.last)[0] || null;
+      return {
+        yesterday: { sale: y.sale, cash: y.saleCash, upi: y.saleUpi, collected: y.collected },
+        week, prevWeek, weekChange: prevWeek > 0 ? Math.round((week / prevWeek - 1) * 100) : null,
+        collect, collectTotal: collect.reduce((a, c) => a + c.balance, 0), duesTotal: dues.reduce((a, c) => a + c.balance, 0),
+        lastCheck, weekShort: weekChecks.shortTotal, weekShortDays: weekChecks.shortDays,
+        ghar: { ...ghar, up },
+      };
+    },
+
     monthReport(now = Date.now()) {
       const from = startOfMonth(now);
       const t = api.totals(from, Infinity, 'dukaan');
@@ -312,7 +363,7 @@ export function createStore(storage = globalThis.localStorage) {
         days.set(k, d);
       }
       const outstanding = api.dues(now).reduce((a, c) => a + c.balance, 0);
-      return { from, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size };
+      return { from, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size, cash: api.cashChecks(from) };
     },
   };
   return api;

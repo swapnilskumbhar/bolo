@@ -25,8 +25,9 @@ const CATS = ['Food', 'Food delivery', 'Travel', 'Groceries', 'Bills', 'Shopping
 const EXAMPLES = {
   dukaan: ['Ramesh ko 460 udhaar diya', 'Sunita ne 200 Paytm kiye', 'Imran ke 500 cash aa gaye', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe',
     'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do',
-    'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao'],
-  ghar: ['Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
+    'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao',
+    'Galle mein 3150 hain', 'Aaj ka haal batao'],
+  ghar: ['Aaj ka haal batao','Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
     'Is mahine Zomato pe kitna gaya?', 'Last wala hata do'],
 };
 
@@ -85,6 +86,7 @@ function route(r) {
   if (r.intent === 'undo') return doUndo();
   if (r.intent === 'query') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : answerQuery(r);
   if (r.intent === 'remind') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doRemind(r);
+  if (r.intent === 'cash_count') return doCashCount(r);
   if (r.intent === 'customer') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doCustomer(r);
   const q = needQuestion(r);
   if (q) return askQuestion(r, q);
@@ -248,9 +250,14 @@ function commit() {
   const e = store.add(pending);
   pending = null;
   failures = 0;
-  renderCard(null);
   renderAll();
   toast(`✓ Likh diya: ${describe(e)}`, true);
+  if (e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received')) {
+    showInfo('✓', `Likh diya: ${describe(e)}`, parchiButton(e));
+    say(`${afterSave(e)} Parchi bhejne ka button neeche hai.`);
+    return;
+  }
+  renderCard(null);
   say(afterSave(e));
 }
 
@@ -487,8 +494,84 @@ function doUndo() {
 function waLink(c) {
   const msg = `Namaste ${c.name} ji, ${store.state.shopName} se. Aapka ₹${R(c.balance)} baaki hai${c.days ? ` (${c.days} din se)` : ''}. ` +
     'Suvidha ho toh UPI ya cash se de dijiye. Dhanyavaad 🙏';
-  const phone = (c.phone || '').replace(/\D/g, '');
-  return `https://wa.me/${phone ? (phone.length === 10 ? `91${phone}` : phone) : ''}?text=${encodeURIComponent(msg)}`;
+  return waUrl(c.phone, msg);
+}
+
+function waUrl(phone, msg) {
+  const p = String(phone || '').replace(/\D/g, '');
+  return `https://wa.me/${p ? (p.length === 10 ? `91${p}` : p) : ''}?text=${encodeURIComponent(msg)}`;
+}
+
+/** Digital parchi: the customer gets the same record the shop saved. */
+function parchiLink(e) {
+  const c = store.customer(e.personId);
+  const bal = store.balance(c.id);
+  const when = new Date(e.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const what = e.intent === 'credit_given'
+    ? `₹${R(e.amount)} udhaar likha gaya${itemWords(e) ? ` (${itemWords(e)})` : ''}`
+    : `₹${R(e.amount)} jama hue (${partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'cash')).join(' + ')})`;
+  const after = bal > 0 ? `Kul baaki: ₹${R(bal)}` : bal < 0 ? `Advance jama: ₹${R(-bal)}` : 'Hisaab saaf ✅';
+  const msg = `🧾 ${store.state.shopName}\n${c.name} ji, ${when}: ${what}.\n${after}.\nKoi galti ho toh bataiye. Dhanyavaad 🙏`;
+  return waUrl(c.phone, msg);
+}
+
+function parchiButton(e) {
+  const c = store.customer(e.personId);
+  return `<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko parchi bhejo</a>` +
+    (c.phone ? '' : `<p class="muted">${esc(c.name)} ka number nahi hai, WhatsApp mein contact chunna padega. <button class="linkbtn" data-act="cust-open" data-id="${c.id}">Number jodo</button></p>`);
+}
+
+/* ------------------------------ galla milan (cash count) ------------------------------ */
+const DAY_MS = 86400000;
+function doCashCount(r) {
+  failures = 0;
+  const ck = store.addCashCheck(r.amount);
+  const d = ck.diff;
+  let text = d === 0 ? `Galla barabar! ${R(ck.counted)} rupaye, hisaab se poore.`
+    : d < 0 ? `Galle mein ${R(ck.counted)} hain, hone chahiye the ${R(ck.expected)}. ${R(-d)} rupaye kam hain.`
+      : `Galle mein ${R(ck.counted)} hain, hone chahiye the ${R(ck.expected)}. ${R(d)} rupaye zyada hain. Koi bikri likhna reh gaya?`;
+  const [today] = store.periodRange('today');
+  const w = store.cashChecks(today - 6 * DAY_MS);
+  if (d < 0 && w.shortDays >= 2) text += ` Is hafte ${w.shortDays} din galla kam nikla, kul ${R(w.shortTotal)}.`;
+  const tip = d < 0 ? '<p class="muted">Kam kyun? Koi kharcha ya maal likhna bhool gaye? Kisi ko udhaar diya par bikri likh diya? Change galat gaya?</p>'
+    : d > 0 ? '<p class="muted">Zyada kyun? Koi bikri ya wasooli likhni reh gayi hogi.</p>' : '';
+  const rows = w.list.map((c) => `<div class="row"><span>${new Date(c.ts).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}` +
+    `<small>gina ₹${R(c.counted)} · hona tha ₹${R(c.expected)}</small></span>` +
+    `<b class="${c.diff < 0 ? 'due' : c.diff > 0 ? 'adv' : 'in'}">${c.diff === 0 ? '✓ barabar' : `${c.diff < 0 ? '−' : '+'}₹${R(Math.abs(c.diff))}`}</b></div>`).join('');
+  renderCard(`<div class="card-head"><span class="badge ${d < 0 ? 'expense' : 'info'}">🧮 Galla milan</span><button class="x" data-act="close" aria-label="Band karo">✕</button></div>` +
+    `<div class="amount ${d < 0 ? 'due' : d > 0 ? 'adv' : ''}">${d === 0 ? '✓ Barabar' : `${d < 0 ? '−' : '+'}₹${R(Math.abs(d))}`}</div>` +
+    `<p class="say">${esc(text)}</p>${tip}<h4>Pichle 7 din</h4>${rows}` +
+    '<p class="muted">Galat suna? Phir se boliye, aaj ka naya count purane ki jagah le lega.</p>');
+  renderSummary();
+  return say(text);
+}
+
+/* ------------------------------ morning briefing ------------------------------ */
+function briefingText() {
+  const b = store.briefing();
+  if (ui.book === 'ghar') {
+    let t = `Namaste! Kal ${R(b.ghar.yesterday)} rupaye kharch hue. Is mahine ab tak ${R(b.ghar.month)}.`;
+    if (b.ghar.up) t += ` ${CAT_WORD[b.ghar.up.c] || b.ghar.up.c} pe pichle mahine se ${Math.round((b.ghar.up.now / b.ghar.up.last - 1) * 100)} percent zyada.`;
+    return t;
+  }
+  const parts = [`Namaste! Kal bikri ${R(b.yesterday.sale)} rupaye`];
+  if (b.weekChange != null && Math.abs(b.weekChange) >= 5 && b.weekChange <= 100 && b.weekChange >= -60) parts[0] += `, is hafte pichle hafte se ${Math.abs(b.weekChange)} percent ${b.weekChange > 0 ? 'zyada' : 'kam'}`;
+  if (b.collect.length) parts.push(`Aaj wasooli: ${b.collect.map((c) => `${c.name} ${R(c.balance)}`).join(', ')}. Kul ${R(b.collectTotal)}`);
+  if (b.lastCheck?.diff < 0) parts.push(`Kal galla ${R(-b.lastCheck.diff)} kam tha${b.weekShortDays >= 2 ? `, is hafte ${b.weekShortDays} baar, kul ${R(b.weekShort)}` : ''}`);
+  else if (b.lastCheck?.diff === 0) parts.push('Kal galla barabar tha');
+  return `${parts.join('. ')}.`;
+}
+
+function showBriefing(speakNow) {
+  const text = briefingText();
+  const b = store.briefing();
+  const list = ui.book === 'dukaan' ? b.collect.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small></span>` +
+    `<b class="due">₹${R(c.balance)}</b><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a></div>`).join('') : '';
+  renderCard(`<div class="card-head"><span class="badge info">☀️ Aaj ka haal</span><button class="x" data-act="close" aria-label="Band karo">✕</button></div>` +
+    `<p class="say">${esc(text)}</p>${list ? `<h4>Aaj inse wasooli</h4>${list}` : ''}` +
+    '<button class="btn ghost" data-act="brief-speak">🔊 Suno</button>', speakNow); // on app open, keep the mic in view
+  if (speakNow) say(text);
+
 }
 
 function doRemind(r) {
@@ -509,6 +592,7 @@ function answerQuery(r) {
   const periodWord = { today: 'Aaj', yesterday: 'Kal', week: 'Is hafte', month: 'Is mahine' }[q.period] || 'Aaj';
   const [from, to] = store.periodRange(q.period);
   let text, big = null, extra = '';
+  if (q.type === 'brief') { failures = 0; return showBriefing(true); }
   if (q.type === 'cash') {
     big = store.galla();
     const t = store.totals(...store.periodRange('today'), 'dukaan');
@@ -651,12 +735,12 @@ async function startListening() {
 }
 
 /* ------------------------------ rendering ------------------------------ */
-function renderCard(html) {
+function renderCard(html, scroll = true) {
   const card = $('#card');
   if (!html) { card.classList.add('hidden'); card.innerHTML = ''; return; }
   card.innerHTML = html;
   card.classList.remove('hidden');
-  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (scroll) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function showInfo(icon, text, extra = '', big = null) {
@@ -711,7 +795,7 @@ function renderSummary() {
     const t = store.totals(from, Infinity, 'dukaan');
     const dues = store.dues();
     html = card('Aaj ki bikri', `₹${R(t.sale)}`, `Cash ₹${R(t.saleCash)} · UPI ₹${R(t.saleUpi)}`) +
-      card('Galle mein', `₹${R(store.galla())}`, 'aaj ka, subah ke ₹' + R(store.state.openingCash) + ' milakar') +
+      card('Galle mein', `₹${R(store.galla())}`, gallaSub(from)) +
       card('Kul baaki', `₹${R(dues.reduce((a, c) => a + c.balance, 0))}`, `${dues.length} log · ${dues.filter((d) => d.days >= 15).length} purane`, 'warn');
   } else {
     const t = store.totals(from, Infinity, 'ghar');
@@ -722,6 +806,11 @@ function renderSummary() {
       (up ? card('Dhyan dein', `${up.c}`, `${Math.round((up.now / up.last - 1) * 100)}% zyada`, 'warn') : card('Sab theek', '👍', 'koi category upar nahi'));
   }
   $('#summary').innerHTML = html;
+  function gallaSub(today) {
+    const ck = store.cashChecks(today).list[0];
+    if (!ck) return `subah ke ₹${R(store.state.openingCash)} milakar · gina nahi`;
+    return ck.diff === 0 ? 'gina: ✓ barabar' : `gina: ₹${R(Math.abs(ck.diff))} ${ck.diff < 0 ? 'kam' : 'zyada'}`;
+  }
   function card(label, value, sub, cls = '') { return `<div class="stat ${cls}"><small>${label}</small><b>${value}</b><span>${sub}</span></div>`; }
 }
 
@@ -760,6 +849,7 @@ function renderPanel() {
       `<tr class="tot"><td>Bachat (bikri − maal − kharcha)</td><td>₹${R(net)}</td></tr>` +
       `<tr><td>Udhaar diya</td><td>₹${R(t.credit)}</td></tr><tr><td>Udhaar wasooli</td><td>₹${R(t.collected)}</td></tr>` +
       `<tr><td>Abhi bazaar mein baaki</td><td>₹${R(rep.outstanding)}</td></tr><tr><td>Dukaan khuli (din)</td><td>${rep.activeDays}</td></tr>` +
+      `<tr><td>Galla milan (gina)</td><td>${rep.cash.list.length} din · ${rep.cash.shortDays ? `${rep.cash.shortDays} din kam, kul ₹${R(rep.cash.shortTotal)}` : 'kabhi kam nahi'}</td></tr>` +
       '</tbody></table><h4>Roz ka hisaab</h4><table class="days"><thead><tr><th>Din</th><th>Bikri</th><th>Maal+Kharcha</th><th>Wasooli</th></tr></thead><tbody>' +
       rep.days.map((d) => `<tr><td>${new Date(d.day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td>₹${R(d.sale)}</td>` +
         `<td>₹${R(d.purchase + d.expense)}</td><td>₹${R(d.collected)}</td></tr>`).join('') +
@@ -888,7 +978,8 @@ function bind() {
       const c = store.customers()[Number(a.dataset.i)];
       ask.entry.person = { id: c.id, name: c.name };
       const entry = ask.entry; ask = null; route(entry);
-    } else if (act === 'cust-new') openCustomerForm();
+    } else if (act === 'brief-speak') { lastViaVoice = false; say(briefingText()); }
+    else if (act === 'cust-new') openCustomerForm();
     else if (act === 'cust-open') openCustomer(a.dataset.id);
     else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
     else if (act === 'print') window.print();
@@ -939,6 +1030,11 @@ function bind() {
 bind();
 renderAll();
 checkAI();
+// Morning briefing: shown once a day when the app opens (browsers only allow speech after a tap, so 🔊 Suno plays it).
+{
+  const today = new Date().toDateString();
+  if (pref('bolo.briefDay', '') !== today) { setPref('bolo.briefDay', today); showBriefing(false); }
+}
 if (!canListen()) $('#hint').textContent = 'Voice ke liye Chrome kholiye. Tab tak neeche likh kar ya button se chalaiye.';
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 

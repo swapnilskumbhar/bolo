@@ -141,6 +141,10 @@ const PHONE_WORDS = L('number nambar numbar nanbar mobile mobail phone contact')
 const REMOVE = L('hata hatao hatado hatana mita mitao mitado delete remove nikalo band');
 const SHOW = L('dikhao dikha dikhado kholo khol open');
 const DETAIL = L('hisab hisaab khata details detail entries record');
+// End-of-day cash count ("galle mein 3150 hain") and the morning briefing ("aaj ka haal batao").
+const GALLA = L('galla galle gala gale gali galli drawer');
+const COUNT = L('gina gine gini ginti ginke count counting milan milao');
+const BRIEF = L('haal hal briefing summary saransh khabar');
 
 const HONORIFIC = L('bhai ji bhaiya didi aunty uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
 const STRONG_POST = L('ne ko');
@@ -488,6 +492,16 @@ export function parse(text, ctx = {}) {
     return result;
   }
 
+  /* ---------- end-of-day cash count ---------- */
+  const moneyVerb = has(SALE) || has(PURCHASE) || has(EXPENSE) || has(GIVE) || has(SEND) || has(PAY_IN) || has(CREDIT_STRONG) || has(GOODS_OUT);
+  const takenOut = words.some((t) => ['se', 'nikale', 'nikala', 'nikali', 'nikalo', 'nikal', 'liye', 'liya', 'diye', 'dale', 'dala', 'daale'].includes(t.c));
+  if (amountsAll.length === 1 && !anyMention && !moneyVerb && !takenOut && !has(QUERY) && (has(GALLA) || (has(COUNT) && has(CASH)))) {
+    result.intent = 'cash_count';
+    result.amount = amountsAll[0].value;
+    result.confidence = 0.9;
+    return result;
+  }
+
   /* ---------- commands and questions ---------- */
   if (has(UNDO)) { result.intent = 'undo'; result.confidence = 0.95; return result; }
   if (has(REMIND)) {
@@ -497,7 +511,7 @@ export function parse(text, ctx = {}) {
     result.confidence = 0.9;
     return result;
   }
-  const queryish = has(QUERY) || has(REPORT) || (hasQ && amountsAll.length === 0);
+  const queryish = has(QUERY) || has(REPORT) || has(BRIEF) || (hasQ && amountsAll.length === 0);
   if (queryish) {
     result.intent = 'query';
     const days = nums.find((t) => t.kind === 'days');
@@ -507,7 +521,8 @@ export function parse(text, ctx = {}) {
     let type;
     const cat = words.map((t) => CATEGORY.get(t.c)).find(Boolean) ||
       (words.some((t) => ['khane', 'khana', 'food', 'khaane'].includes(t.c)) ? 'Food' : null);
-    if (has(REPORT)) type = 'report';
+    if (has(BRIEF)) type = 'brief';
+    else if (has(REPORT)) type = 'report';
     else if (words.some((t) => ['galla', 'gala', 'gale', 'gali', 'cash', 'nakad', 'nagad', 'drawer'].includes(t.c))) type = 'cash';
     else if (hasUpi) type = 'upi';
     else if (mention || weakMention) { type = 'person_balance'; usePerson(mention || weakMention); }

@@ -87,3 +87,23 @@ test('undo keeps a customer that was edited by hand', () => {
   s.undo();
   assert.ok(s.customer(k.id));
 });
+
+test('galla milan: count vs expected, same-day recount replaces', () => {
+  const s = createStore(memory());
+  const expected = s.galla();
+  const a = s.addCashCheck(expected - 250);
+  assert.equal(a.diff, -250);
+  const b = s.addCashCheck(expected);
+  assert.equal(b.diff, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  assert.equal(s.cashChecks(today.getTime()).list.length, 1);
+  assert.ok(s.cashChecks(0).shortTotal >= 420); // seeded shortfalls from earlier days
+});
+
+test('morning briefing numbers', () => {
+  const s = createStore(memory());
+  const b = s.briefing();
+  assert.ok(b.yesterday.sale > 0);
+  assert.deepEqual(b.collect.map((c) => c.name), ['Ramesh Patil', 'Imran']); // dues older than a week
+  assert.equal(b.lastCheck.diff, -300);
+});
