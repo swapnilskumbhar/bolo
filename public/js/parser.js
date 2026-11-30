@@ -73,6 +73,8 @@ export function canon(w) {
   s = s.replace(/aa+/g, 'a').replace(/ee+/g, 'i').replace(/ii+/g, 'i').replace(/oo+/g, 'u').replace(/uu+/g, 'u')
     .replace(/w/g, 'v').replace(/z/g, 'j').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/chh/g, 'ch')
     .replace(/([bcdfghjklmnprstvy])\1+/g, '$1');
+  // Devanagari verb endings -ए come out as "die/lie/kie/aae/chukaae"; spell them like "diye/liye/kiye/aaye/chukaye".
+  s = s.replace(/([^aeiouy])ie$/, '$1iye').replace(/ae$/, 'aye');
   if (s.length > 2) s = s.replace(/y$/, 'i');
   return s;
 }
@@ -162,7 +164,7 @@ const CATEGORY_WORDS = {
   'Bills': 'bijli light electricity recharge mobile wifi internet kiraya rent gas cylinder pani water emi dth',
   'Shopping': 'amazon flipkart myntra meesho kapde kapda shirt shoes jeans saree',
   'Groceries': 'sabzi sabji ration kirana doodh milk blinkit zepto bigbasket atta chawal dal',
-  'Health': 'dawai dawa medicine doctor hospital chemist',
+  'Health': 'dawai dawa davai medicine doctor doktar daktar dactor hospital aspatal haspatal chemist clinic test',
 };
 const CATEGORY = new Map();
 for (const [cat, words] of Object.entries(CATEGORY_WORDS)) for (const w of L(words)) CATEGORY.set(w, cat);
@@ -176,7 +178,8 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
   'mera meri hamara hamari tera aapka aap tum kuch thoda jyada zyada kam upar niche ka ke ki ko ne se phir fir then plus ani tatha hisab ' +
   'hisaab last pichla pichli wala entry abhi abhi kitna kaise kya dilao dila bhejo bhej message msg hai kar karo karna diye gaye aaj ' +
   'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar men mai mein me main ' +
-  'saman samaan saamaan maal cheez nikla nikle nikli nikal utra mangaya');
+  'saman samaan saamaan maal cheez nikla nikle nikli nikal utra mangaya ' +
+  'haan han haa hanji haanji hmm');
 
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,

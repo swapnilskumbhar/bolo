@@ -228,3 +228,16 @@ test('Ghar: money coming in is income, not a sale', () => {
   assert.equal(P('zomato pe 2k gaye', 'ghar').intent, 'expense');
   assert.equal(P('Aaj 4500 ki bikri').intent, 'sale'); // shop book unchanged
 });
+
+test('Devanagari -ए verbs and yes-words do not become item names', () => {
+  const cs = [{ id: 'h', name: 'Harshad' }, { id: 's', name: 'Svapnil' }];
+  const Q = (t) => parse(t, { mode: 'dukaan', customers: cs });
+  const a = Q('स्वप्निल को 7200 हां दिए');
+  assert.equal(a.intent, 'credit_given');
+  assert.deepEqual(a.items, []);
+  assert.equal(Q('हर्षद ने 15000 दिए').intent, 'payment_received');
+  assert.equal(Q('हर्षद ने 3000 चुकाए').intent, 'payment_received');
+  const d = Q('डॉक्टर को 5200 दिए');
+  assert.notEqual(d.intent, 'credit_given');
+  assert.equal(d.person, null);
+});

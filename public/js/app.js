@@ -580,7 +580,7 @@ function briefingText() {
 function showBriefing(speakNow) {
   const text = briefingText();
   const b = store.briefing();
-  const list = ui.book === 'dukaan' ? b.collect.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small></span>` +
+  const list = ui.book === 'dukaan' ? b.collect.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : "aaj"}</small></span>` +
     `<b class="due">₹${R(c.balance)}</b><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a></div>`).join('') : '';
   renderCard(`<div class="card-head"><span class="badge info">☀️ Aaj ka haal</span><button class="x" data-act="close" aria-label="Band karo">✕</button></div>` +
     `<p class="say">${esc(text)}</p>${list ? `<h4>Aaj inse wasooli</h4>${list}` : ''}` +
@@ -625,7 +625,7 @@ function answerQuery(r) {
       text = `${q.days ? `${q.days} din se zyada: ` : ''}${list.length} log. ` +
         list.slice(0, 3).map((c) => `${c.name} ${R(c.balance)}, ${c.days} din`).join('. ') + `. Kul ${R(big)}.`;
     }
-    extra = list.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small></span>` +
+    extra = list.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : "aaj"}</small></span>` +
       `<b>₹${R(c.balance)}</b><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}">📲</a></div>`).join('');
   } else if (q.type === 'person_balance') {
     const p = r.person;
@@ -846,7 +846,7 @@ function renderPanel() {
       .sort((a, b) => b.balance - a.balance);
     p.innerHTML = '<button class="btn ghost" data-act="cust-new">➕ Naya grahak</button>' + (
       rows.map((c) => `<div class="row"><span><button class="cname" data-act="cust-open" data-id="${c.id}">${esc(c.name)}${c.phone ? ' <i title="Number saved">📞</i>' : ''} ›</button>` +
-      `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days} din</small>` : ''}</span>` +
+      `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : "aaj"}</small>` : ''}</span>` +
       `<b class="${c.balance > 0 ? 'due' : c.balance < 0 ? 'adv' : ''}">${c.balance > 0 ? `₹${R(c.balance)} baaki` : c.balance < 0 ? `₹${R(-c.balance)} advance` : 'saaf'}</b>` +
       (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a>` : '<span class="sp"></span>') + '</div>').join('') ||
       '<p class="muted">Abhi koi grahak nahi. Boliye: "Naya grahak Raju"</p>');
