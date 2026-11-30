@@ -1,0 +1,13 @@
+services:
+  bolo:
+    build: .
+    image: bolo-voice:latest
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. Empty is fine: the app starts and works with its offline parser,
+      # and the screen shows "AI key not set". Put a key in .env to turn AI on.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - BOLO_MODEL=${BOLO_MODEL:-claude-haiku-5-5}
+      - PORT=3000
+    restart: unless-stopped

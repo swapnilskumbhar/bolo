@@ -1,0 +1,170 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse, transliterate, yesNo, readAmount, matchOption, readDirection } from '../public/js/parser.js';
+
+const customers = [
+  { id: 'c1', name: 'Ramesh Patil' },
+  { id: 'c2', name: 'Ramesh Sharma' },
+  { id: 'c3', name: 'Sunita' },
+  { id: 'c4', name: 'Imran' },
+];
+const P = (t, mode = 'dukaan') => parse(t, { mode, customers });
+
+test('transliterates spoken Hindi', () => {
+  assert.equal(transliterate('रमेश'), 'ramesh');
+  assert.equal(transliterate('बिकरी'), 'bikree');
+  assert.equal(transliterate('इमरान'), 'imraan');
+  assert.equal(transliterate('कितना'), 'kitnaa');
+  assert.equal(transliterate('५००'), '500');
+});
+
+test('credit with ambiguous name asks which Ramesh', () => {
+  const r = P('Ramesh ko 460 udhaar diya');
+  assert.equal(r.intent, 'credit_given');
+  assert.equal(r.amount, 460);
+  assert.equal(r.question.type, 'choose_person');
+  assert.deepEqual(r.question.options, ['Ramesh Patil', 'Ramesh Sharma']);
+});
+
+test('full name resolves the person', () => {
+  const r = P('Ramesh Patil ko 460 udhaar diya');
+  assert.equal(r.person.id, 'c1');
+  assert.equal(r.question, null);
+});
+
+test('payment by Paytm', () => {
+  const r = P('Sunita ne 200 Paytm kiye');
+  assert.equal(r.intent, 'payment_received');
+  assert.equal(r.person.id, 'c3');
+  assert.equal(r.amount, 200);
+  assert.equal(r.mode, 'upi');
+});
+
+test('payment in cash, "aa gaye"', () => {
+  const r = P('Imran ke 500 rupaye cash aa gaye');
+  assert.equal(r.intent, 'payment_received');
+  assert.equal(r.person.id, 'c4');
+  assert.equal(r.amount, 500);
+  assert.equal(r.mode, 'cash');
+});
+
+test('Devanagari input from hi-IN recognition', () => {
+  const r = P('इमरान के 500 रुपये आ गए');
+  assert.equal(r.intent, 'payment_received');
+  assert.equal(r.person.id, 'c4');
+  assert.equal(r.amount, 500);
+  const r2 = P('सुनीता को 300 उधार दिया');
+  assert.equal(r2.intent, 'credit_given');
+  assert.equal(r2.person.id, 'c3');
+  assert.equal(r2.amount, 300);
+});
+
+test('split sale with stated total', () => {
+  const r = P('Aaj 4500 ki bikri, 3000 cash 1500 PhonePe');
+  assert.equal(r.intent, 'sale');
+  assert.equal(r.amount, 4500);
+  assert.deepEqual(r.splits, [{ mode: 'cash', amount: 3000 }, { mode: 'upi', amount: 1500 }]);
+});
+
+test('split sale with aur', () => {
+  const r = P('3000 cash aur 1500 google pay se becha');
+  assert.equal(r.intent, 'sale');
+  assert.equal(r.amount, 4500);
+  assert.equal(r.splits.length, 2);
+});
+
+test('purchase with quantity and unit, no verb', () => {
+  const r = P('Tamatar 3 crate 1200');
+  assert.equal(r.intent, 'purchase');
+  assert.equal(r.amount, 1200);
+  assert.equal(r.items[0].name, 'Tamatar');
+  assert.equal(r.items[0].qty, 3);
+});
+
+test('personal spends, many items', () => {
+  const r = P('Aaj 500 rs ke momos khaye, zomato pe 2k gaye aur auto ke 80', 'ghar');
+  assert.equal(r.intent, 'expense');
+  assert.equal(r.amount, 2580);
+  assert.deepEqual(r.items.map((i) => [i.name, i.amount, i.category]), [
+    ['Momos', 500, 'Food'], ['Zomato', 2000, 'Food delivery'], ['Auto', 80, 'Travel'],
+  ]);
+});
+
+test('Indian number words', () => {
+  assert.equal(P('petrol dedh hazaar', 'ghar').amount, 1500);
+  assert.equal(P('dhai sau ki chai', 'ghar').amount, 250);
+  assert.equal(P('sawa sau ka samosa', 'ghar').amount, 125);
+  assert.equal(P('saade teen hazaar ka kiraya', 'ghar').amount, 3500);
+  assert.equal(P('do hazaar paanch sau ki bikri').amount, 2500);
+  assert.equal(P('1,200 ka maal kharida').amount, 1200);
+  assert.equal(readAmount('chhe sau'), 600);
+});
+
+test('mid-sentence correction', () => {
+  const r = P('Sunita ko 500 sorry 600 udhaar diya');
+  assert.equal(r.amount, 600);
+  assert.equal(r.intent, 'credit_given');
+  const r2 = P('Imran ne 300 nahi 350 diye');
+  assert.equal(r2.amount, 350);
+  assert.equal(r2.intent, 'payment_received');
+});
+
+test('unknown money direction asks', () => {
+  const r = P('Imran 500');
+  assert.equal(r.intent, 'unclear');
+  assert.equal(r.question.type, 'direction');
+});
+
+test('new customer name', () => {
+  const r = P('Raju bhai ko 250 udhaar');
+  assert.equal(r.intent, 'credit_given');
+  assert.equal(r.person.name, 'Raju');
+  assert.equal(r.person.isNew, true);
+});
+
+test('missing amount asks', () => {
+  const r = P('Sunita ko udhaar diya');
+  assert.equal(r.question.type, 'amount');
+});
+
+test('queries', () => {
+  assert.equal(P('Galle mein kitna cash hona chahiye?').query.type, 'cash');
+  assert.equal(P('Aaj kitna kamaya?').query.type, 'today');
+  const d = P('Kiska 15 din se zyada baaki hai?');
+  assert.equal(d.query.type, 'dues');
+  assert.equal(d.query.days, 15);
+  const s = P('Is mahine khane pe kitna gaya?', 'ghar');
+  assert.equal(s.query.type, 'spend');
+  assert.equal(s.query.period, 'month');
+  assert.equal(s.query.category, 'Food');
+  const b = P('Sunita ka kitna baaki hai');
+  assert.equal(b.query.type, 'person_balance');
+  assert.equal(b.person.id, 'c3');
+  assert.equal(P('mahine ka record banao').query.type, 'report');
+});
+
+test('undo and remind', () => {
+  assert.equal(P('Last wala hata do').intent, 'undo');
+  const r = P('Imran ko WhatsApp pe yaad dilao');
+  assert.equal(r.intent, 'remind');
+  assert.equal(r.person.id, 'c4');
+});
+
+test('Marathi suffixes', () => {
+  const r = P('Sunitala 200 udhar dile');
+  assert.equal(r.intent, 'credit_given');
+  assert.equal(r.person.id, 'c3');
+});
+
+test('yes / no / partial fix', () => {
+  assert.equal(yesNo('haan').answer, 'yes');
+  assert.equal(yesNo('haan sahi hai').answer, 'yes');
+  assert.equal(yesNo('theek hai').answer, 'yes');
+  const n = yesNo('nahi 600');
+  assert.equal(n.answer, 'no');
+  assert.equal(n.rest, '600');
+  assert.equal(matchOption('Patil wale', ['Ramesh Patil', 'Ramesh Sharma']), 0);
+  assert.equal(matchOption('sharma', ['Ramesh Patil', 'Ramesh Sharma']), 1);
+  assert.equal(readDirection('maine udhaar diya'), 'credit_given');
+  assert.equal(readDirection('mujhe mile'), 'payment_received');
+});

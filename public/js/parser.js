@@ -1,0 +1,694 @@
+// Bolo rule-based voice parser.
+// Turns one spoken sentence (Hinglish, Hindi in Devanagari, some Marathi and English)
+// into a structured money entry. No network and no API key needed.
+// Pure functions only, so the same file runs in the browser and in Node tests.
+
+/* ------------------------------------------------------------------ */
+/* 1. Devanagari -> Latin (speech recognition in hi-IN returns Hindi)  */
+/* ------------------------------------------------------------------ */
+const DEV_DIGITS = '०१२३४५६७८९';
+const VOWELS = { 'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo', 'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o', 'ॲ': 'e' };
+const MATRAS = { 'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e' };
+const CONS = {
+  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'ळ': 'l', 'व': 'v',
+  'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h',
+  'क़': 'k', 'ख़': 'kh', 'ग़': 'g', 'ज़': 'z', 'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f', 'य़': 'y',
+};
+const NUKTA_CONS = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'ज': 'z', 'ड': 'r', 'ढ': 'rh', 'फ': 'f', 'य': 'y' };
+const VIRAMA = '्', NUKTA = '़', ANUSVARA = 'ं', CHANDRA = 'ँ', VISARGA = 'ः';
+
+const isCons = (ch) => ch !== undefined && CONS[ch] !== undefined;
+const isDevLetter = (ch) => ch !== undefined && (isCons(ch) || VOWELS[ch] !== undefined || MATRAS[ch] !== undefined ||
+  ch === VIRAMA || ch === NUKTA || ch === ANUSVARA || ch === CHANDRA || ch === VISARGA);
+
+// Does the consonant at index j carry a vowel (matra or inherent 'a' mid-word)?
+function consHasVowel(ch, j) {
+  let k = j + 1;
+  if (ch[k] === NUKTA) k++;
+  const nx = ch[k];
+  if (nx === VIRAMA) return false;
+  if (MATRAS[nx] !== undefined) return true;
+  return isDevLetter(nx);
+}
+
+export function transliterate(text) {
+  const ch = [...String(text)];
+  let out = '';
+  let syl = 0; // syllables written in the current word (for schwa deletion)
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i];
+    const d = DEV_DIGITS.indexOf(c);
+    if (d >= 0) { out += d; syl = 0; continue; }
+    if (VOWELS[c] !== undefined) { out += VOWELS[c]; syl++; continue; }
+    if (isCons(c)) {
+      let base = CONS[c];
+      let j = i + 1;
+      if (ch[j] === NUKTA) { base = NUKTA_CONS[c] ?? base; j++; }
+      const nx = ch[j];
+      if (nx === VIRAMA) { out += base; i = j; continue; }
+      if (MATRAS[nx] !== undefined) { out += base + MATRAS[nx]; i = j; syl++; continue; }
+      i = j - 1;
+      if (!isDevLetter(nx)) { out += base; syl++; continue; } // word end: no schwa
+      if (nx === ANUSVARA || nx === CHANDRA || nx === VISARGA) { out += base + 'a'; syl++; continue; }
+      if (syl > 0 && isCons(nx) && consHasVowel(ch, j)) { out += base; continue; } // बिकरी -> bikri
+      out += base + 'a'; syl++; continue;
+    }
+    if (c === ANUSVARA || c === CHANDRA) { out += 'n'; continue; }
+    if (c === VISARGA) { out += 'h'; continue; }
+    if (MATRAS[c] !== undefined) { out += MATRAS[c]; continue; }
+    if (c === VIRAMA || c === NUKTA) continue;
+    if (c === '।' || c === '॥') { out += ' . '; syl = 0; continue; }
+    out += c; syl = 0;
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Canonical spelling so "udhaar/udhar/उधार" all look the same      */
+/* ------------------------------------------------------------------ */
+export function canon(w) {
+  let s = String(w).toLowerCase();
+  s = s.replace(/aa+/g, 'a').replace(/ee+/g, 'i').replace(/ii+/g, 'i').replace(/oo+/g, 'u').replace(/uu+/g, 'u')
+    .replace(/w/g, 'v').replace(/z/g, 'j').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/chh/g, 'ch')
+    .replace(/([bcdfghjklmnprstvy])\1+/g, '$1');
+  if (s.length > 2) s = s.replace(/y$/, 'i');
+  return s;
+}
+
+const L = (s) => new Set(s.split(/\s+/).filter(Boolean).map(canon));
+
+/* ------------------------------------------------------------------ */
+/* 3. Lexicons                                                         */
+/* ------------------------------------------------------------------ */
+const NUM_WORDS = {
+  ek: 1, one: 1, do: 2, two: 2, teen: 3, tin: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5,
+  chhe: 6, chhah: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10,
+  gyarah: 11, gyara: 11, eleven: 11, barah: 12, twelve: 12, terah: 13, chaudah: 14, pandrah: 15, fifteen: 15,
+  solah: 16, satrah: 17, atharah: 18, unnis: 19, bees: 20, twenty: 20, pachees: 25, pachis: 25, tees: 30, thirty: 30,
+  chalis: 40, chaalis: 40, forty: 40, pachaas: 50, pachas: 50, fifty: 50, sixty: 60, sattar: 70, seventy: 70,
+  assi: 80, eighty: 80, nabbe: 90, ninety: 90,
+};
+const NUM = new Map(Object.entries(NUM_WORDS).map(([k, v]) => [canon(k), v]));
+// Words that are numbers only when followed by sau/hazaar/a unit ("likh do" is not 2).
+const NEEDS_CONTEXT = L('do ek one chhe saat aath sat');
+const MULT = new Map([['sau', 100], ['so', 100], ['hundred', 100], ['hajar', 1000], ['hazar', 1000], ['hazaar', 1000], ['hajaar', 1000],
+  ['thousand', 1000], ['k', 1000], ['lakh', 100000], ['lac', 100000], ['lakhs', 100000], ['crore', 1e7], ['karod', 1e7]]
+  .map(([k, v]) => [canon(k), v]));
+const FRAC = new Map([['dedh', 1.5], ['derh', 1.5], ['dhai', 2.5], ['dhaai', 2.5], ['adha', 0.5], ['aadha', 0.5], ['half', 0.5]]
+  .map(([k, v]) => [canon(k), v]));
+const MOD = new Map([['sawa', 0.25], ['sava', 0.25], ['saade', 0.5], ['sade', 0.5], ['sarhe', 0.5], ['saadhe', 0.5], ['paune', -0.25], ['pone', -0.25]]
+  .map(([k, v]) => [canon(k), v]));
+
+const UNITS = L('kilo kg kgs kilogram gram grams gm litre liter ltr crate crates karet packet packets paket pack dozen darjan darzan ' +
+  'piece pieces pcs pc plate plates box dabba dabbe bori bora peti carton cartoon bottle botal cup glass jodi pair bundle gaddi bag thaila tray');
+const WHOLESALE_UNITS = L('crate crates karet bori bora peti carton cartoon bundle gaddi tray');
+const CURRENCY = L('rs rupay rupaye rupaya rupaiya rupaiye rupye rupae rupees rupee rupiya rupiye rupya rupe');
+const TIME_UNITS = L('din dino days day mahine mahina month months hafte hafta week weeks saal ghante baje minute');
+
+const CASH = L('cash kesh kaish nakad nagad nakadi haath');
+const UPI = L('upi paytm petiem petm paytem phonepe fonpe fonepe gpay googlepay bhim scan scanner qr online transfer neft imps');
+const UPI_PHRASES = ['google pay', 'google pe', 'gugal pe', 'gugal pay', 'phone pe', 'phone pay', 'fone pe', 'net banking'].map((p) => p.split(' ').map(canon).join(' '));
+
+const CREDIT_STRONG = L('udhar udhaar udhari udhaari likh likho likhdo likhlo likhna khata khate khatey credit');
+const CREDIT_WEAK = L('baki baaki bakaya pending due');
+const PAY_IN = L('mile mila mili mil aaye aaya aayi aye aagaye aagaya aagayi jama chukaya chukaye chukayi chuka chukta lautaye lautaya ' +
+  'wapas vapas received milale milali');
+const PAY_IN_PHRASES = ['aa gaye', 'aa gaya', 'aa gayi', 'aa gae', 'aa gai', 'aa gaya hai', 'de gaya', 'de gaye', 'de gayi', 'de gae']
+  .map((p) => p.split(' ').map(canon).join(' '));
+const GIVE = L('diya diye di de dedo dediya dediye deke dena diyela dile dila dili');
+const SEND = L('bheja bheje bheji bhej bhejdiya bhejdiye pathavle');
+const DID = L('kiye kiya ki kar kardiye kardiya kiyela');
+const SALE = L('becha beche bechi bech bika bike biki bikri bikree sale sales sold sell vikle vikla vikli vikri dhandha');
+const PURCHASE = L('kharida kharide kharidi kharid kharidna purchase bought mandi stock wholesale supplier ghetle maal');
+const EXPENSE = L('kharch kharcha kharche kharchi kharcha khaya khaye khayi khai piya piye pi laga lage lagi gaye gaya gayi gai gae ' +
+  'spent spend bill kiraya rent bhada fees bhara bhare bhari paid');
+const QUERY = L('kitna kitne kitni kiti kaun kon kiska kiske kiski kisne kiske batao bata dikhao how much what which kaunsa');
+const UNDO = L('hata hatao hatado hatana mita mitao mitado undo cancel delete remove');
+const REMIND = L('yaad reminder remind whatsapp tagada');
+const REPORT = L('report record statement loan pdf');
+const CORRECTION = L('sorry sori matlab galat actually balki mean');
+const NEG = L('nahi nahin nai na no nako');
+
+const HONORIFIC = L('bhai ji bhaiya didi aunty uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
+const STRONG_POST = L('ne ko');
+const WEAK_POST = L('ka ke ki se la na kade kadun chi che cha sathi');
+
+// Category words for spends (also used to stop items being read as names).
+const CATEGORY_WORDS = {
+  'Food': 'momos momo momoj samosa chai coffee khana khane nashta lunch dinner breakfast pizza burger biryani thali dosa idli vada pav ' +
+    'bhaji chaat golgappe panipuri maggi chips icecream mithai sweets juice colddrink lassi paratha roti sandwich roll chowmein noodles',
+  'Food delivery': 'zomato jomato zomaito swiggy svigi',
+  'Travel': 'auto oto rickshaw riksha uber ola rapido cab taxi petrol diesel bus metro train ticket toll parking',
+  'Bills': 'bijli light electricity recharge mobile wifi internet kiraya rent gas cylinder pani water emi dth',
+  'Shopping': 'amazon flipkart myntra meesho kapde kapda shirt shoes jeans saree',
+  'Groceries': 'sabzi sabji ration kirana doodh milk blinkit zepto bigbasket atta chawal dal',
+  'Health': 'dawai dawa medicine doctor hospital chemist',
+};
+const CATEGORY = new Map();
+for (const [cat, words] of Object.entries(CATEGORY_WORDS)) for (const w of L(words)) CATEGORY.set(w, cat);
+const ITEM_WORDS = L('tamatar pyaz pyaaz aloo gobhi bhindi mirchi adrak lehsun dhaniya cheeni chini sugar tel oil sabun soap biscuit bread ' +
+  'anda ande paneer dahi ghee namak masala surf detergent toothpaste shampoo cigarette gutka pan saman samaan maal cheez ' +
+  'mandi bazar market dukan dukaan shop bank ghar office atm galla galle gala');
+
+const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne hum hamne ham ye yeh wo woh vo voh aur and bhi toh to ' +
+  'hai hain he tha the thi ho hua hue hui hota hona chahiye chahie liya liye li le lo lena wala wale wali pe par the a an is was of for in on ' +
+  'at by with my i it rs sab sabko sabka sabhi total please plz paisa paise paisay pesa payment raqam rakam usne usko unko unhone apne apna ' +
+  'mera meri hamara hamari tera aapka aap tum kuch thoda jyada zyada kam upar niche ka ke ki ko ne se phir fir then plus ani tatha hisab ' +
+  'hisaab last pichla pichli wala entry abhi abhi kitna kaise kya dilao dila bhejo bhej message msg hai kar karo karna diye gaye aaj ' +
+  'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar');
+
+const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
+  ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
+  ...HONORIFIC, ...STRONG_POST, ...WEAK_POST, ...NUM.keys(), ...MULT.keys(), ...FRAC.keys(), ...MOD.keys(),
+  ...L('dilao gae gai aa a')]);
+const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS]);
+
+const CONJ = L('aur and plus phir fir then ani tatha');
+
+/* ------------------------------------------------------------------ */
+/* 4. Tokens                                                           */
+/* ------------------------------------------------------------------ */
+export function normalize(text) {
+  let s = transliterate(String(text || '')).toLowerCase();
+  const question = /\?/.test(s);
+  s = s.replace(/₹/g, ' rs ').replace(/\brs\b\.?/g, ' rs ').replace(/\binr\b/g, ' rs ');
+  let prev;
+  do { prev = s; s = s.replace(/(\d),(\d{2,3})(?!\d)/, '$1$2'); } while (s !== prev);
+  s = s.replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2');
+  s = s.replace(/(^|[^\d])\.|\.(?!\d)/g, '$1 , ').replace(/[,;!?|:]/g, ' , ').replace(/[^a-z0-9.\s,]/g, ' ');
+  const tokens = s.split(/\s+/).filter(Boolean).map((raw) => (raw === ',' ? { type: 'sep', raw, c: ',' } : { type: 'word', raw, c: canon(raw) }));
+  // "google pay", "phone pe" -> one UPI word
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (UPI_PHRASES.includes(`${tokens[i].c} ${tokens[i + 1].c}`)) {
+      tokens.splice(i, 2, { type: 'word', raw: `${tokens[i].raw} ${tokens[i + 1].raw}`, c: 'upi' });
+    }
+  }
+  return { tokens, question };
+}
+
+const isDigits = (c) => /^\d+(\.\d+)?$/.test(c);
+function plainValue(t) {
+  if (!t || t.type !== 'word') return null;
+  if (isDigits(t.c)) return parseFloat(t.c);
+  if (NUM.has(t.c)) return NUM.get(t.c);
+  if (FRAC.has(t.c)) return FRAC.get(t.c);
+  return null;
+}
+function hasNumContext(toks, j) {
+  const n = toks[j + 1];
+  return !!n && n.type === 'word' && (MULT.has(n.c) || UNITS.has(n.c) || CURRENCY.has(n.c) || n.c === 'rs');
+}
+
+// Reads one number phrase starting at i: "do hazaar paanch sau", "dedh sau", "2 k", "saade teen hazaar".
+function readNumber(toks, i) {
+  let j = i;
+  let mod = 0, hasMod = false, modUsed = false;
+  if (toks[j]?.type === 'word' && MOD.has(toks[j].c)) { mod = MOD.get(toks[j].c); hasMod = true; j++; }
+  let total = 0, cur = null, lastPlain = false, consumed = false, lastMult = Infinity;
+  while (j < toks.length) {
+    const t = toks[j];
+    if (t.type !== 'word') break;
+    const v = plainValue(t);
+    if (v !== null) {
+      if (lastPlain) break;
+      if (NEEDS_CONTEXT.has(t.c) && !hasNumContext(toks, j)) break;
+      if (consumed && cur === null && v >= lastMult) break;
+      cur = v; lastPlain = true; consumed = true; j++; continue;
+    }
+    const m = MULT.get(t.c);
+    if (m && (consumed || hasMod || !(t.c === 'so' || t.c === 'k'))) {
+      if (m >= lastMult) break;
+      let coef = cur ?? 1;
+      if (hasMod && !modUsed) { coef += mod; modUsed = true; }
+      total += coef * m; cur = null; lastPlain = false; lastMult = m; consumed = true; j++; continue;
+    }
+    break;
+  }
+  if (!consumed) return null;
+  let value = total + (cur ?? 0);
+  if (hasMod && !modUsed) value += mod;
+  return { value: Math.round(value * 100) / 100, len: j - i };
+}
+
+function numberize(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length;) {
+    const r = tokens[i].type === 'word' ? readNumber(tokens, i) : null;
+    if (r) {
+      out.push({ type: 'num', value: r.value, raw: tokens.slice(i, i + r.len).map((t) => t.raw).join(' '), c: '#' });
+      i += r.len;
+    } else { out.push(tokens[i]); i++; }
+  }
+  return out;
+}
+
+// "Ramesh ko 500, sorry 600" -> drop 500. Returns index in the new list where the correction starts.
+function applyCorrection(toks) {
+  let marker = -1;
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (t.type !== 'word') continue;
+    if (CORRECTION.has(t.c)) marker = i;
+    else if (NEG.has(t.c) && (toks[i + 1]?.type === 'num' || (NEG.has(toks[i + 1]?.c) && i + 1 < toks.length))) marker = i;
+  }
+  if (marker < 0) return { toks, corrAt: -1 };
+  const before = toks.slice(0, marker);
+  let after = toks.slice(marker + 1);
+  while (after[0] && (NEG.has(after[0].c) || CORRECTION.has(after[0].c) || after[0].type === 'sep')) after = after.slice(1);
+  if (after.some((t) => t.type === 'num')) {
+    for (let k = before.length - 1; k >= 0; k--) if (before[k].type === 'num') { before.splice(k, 1); break; }
+  }
+  while (before.length && NEG.has(before[before.length - 1].c)) before.pop();
+  return { toks: [...before, ...after], corrAt: before.length };
+}
+
+function classifyNums(toks) {
+  toks.forEach((t, i) => {
+    if (t.type !== 'num') return;
+    const n = toks[i + 1];
+    if (n?.type === 'word' && UNITS.has(n.c)) { t.kind = 'qty'; t.unit = n.raw; }
+    else if (n?.type === 'word' && TIME_UNITS.has(n.c)) { t.kind = 'days'; t.unit = n.raw; }
+    else t.kind = 'amount';
+  });
+  // "2 doodh 60" -> 2 is a quantity when a bigger amount follows.
+  const amounts = toks.filter((t) => t.type === 'num' && t.kind === 'amount');
+  toks.forEach((t, i) => {
+    if (t.type !== 'num' || t.kind !== 'amount' || amounts.length < 2) return;
+    const n = toks[i + 1];
+    if (t.value < 20 && Number.isInteger(t.value) && n?.type === 'word' && (ITEM_WORDS.has(n.c) || CATEGORY.has(n.c)) &&
+      amounts.some((a) => a !== t && a.value > t.value)) { t.kind = 'qty'; t.unit = null; }
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Names                                                            */
+/* ------------------------------------------------------------------ */
+export function nameKey(w) {
+  const s = canon(w).replace(/sh/g, 's').replace(/th/g, 't').replace(/dh/g, 'd').replace(/bh/g, 'b').replace(/kh/g, 'k')
+    .replace(/gh/g, 'g').replace(/jh/g, 'j').replace(/ch/g, 'c');
+  return s[0] + s.slice(1).replace(/[aeiou]/g, '');
+}
+function lev(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return dp[a.length][b.length];
+}
+function similar(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return Math.min(a.length, b.length) >= 4 && lev(a, b) <= 1;
+}
+const SUFFIX_POST = [['kadun', 'se'], ['kade', 'ka'], ['sathi', 'ko'], ['ne', 'ne'], ['la', 'ko'], ['na', 'ko'], ['ko', 'ko'],
+  ['che', 'ka'], ['chi', 'ka'], ['cha', 'ka'], ['ka', 'ka'], ['ke', 'ka'], ['ki', 'ka'], ['ji', null]];
+const titleCase = (s) => s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
+
+function customerParts(c) {
+  const parts = c.name.trim().split(/\s+/);
+  return { first: nameKey(parts[0]), last: parts.length > 1 ? nameKey(parts[parts.length - 1]) : null };
+}
+
+function postAfter(toks, k) {
+  while (toks[k]?.type === 'word' && HONORIFIC.has(toks[k].c)) k++;
+  const t = toks[k];
+  return t?.type === 'word' ? t.c : null;
+}
+
+function matchKnown(toks, i, customers) {
+  const t = toks[i];
+  const tryStem = (stem) => {
+    const k = nameKey(stem);
+    const firstHits = customers.filter((c) => similar(k, customerParts(c).first));
+    const lastHits = customers.filter((c) => customerParts(c).last && similar(k, customerParts(c).last));
+    return { firstHits, lastHits };
+  };
+  let suffixPost = null;
+  let { firstHits, lastHits } = tryStem(t.c);
+  if (!firstHits.length && !lastHits.length) {
+    for (const [suf, post] of SUFFIX_POST) {
+      if (t.c.endsWith(suf) && t.c.length - suf.length >= 3) {
+        const r = tryStem(t.c.slice(0, -suf.length));
+        if (r.firstHits.length || r.lastHits.length) { ({ firstHits, lastHits } = r); suffixPost = post; break; }
+      }
+    }
+  }
+  if (!firstHits.length && !lastHits.length) return null;
+  const next = toks[i + 1];
+  if (firstHits.length && next?.type === 'word') {
+    const nk = nameKey(next.c);
+    const full = firstHits.filter((c) => customerParts(c).last && similar(nk, customerParts(c).last));
+    if (full.length) return { idx: i, span: 2, matches: full, post: postAfter(toks, i + 2), known: true };
+  }
+  const matches = firstHits.length ? firstHits : lastHits;
+  return { idx: i, span: 1, matches, post: suffixPost ?? postAfter(toks, i + 1), known: true };
+}
+
+function findPersons(toks, customers) {
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (t.type !== 'word' || !/^[a-z]+$/.test(t.c) || t.c.length < 2) continue;
+    const hit = customers.length ? matchKnown(toks, i, customers) : null;
+    if (hit && !(STOP.has(t.c) && hit.matches.length > 1)) { out.push(hit); i += hit.span - 1; continue; }
+    if (NOT_A_NAME.has(t.c)) continue;
+    const nx = toks[i + 1];
+    const honor = nx?.type === 'word' && HONORIFIC.has(nx.c);
+    const post = postAfter(toks, i + 1);
+    if (honor || (post && STRONG_POST.has(post))) {
+      let raw = t.raw, idx = i;
+      const prev = toks[i - 1];
+      const prevUsed = out.length && out[out.length - 1].idx + out[out.length - 1].span > i - 1;
+      if (prev?.type === 'word' && /^[a-z]+$/.test(prev.c) && !NOT_A_NAME.has(prev.c) && !prevUsed) { raw = `${prev.raw} ${t.raw}`; idx = i - 1; }
+      out.push({ idx, span: i - idx + 1, matches: [], newName: titleCase(raw), post, known: false });
+    } else if (post && WEAK_POST.has(post)) {
+      out.push({ idx: i, span: 1, matches: [], newName: titleCase(t.raw), post, known: false, weak: true });
+    }
+  }
+  return out;
+}
+
+/** Map a free-text name (from the AI or a typed answer) to a customer list. */
+export function resolvePersonName(name, customers) {
+  if (!name) return null;
+  const { tokens } = normalize(name);
+  const words = tokens.filter((t) => t.type === 'word');
+  const persons = findPersons([...words, { type: 'word', raw: 'ko', c: 'ko' }], customers);
+  const m = persons.find((p) => p.known) || null;
+  if (m) {
+    if (m.matches.length === 1) return { id: m.matches[0].id, name: m.matches[0].name };
+    return { ambiguous: true, candidates: m.matches.map((c) => ({ id: c.id, name: c.name })) };
+  }
+  return { id: null, name: titleCase(words.map((w) => w.raw).join(' ')), isNew: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Main parse                                                       */
+/* ------------------------------------------------------------------ */
+const INTENT_LABEL = {
+  sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha',
+};
+
+function modeOf(t) {
+  if (t?.type !== 'word') return null;
+  if (CASH.has(t.c)) return 'cash';
+  if (UPI.has(t.c)) return 'upi';
+  return null;
+}
+
+export function parse(text, ctx = {}) {
+  const book = ctx.mode === 'ghar' ? 'ghar' : 'dukaan';
+  const customers = ctx.customers || [];
+  const { tokens, question: hasQ } = normalize(text);
+  let toks = numberize(tokens);
+  const corr = applyCorrection(toks);
+  toks = corr.toks;
+  classifyNums(toks);
+
+  // Merge two-word phrases ("google pay", "aa gaye") into single markers.
+  const words = toks.filter((t) => t.type === 'word');
+  const S = ` ${words.map((t) => t.c).join(' ')} `;
+  const has = (set) => words.some((t) => set.has(t.c));
+  const phrase = (list) => list.some((p) => S.includes(` ${p} `));
+  const nums = toks.filter((t) => t.type === 'num');
+  const amountsAll = nums.filter((t) => t.kind === 'amount');
+
+  const result = {
+    text: String(text || ''), book, intent: 'unclear', person: null, candidates: null, items: [], amount: null,
+    mode: null, splits: null, category: null, query: null, question: null, confidence: 0.2, corrected: corr.corrAt >= 0, source: 'rules',
+  };
+
+  // Pick the person mention: strong over weak, after a correction if there is one.
+  const mentions = findPersons(toks, customers);
+  const pickFrom = (list) => {
+    if (!list.length) return null;
+    if (corr.corrAt >= 0) { const after = list.filter((m) => m.idx >= corr.corrAt); if (after.length) return after[0]; }
+    return list[0];
+  };
+  let mention = pickFrom(mentions.filter((m) => !m.weak));
+  const weakMention = pickFrom(mentions.filter((m) => m.weak));
+  const personTokenIdx = new Set();
+  const usePerson = (m) => {
+    if (!m) return;
+    for (let k = m.idx; k < m.idx + m.span; k++) personTokenIdx.add(k);
+    if (m.known && m.matches.length === 1) result.person = { id: m.matches[0].id, name: m.matches[0].name };
+    else if (m.known) result.candidates = m.matches.map((c) => ({ id: c.id, name: c.name }));
+    else result.person = { id: null, name: m.newName, isNew: true };
+  };
+
+  const hasUpi = has(UPI);
+
+  /* ---------- commands and questions ---------- */
+  if (has(UNDO)) { result.intent = 'undo'; result.confidence = 0.95; return result; }
+  if (has(REMIND)) {
+    result.intent = 'remind';
+    usePerson(mention || weakMention);
+    result.query = { all: words.some((t) => ['sab', 'sabko', 'sabhi', 'sare', 'sabka'].includes(t.c)) || !(mention || weakMention) };
+    result.confidence = 0.9;
+    return result;
+  }
+  const queryish = has(QUERY) || has(REPORT) || (hasQ && amountsAll.length === 0);
+  if (queryish) {
+    result.intent = 'query';
+    const days = nums.find((t) => t.kind === 'days');
+    const period = words.some((t) => ['mahine', 'mahina', 'month', 'mahinyat'].includes(t.c)) ? 'month'
+      : words.some((t) => ['kal', 'yesterday'].includes(t.c)) ? 'yesterday'
+        : words.some((t) => ['hafte', 'hafta', 'week'].includes(t.c)) ? 'week' : 'today';
+    let type;
+    const cat = words.map((t) => CATEGORY.get(t.c)).find(Boolean) ||
+      (words.some((t) => ['khane', 'khana', 'food', 'khaane'].includes(t.c)) ? 'Food' : null);
+    if (has(REPORT)) type = 'report';
+    else if (words.some((t) => ['galla', 'gala', 'gale', 'gali', 'cash', 'nakad', 'nagad', 'drawer'].includes(t.c))) type = 'cash';
+    else if (hasUpi) type = 'upi';
+    else if (mention || weakMention) { type = 'person_balance'; usePerson(mention || weakMention); }
+    else if (has(CREDIT_WEAK) || has(CREDIT_STRONG) || words.some((t) => ['kiska', 'kiske', 'kiski', 'kaun', 'kon', 'kisne'].includes(t.c))) type = 'dues';
+    else if (words.some((t) => ['kamaya', 'kamai', 'kamae', 'kamaye', 'kamayi', 'income', 'earning', 'munafa', 'profit'].includes(t.c)) || has(SALE)) type = 'today';
+    else if (has(EXPENSE) || cat) type = 'spend';
+    else type = book === 'ghar' ? 'spend' : 'today';
+    result.query = { type, period, category: cat, days: days ? days.value : null };
+    result.confidence = 0.85;
+    return result;
+  }
+
+  /* ---------- money entries ---------- */
+  const post = mention?.post || null;
+  let intent = null;
+  let guessed = false;
+  const personVerbNe = post === 'ne' && (has(GIVE) || has(SEND) || has(DID) || has(PAY_IN));
+  if (has(CREDIT_STRONG)) intent = 'credit_given';
+  else if (personVerbNe) intent = 'payment_received';
+  else if (has(PAY_IN) || phrase(PAY_IN_PHRASES)) intent = (mention || weakMention) ? 'payment_received' : 'sale';
+  else if ((mention || weakMention) && (post === 'ko' || weakMention?.post === 'la') && (has(GIVE) || has(SEND))) intent = 'credit_given';
+  else if (has(SALE)) intent = 'sale';
+  else if (has(PURCHASE)) intent = 'purchase';
+  else if (has(CREDIT_WEAK) && (mention || weakMention)) intent = 'credit_given';
+  else if (has(EXPENSE) || (!mention && (has(GIVE) || has(DID)))) intent = 'expense';
+  else if (words.some((t) => CATEGORY.has(t.c)) && !mention) intent = 'expense';
+
+  if (intent === 'credit_given' || intent === 'payment_received') usePerson(mention || weakMention);
+  else if (mention && !intent) usePerson(mention);
+
+  /* items, amounts, payment modes */
+  const segs = [];
+  let cur = [];
+  toks.forEach((t, i) => {
+    if (t.type === 'sep' || (t.type === 'word' && CONJ.has(t.c))) { if (cur.length) segs.push(cur); cur = []; return; }
+    cur.push(i);
+  });
+  if (cur.length) segs.push(cur);
+  const segOf = new Map();
+  segs.forEach((s, si) => s.forEach((i) => segOf.set(i, si)));
+
+  let amtIdx = toks.map((t, i) => (t.type === 'num' && t.kind === 'amount' ? i : -1)).filter((i) => i >= 0);
+  // "4500 ki bikri, 3000 cash 1500 PhonePe": a stated total equal to the sum of the rest is dropped.
+  if (amtIdx.length >= 3) {
+    const vals = amtIdx.map((i) => toks[i].value);
+    const sum = vals.reduce((a, b) => a + b, 0);
+    const k = vals.findIndex((v) => Math.abs(v * 2 - sum) < 0.01);
+    if (k >= 0) amtIdx = amtIdx.filter((_, j) => j !== k);
+  }
+
+  const modeNear = (i) => {
+    const si = segOf.get(i);
+    let best = null, bestD = Infinity;
+    toks.forEach((t, k) => {
+      if (segOf.get(k) !== si) return;
+      const m = modeOf(t);
+      if (!m) return;
+      const d = k > i ? k - i : (i - k) + 2.5; // prefer the word just after the amount
+      if (d < bestD && !amtIdx.some((a) => a !== i && (k > i ? a > i && a < k : a < i && a > k))) { best = m; bestD = d; }
+    });
+    return best;
+  };
+
+  const itemWordsIn = (from, to) => {
+    const w = [];
+    for (let k = from; k <= to; k++) {
+      const t = toks[k];
+      if (!t || t.type !== 'word' || personTokenIdx.has(k)) continue;
+      if (STOP.has(t.c) || !/^[a-z]+$/.test(t.c) || t.c.length < 2) continue;
+      if (mention && k >= mention.idx && k < mention.idx + mention.span) continue;
+      w.push(t);
+    }
+    return w;
+  };
+  const qtyIn = (from, to) => {
+    for (let k = from; k <= to; k++) if (toks[k]?.type === 'num' && toks[k].kind === 'qty') return toks[k];
+    return null;
+  };
+  // Words that describe each amount: after it when followed by "ka/ke/ki", else before it.
+  const claimFor = (pos, n) => {
+    const i = amtIdx[pos];
+    const si = segOf.get(i);
+    const seg = segs[si];
+    const segStart = seg[0], segEnd = seg[seg.length - 1];
+    const prevAmt = pos > 0 && segOf.get(amtIdx[pos - 1]) === si ? amtIdx[pos - 1] : segStart - 1;
+    const nextAmt = pos < n - 1 && segOf.get(amtIdx[pos + 1]) === si ? amtIdx[pos + 1] : segEnd + 1;
+    let k = i + 1;
+    while (toks[k]?.type === 'word' && (CURRENCY.has(toks[k].c))) k++;
+    const forward = toks[k]?.type === 'word' && ['ka', 'ke', 'ki'].includes(toks[k].c);
+    const range = forward ? [i + 1, nextAmt - 1] : [prevAmt + 1, i - 1];
+    let words2 = itemWordsIn(range[0], range[1]);
+    let qty = qtyIn(range[0], range[1]);
+    if (!words2.length) { words2 = itemWordsIn(forward ? prevAmt + 1 : i + 1, forward ? i - 1 : nextAmt - 1); qty = qty || qtyIn(prevAmt + 1, nextAmt - 1); }
+    return { words: words2, qty };
+  };
+  const catOf = (ws) => ws.map((t) => CATEGORY.get(t.c)).find(Boolean) || null;
+  const makeItem = (ws, qty, amount) => ({
+    name: ws.length ? titleCase(ws.map((t) => t.raw).join(' ')) : null,
+    qty: qty ? qty.value : null, unit: qty ? qty.unit : null, amount, category: catOf(ws),
+  });
+
+  if (amtIdx.length >= 2) {
+    const modes = amtIdx.map(modeNear);
+    if (modes.every(Boolean) && new Set(modes).size >= 2 && intent !== 'expense') {
+      result.splits = amtIdx.map((i, k) => ({ mode: modes[k], amount: toks[i].value }));
+      result.amount = result.splits.reduce((a, s) => a + s.amount, 0);
+      const ws = itemWordsIn(0, toks.length - 1);
+      if (ws.length) result.items = [makeItem(ws, qtyIn(0, toks.length - 1), result.amount)];
+    } else {
+      const claims = amtIdx.map((_, p) => claimFor(p, amtIdx.length));
+      const distinct = claims.every((c) => c.words.length) && new Set(claims.map((c) => c.words.map((w) => w.c).join(' '))).size === claims.length;
+      if (distinct) {
+        result.items = amtIdx.map((i, p) => makeItem(claims[p].words, claims[p].qty, toks[i].value));
+        result.amount = result.items.reduce((a, it) => a + it.amount, 0);
+      }
+    }
+  }
+  if (result.amount === null && amtIdx.length) {
+    const marked = amtIdx.find((i) => CURRENCY.has(toks[i + 1]?.c) || CURRENCY.has(toks[i - 1]?.c));
+    const i = marked ?? amtIdx[0];
+    result.amount = toks[i].value;
+    const ws = itemWordsIn(0, toks.length - 1);
+    const qty = qtyIn(0, toks.length - 1);
+    if (ws.length || qty) result.items = [makeItem(ws, qty, result.amount)];
+  }
+  if (!result.splits) {
+    const allModes = toks.map(modeOf).filter(Boolean);
+    if (allModes.length) result.mode = allModes[allModes.length - 1];
+  }
+  if (result.splits) result.mode = 'split';
+
+  /* decide intent when no verb was said */
+  if (!intent) {
+    if (result.person || result.candidates) {
+      intent = null; // money direction unknown: ask
+    } else if (result.amount !== null) {
+      guessed = true;
+      if (book === 'ghar') intent = 'expense';
+      else if (result.items.some((it) => it.unit && WHOLESALE_UNITS.has(canon(it.unit)))) intent = 'purchase';
+      else if (result.items.some((it) => it.category)) intent = 'expense';
+      else intent = 'sale';
+    }
+  }
+  if (intent === 'expense' || intent === 'purchase') {
+    const big = [...result.items].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
+    result.category = big?.category || (intent === 'expense' ? (book === 'ghar' ? 'Other' : 'Dukaan kharcha') : 'Stock');
+  }
+
+  result.intent = intent || 'unclear';
+
+  /* follow-up questions */
+  if (!intent && (result.person || result.candidates) && result.amount !== null) {
+    result.question = { type: 'direction', text: 'Aapne diye ya aapko mile?', options: ['Udhaar diya', 'Paise mile'] };
+  } else if (result.candidates) {
+    const first = result.candidates[0].name.split(' ')[0];
+    const rest = result.candidates.map((c) => c.name.split(' ').slice(1).join(' ') || c.name);
+    result.question = { type: 'choose_person', text: `Kaunse ${first}? ${rest.join(' ya ')}?`, options: result.candidates.map((c) => c.name) };
+  } else if ((intent === 'credit_given' || intent === 'payment_received') && !result.person) {
+    result.question = { type: 'person', text: intent === 'credit_given' ? 'Kisko udhaar diya? Naam boliye.' : 'Kisse paise mile? Naam boliye.' };
+  } else if (intent && result.amount === null) {
+    result.question = { type: 'amount', text: 'Kitne rupaye?' };
+  }
+
+  if (result.intent === 'unclear') result.confidence = result.question ? 0.5 : 0.2;
+  else if (result.question) result.confidence = 0.55;
+  else result.confidence = guessed ? 0.65 : 0.92;
+  result.label = INTENT_LABEL[result.intent] || null;
+  return result;
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Small helpers used by the voice loop                             */
+/* ------------------------------------------------------------------ */
+const YES = L('haan han ha haa ho hoy hau theek thik sahi yes yeah yep ok okay okk bilkul kardo save done correct hanji haanji barobar chalega');
+const NO = L('nahi nahin nai na no galat mat nako cancel wrong');
+
+/** "haan" -> yes, "nahi 600" -> no + rest "600". */
+export function yesNo(text) {
+  const { tokens } = normalize(text);
+  const words = tokens.filter((t) => t.type === 'word');
+  if (!words.length) return { answer: null, rest: '' };
+  const first = words[0].c;
+  const pair = words.length > 1 ? `${first} ${words[1].c}` : '';
+  if (pair === 'kar do' || pair === 'thik hai' || pair === 'sahi hai') return { answer: 'yes', rest: '' };
+  if (YES.has(first)) {
+    const rest = words.slice(1).filter((w) => !YES.has(w.c) && !['hai', 'ji'].includes(w.c));
+    if (!rest.length || rest.every((w) => STOP.has(w.c))) return { answer: 'yes', rest: '' };
+  }
+  if (NO.has(first)) return { answer: 'no', rest: words.slice(1).filter((w) => !NO.has(w.c)).map((w) => w.raw).join(' ') };
+  return { answer: null, rest: text };
+}
+
+/** First amount in a short answer like "chhe sau" or "600 rupaye". */
+export function readAmount(text) {
+  const toks = numberize(normalize(text).tokens);
+  const n = toks.find((t) => t.type === 'num');
+  return n ? n.value : null;
+}
+
+export function readMode(text) {
+  const { tokens } = normalize(text);
+  if (tokens.some((t) => UPI.has(t.c))) return 'upi';
+  if (tokens.some((t) => CASH.has(t.c))) return 'cash';
+  return null;
+}
+
+/** Pick one of the options from a short spoken answer ("Patil wale", "doosra", "mile"). */
+export function matchOption(text, options) {
+  const { tokens } = normalize(text);
+  const keys = tokens.filter((t) => t.type === 'word').map((t) => nameKey(t.c));
+  for (let i = 0; i < options.length; i++) {
+    const optKeys = options[i].split(/\s+/).map(nameKey);
+    if (optKeys.some((k) => keys.some((x) => similar(x, k)))) return i;
+  }
+  const c = tokens.map((t) => t.c);
+  if (c.some((w) => ['pehla', 'pahla', 'first', 'ek'].includes(w))) return 0;
+  if (c.some((w) => ['dusra', 'second', 'do'].includes(w))) return 1;
+  return -1;
+}
+
+/** Direction answer: did the user give money or get it? */
+export function readDirection(text) {
+  const { tokens } = normalize(text);
+  const has = (set) => tokens.some((t) => set.has(t.c));
+  const S = ` ${tokens.map((t) => t.c).join(' ')} `;
+  if (has(CREDIT_STRONG) || has(GIVE) || has(SEND)) return 'credit_given';
+  if (has(PAY_IN) || PAY_IN_PHRASES.some((p) => S.includes(` ${p} `))) return 'payment_received';
+  return null;
+}
+
+export const formatINR = (n) => (n === null || n === undefined ? '' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }));

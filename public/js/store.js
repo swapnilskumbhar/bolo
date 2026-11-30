@@ -1,0 +1,215 @@
+// Bolo ledger: entries are the single source of truth; balances, cash in the
+// drawer (galla) and dues are always derived from them, so undo is just "remove last".
+
+const KEY = 'bolo.v1';
+const DAY = 86400000;
+
+export const uid = () => Math.random().toString(36).slice(2, 10);
+const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const startOfMonth = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
+const prevMonthStart = (t) => { const d = new Date(startOfMonth(t)); d.setMonth(d.getMonth() - 1); return d.getTime(); };
+
+/** Split an entry into its cash / UPI parts. */
+export const partsOf = (e) => (e.splits?.length ? e.splits : [{ mode: e.mode === 'upi' ? 'upi' : 'cash', amount: e.amount }]);
+
+export function seedState(now = Date.now()) {
+  const monthStart = startOfMonth(now);
+  const at = (daysAgo, hour = 11) => {
+    const t = startOfDay(now - daysAgo * DAY) + hour * 3600000;
+    return Math.min(t, now - 60000);
+  };
+  const thisMonth = (daysAgo, hour) => Math.max(at(daysAgo, hour), monthStart + hour * 3600000);
+  const customers = [
+    { id: 'c1', name: 'Ramesh Patil', phone: '' },
+    { id: 'c2', name: 'Ramesh Sharma', phone: '' },
+    { id: 'c3', name: 'Sunita', phone: '' },
+    { id: 'c4', name: 'Imran', phone: '' },
+  ];
+  const E = (o) => ({ id: uid(), mode: 'cash', items: [], ...o, seed: true });
+  const entries = [
+    E({ ts: at(20), book: 'dukaan', intent: 'credit_given', personId: 'c1', amount: 400, text: 'Purana khata' }),
+    E({ ts: at(18), book: 'dukaan', intent: 'credit_given', personId: 'c4', amount: 300, text: 'Purana khata' }),
+    E({ ts: at(10), book: 'dukaan', intent: 'credit_given', personId: 'c2', amount: 150, text: 'Purana khata' }),
+    E({ ts: at(5), book: 'dukaan', intent: 'credit_given', personId: 'c3', amount: 250, text: 'Purana khata' }),
+    E({ ts: at(3), book: 'dukaan', intent: 'payment_received', personId: 'c2', amount: 150, mode: 'upi', text: 'Ramesh Sharma ne 150 diye' }),
+  ];
+  // A week of shop sales so "usual amount" checks and reports have history.
+  const sales = [3200, 4100, 2800, 3900, 4600, 3500, 3000];
+  sales.forEach((amt, i) => {
+    const d = 7 - i;
+    entries.push(E({ ts: at(d, 20), book: 'dukaan', intent: 'sale', amount: amt, mode: 'split',
+      splits: [{ mode: 'cash', amount: Math.round(amt * 0.6) }, { mode: 'upi', amount: amt - Math.round(amt * 0.6) }], text: `Din ki bikri ${amt}` }));
+  });
+  entries.push(E({ ts: at(4, 7), book: 'dukaan', intent: 'purchase', amount: 2400, category: 'Stock',
+    items: [{ name: 'Mandi maal', amount: 2400 }], text: 'Mandi se maal 2400' }));
+  // Personal spends: last month vs this month (food delivery up a lot).
+  const pm = prevMonthStart(now);
+  const lastMonth = (day, hour) => pm + (day - 1) * DAY + hour * 3600000;
+  [['Food', 'Momos', 300, 3], ['Food', 'Chai samosa', 450, 9], ['Food delivery', 'Zomato', 700, 12], ['Food delivery', 'Swiggy', 600, 20],
+    ['Travel', 'Auto', 400, 6], ['Travel', 'Petrol', 1200, 15], ['Bills', 'Recharge', 299, 2]].forEach(([category, name, amount, day]) => {
+    entries.push(E({ ts: lastMonth(day, 13), book: 'ghar', intent: 'expense', amount, category, items: [{ name, amount, category }], text: `${name} ${amount}` }));
+  });
+  [['Food delivery', 'Zomato', 1100, 4], ['Food delivery', 'Swiggy', 750, 2], ['Food', 'Chai', 120, 1], ['Travel', 'Petrol', 1500, 3]]
+    .forEach(([category, name, amount, d]) => {
+      entries.push(E({ ts: thisMonth(d, 13), book: 'ghar', intent: 'expense', amount, category, items: [{ name, amount, category }], text: `${name} ${amount}` }));
+    });
+  entries.sort((a, b) => a.ts - b.ts);
+  return { version: 1, shopName: 'Sharma Kirana', openingCash: 1000, customers, entries, createdAt: now };
+}
+
+export function createStore(storage = globalThis.localStorage) {
+  let state;
+  try { state = JSON.parse(storage?.getItem(KEY) || 'null'); } catch { state = null; }
+  if (!state || state.version !== 1) state = seedState();
+  const listeners = new Set();
+  const save = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
+
+  const api = {
+    get state() { return state; },
+    onChange(f) { listeners.add(f); return () => listeners.delete(f); },
+    reset() { state = seedState(); save(); },
+    customer(id) { return state.customers.find((c) => c.id === id) || null; },
+
+    addCustomer(name) {
+      const c = { id: uid(), name, phone: '' };
+      state.customers.push(c);
+      return c;
+    },
+
+    /** Save a confirmed entry built from the parser output. */
+    add(entry) {
+      let personId = entry.person?.id || null;
+      if (entry.person && !personId) personId = api.addCustomer(entry.person.name).id;
+      const e = {
+        id: uid(), ts: Date.now(), book: entry.book, intent: entry.intent, personId, amount: entry.amount,
+        mode: entry.splits?.length ? 'split' : (entry.mode || 'cash'), splits: entry.splits || null,
+        items: entry.items || [], category: entry.category || null, text: entry.text || '',
+      };
+      state.entries.push(e);
+      save();
+      return e;
+    },
+
+    undo() {
+      const e = state.entries.filter((x) => !x.seed).pop() || null;
+      if (!e) return null;
+      state.entries = state.entries.filter((x) => x !== e);
+      // A customer created only for that entry goes too.
+      if (e.personId && !state.entries.some((x) => x.personId === e.personId) && !['c1', 'c2', 'c3', 'c4'].includes(e.personId)) {
+        state.customers = state.customers.filter((c) => c.id !== e.personId);
+      }
+      save();
+      return e;
+    },
+
+    /** Positive = they owe the shop; negative = advance kept with the shop. */
+    balance(personId) {
+      return state.entries.reduce((b, e) => (e.personId !== personId ? b
+        : e.intent === 'credit_given' ? b + e.amount : e.intent === 'payment_received' ? b - e.amount : b), 0);
+    },
+
+    /** Oldest unpaid credit date, paying off oldest credit first (FIFO). */
+    dueSince(personId) {
+      const credits = [];
+      let paid = 0;
+      for (const e of state.entries.filter((x) => x.personId === personId).sort((a, b) => a.ts - b.ts)) {
+        if (e.intent === 'credit_given') credits.push({ ts: e.ts, left: e.amount });
+        if (e.intent === 'payment_received') paid += e.amount;
+      }
+      for (const c of credits) { const use = Math.min(c.left, paid); c.left -= use; paid -= use; }
+      const open = credits.find((c) => c.left > 0);
+      return open ? open.ts : null;
+    },
+
+    dues(now = Date.now()) {
+      return state.customers.map((c) => {
+        const since = api.dueSince(c.id);
+        return { ...c, balance: api.balance(c.id), since, days: since ? Math.floor((now - since) / DAY) : 0 };
+      }).filter((c) => c.balance > 0).sort((a, b) => b.days - a.days || b.balance - a.balance);
+    },
+
+    /** Cash that should be in the drawer right now: morning float + today's cash in - cash out. */
+    galla(now = Date.now()) {
+      let cash = state.openingCash || 0;
+      const from = startOfDay(now);
+      for (const e of state.entries) {
+        if (e.book !== 'dukaan' || e.ts < from) continue;
+        for (const p of partsOf(e)) {
+          if (p.mode !== 'cash') continue;
+          if (e.intent === 'sale' || e.intent === 'payment_received') cash += p.amount;
+          if (e.intent === 'purchase' || e.intent === 'expense') cash -= p.amount;
+        }
+      }
+      return cash;
+    },
+
+    /** Totals for a time window. */
+    totals(from, to = Infinity, book = 'dukaan') {
+      const t = { sale: 0, saleCash: 0, saleUpi: 0, purchase: 0, expense: 0, collected: 0, collectedUpi: 0, credit: 0, upiIn: 0, count: 0, byCategory: {} };
+      for (const e of state.entries) {
+        if (e.ts < from || e.ts >= to || e.book !== book) continue;
+        t.count++;
+        if (e.intent === 'sale') {
+          t.sale += e.amount;
+          for (const p of partsOf(e)) { if (p.mode === 'upi') { t.saleUpi += p.amount; t.upiIn += p.amount; } else t.saleCash += p.amount; }
+        }
+        if (e.intent === 'payment_received') {
+          t.collected += e.amount;
+          for (const p of partsOf(e)) if (p.mode === 'upi') { t.collectedUpi += p.amount; t.upiIn += p.amount; }
+        }
+        if (e.intent === 'credit_given') t.credit += e.amount;
+        if (e.intent === 'purchase') t.purchase += e.amount;
+        if (e.intent === 'expense') {
+          t.expense += e.amount;
+          const items = e.items?.length ? e.items : [{ amount: e.amount, category: e.category }];
+          for (const it of items) {
+            const cat = it.category || e.category || 'Other';
+            t.byCategory[cat] = (t.byCategory[cat] || 0) + (it.amount || 0);
+          }
+        }
+      }
+      return t;
+    },
+
+    periodRange(period, now = Date.now()) {
+      const today = startOfDay(now);
+      if (period === 'yesterday') return [today - DAY, today];
+      if (period === 'week') return [today - 6 * DAY, Infinity];
+      if (period === 'month') return [startOfMonth(now), Infinity];
+      return [today, Infinity];
+    },
+
+    monthCompare(now = Date.now()) {
+      const thisM = api.totals(startOfMonth(now), Infinity, 'ghar');
+      const lastM = api.totals(prevMonthStart(now), startOfMonth(now), 'ghar');
+      return { thisM, lastM };
+    },
+
+    /** Typical entry size, to catch "pachaas hazaar" heard instead of "paanch hazaar". */
+    usualAmount(book) {
+      const xs = state.entries.filter((e) => e.book === book).slice(-30).map((e) => e.amount).sort((a, b) => a - b);
+      if (xs.length < 5) return null;
+      return xs[Math.floor(xs.length / 2)];
+    },
+
+    monthReport(now = Date.now()) {
+      const from = startOfMonth(now);
+      const t = api.totals(from, Infinity, 'dukaan');
+      const days = new Map();
+      for (const e of state.entries) {
+        if (e.ts < from || e.book !== 'dukaan') continue;
+        const k = startOfDay(e.ts);
+        const d = days.get(k) || { day: k, sale: 0, purchase: 0, expense: 0, collected: 0, credit: 0 };
+        if (e.intent === 'sale') d.sale += e.amount;
+        if (e.intent === 'purchase') d.purchase += e.amount;
+        if (e.intent === 'expense') d.expense += e.amount;
+        if (e.intent === 'payment_received') d.collected += e.amount;
+        if (e.intent === 'credit_given') d.credit += e.amount;
+        days.set(k, d);
+      }
+      const outstanding = api.dues(now).reduce((a, c) => a + c.balance, 0);
+      return { from, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size };
+    },
+  };
+  return api;
+}

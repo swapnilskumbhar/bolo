@@ -1,0 +1,19 @@
+{
+  "name": "bolo",
+  "version": "1.0.0",
+  "description": "Bolo: a voice-first money book for small shops and households in India",
+  "type": "module",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/parser.test.js test/store.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  },
+  "license": "MIT"
+}
