@@ -10,7 +10,7 @@ Theme: **Livelihoods and small business**.
 ## Run it (one command, no keys needed)
 
 ```bash
-git clone <this repo>
+git clone https://github.com/swapnilskumbhar/bolo.git
 cd bolo
 docker compose up --build
 ```
