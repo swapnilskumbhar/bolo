@@ -5,6 +5,8 @@ Say *"Ramesh ko 460 udhaar diya"* or *"Sunita ne 200 Paytm kiye"*. Bolo reads th
 
 Theme: **Livelihoods and small business**.
 
+**Demo video:** https://youtu.be/snQg3j3Lyqk
+
 **Live demo:** https://swapnilskumbhar.github.io/bolo/ (open in Chrome; works on a phone too). The live site runs Bolo's offline parser; the optional AI route needs the Docker/Node server below. Every push to `main` runs the tests and redeploys through GitHub Actions ([workflow](.github/workflows/deploy.yml)).
 
 ---
