@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bolo pitch deck</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; color: #1c2422; }
+  .slide { width: 297mm; height: 210mm; padding: 16mm 18mm 12mm; page-break-after: always; position: relative; overflow: hidden; }
+  .slide:last-child { page-break-after: auto; }
+  h1 { font-size: 44px; margin: 0 0 6px; color: #0b6e4f; }
+  h2 { font-size: 28px; margin: 0 0 12px; color: #0b6e4f; border-bottom: 3px solid #f59e0b; padding-bottom: 6px; }
+  h3 { font-size: 17px; margin: 12px 0 4px; color: #0b6e4f; }
+  p { margin: 6px 0; }
+  ul { margin: 4px 0 8px; padding-left: 20px; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { line-height: 1.35; }
+  th, td { border: 1px solid #d6dedb; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #e6f4ee; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .lead { font-size: 20px; }
+  .tag { display: inline-block; background: #fff7e6; color: #92400e; border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+  .say { background: #f3f6f5; border-left: 4px solid #0b6e4f; padding: 6px 10px; margin: 6px 0; font-family: Consolas, monospace; font-size: 13.5px; }
+  .foot { position: absolute; bottom: 7mm; left: 18mm; right: 18mm; font-size: 11px; color: #6b7a75; display: flex; justify-content: space-between; }
+  .small { font-size: 12px; color: #4a5753; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <p class="tag">India Runs on Voice · Round 2 · Theme: Livelihoods and small business</p>
+  <h1 style="margin-top:28mm;font-size:60px">Bolo · bol ke hisaab</h1>
+  <p class="lead">A voice-first money book for India's small shops (and households).</p>
+  <p class="lead">Say it once, hear it back, say "haan". The entry is saved.</p>
+  <div class="say">"Ramesh ko 460 udhaar diya" → "Kaunse Ramesh? Patil ya Sharma?" → "Patil" → "Ramesh Patil ko 460 udhaar. Kul baaki 860 ho jayega. Sahi hai?" → "Haan"</div>
+  <h3>Links</h3>
+  <p>Code (public GitHub): <b>[add repo link]</b><br>Demo video (YouTube, under 3 min): <b>[add video link]</b><br>Run locally: <code>docker compose up --build</code>, then open http://localhost:3000 (no API key needed)</p>
+  <p>Team: Swapnil Kumbhar (solo)</p>
+</section>
+
+<section class="slide">
+  <h2>1. Problem</h2>
+  <div class="cols">
+    <div>
+      <h3>Who has it</h3>
+      <p>Owners of kirana, sabzi, fruit, chai and snack shops. Every day they handle dozens of money events: cash sales, UPI sales, udhaar (credit) to regular customers, collections, and stock bought from the mandi or a distributor.</p>
+      <h3>How it is recorded today</h3>
+      <ul>
+        <li>A paper bahi-khata, or a khata app that needs tapping and typing.</li>
+        <li>Both need two hands and attention, which the owner doesn't have during a rush. Entries get written later from memory, written twice, or skipped.</li>
+        <li>UPI apps record the amount, not what it was for or who still owes what. Cash sales are not recorded anywhere.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What it costs them</h3>
+      <ul>
+        <li><b>Forgotten or disputed udhaar:</b> money the shop already earned but never collects.</li>
+        <li><b>Drawer mismatches:</b> the owner can't say how much cash should be in the galla.</li>
+        <li><b>No record for a lender:</b> without clean books, small working-capital loans are hard to get.</li>
+        <li><b>The same gap at home:</b> people don't know where money goes ("Zomato pe kitna gaya?").</li>
+      </ul>
+      <h3>Why voice</h3>
+      <p>Owners already say these sentences aloud to customers and family ("Ramesh ka 500 likh lo"). Speaking takes a few seconds and keeps hands and eyes free. Many owners are more comfortable speaking Hindi, Marathi or Hinglish than typing names and amounts on a small screen.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Problem</span><span>2</span></div>
+</section>
+
+<section class="slide">
+  <h2>2. Solution: the main task is done by speaking</h2>
+  <div class="cols">
+    <div>
+      <h3>The voice loop</h3>
+      <ol>
+        <li>Tap the mic and speak naturally, in Hinglish, Hindi or Marathi.</li>
+        <li>Bolo works out who, how much, which way the money went, and cash or UPI.</li>
+        <li>It reads the entry back and asks <b>"Sahi hai?"</b>.</li>
+        <li>Say "haan" to save, "nahi" to cancel, or "nahi, 600" to fix just the amount.</li>
+        <li>It speaks the new balance: "Likh diya. Ramesh Patil ka kul baaki 860."</li>
+      </ol>
+      <h3>Questions answered by voice</h3>
+      <div class="say">Galle mein kitna cash hona chahiye?<br>Aaj kitna kamaya? · Aaj UPI pe kitna aaya?<br>Kiska 15 din se zyada baaki hai? → WhatsApp reminder<br>Mahine ka record banao → printable monthly record<br>Is mahine Zomato pe kitna gaya? (Ghar mode)</div>
+    </div>
+    <div>
+      <h3>Built for money, so it never saves silently</h3>
+      <ul>
+        <li><b>Direction check:</b> "Imran 500" gets "Aapne diye ya aapko mile?"</li>
+        <li><b>Big-amount check:</b> amounts over 10× the usual get "52,000 ya 5,200?"</li>
+        <li><b>Name check:</b> two customers named Ramesh get "Kaunse Ramesh? Patil ya Sharma?"</li>
+        <li><b>Self-corrections:</b> "500, sorry 600" saves 600.</li>
+        <li><b>Indian number words:</b> dedh, dhai, sawa, saade, paune, sau, hazaar, lakh, 2k.</li>
+        <li><b>Payment modes:</b> Paytm, PhonePe, GPay and "scan kiya" count as UPI. Split payments such as "3000 cash, 1500 PhonePe" are supported, and only the cash part counts toward the drawer.</li>
+        <li><b>Overpayment</b> is kept as an advance.</li>
+        <li><b>Undo:</b> "Last wala hata do".</li>
+        <li><b>When voice fails</b> (noise, two misses, no internet): a big-button screen with icon, number pad, name and cash/UPI.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Solution</span><span>3</span></div>
+</section>
+
+<section class="slide">
+  <h2>3. What the Round 2 prototype does today</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Mobile-first web app (PWA) with no framework and no build step. It opens fast on low-end Android phones.</li>
+        <li>Voice input through the browser's speech recognition (hi-IN, mr-IN, en-IN). Spoken read-back through the browser's speech output.</li>
+        <li><b>Offline rule-based parser, written for this project.</b> It turns Devanagari into Latin script, reads Indian number words, and detects intents (sale, purchase, udhaar given, payment received, spend, query, undo, reminder), names (with fuzzy and phonetic matching and Marathi suffixes such as "Sunitala"), quantities and units, cash vs UPI, splits and corrections.</li>
+        <li><b>Optional AI parser:</b> sentences the offline parser is unsure about go to Claude Haiku 5.5 with a strict JSON schema. With no key, the app says "AI key not set" and keeps working.</li>
+        <li>Ledger: customer balances, dues aged oldest-first, expected drawer cash, cash/UPI totals, and a monthly record that can be printed as a PDF.</li>
+        <li>Two modes: <b>Dukaan</b> (shop) and <b>Ghar</b> (personal spends by category, with an alert when a category is more than 30% above last month).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Engineering facts</h3>
+      <ul>
+        <li>Runs with one command, <code>docker compose up</code>, on port 3000, with no secret keys.</li>
+        <li>About 2,300 lines written in Round 2: parser, ledger, voice loop, UI, server and tests.</li>
+        <li>23 automated tests cover the parser and ledger: Hindi script input, splits, corrections, number words, advances and undo.</li>
+        <li>Data stays on the phone. The server only serves the app and, if enabled, forwards one sentence to the AI parser, with a per-IP rate limit.</li>
+      </ul>
+      <h3>Example sentences it handles</h3>
+      <div class="say">Sunita ne 200 Paytm kiye → payment received, UPI, "Ab 50 baaki rahega"<br>Imran ke 500 cash aa gaye → 300 due cleared, 200 kept as advance<br>इमरान के 500 रुपये आ गए → same as above, from Hindi script<br>Tamatar 3 crate 1200 → stock purchase, qty 3 crate<br>Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80 → three spends, ₹2,580</div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Prototype</span><span>4</span></div>
+</section>
+
+<section class="slide">
+  <h2>4. Who it is for, and how many</h2>
+  <div class="cols">
+    <div>
+      <h3>Primary users: small shop owners</h3>
+      <ul>
+        <li>Kirana, sabzi and fruit vendors, chai and snack stalls, small pharmacies and hardware shops: anyone who gives udhaar and takes cash and UPI.</li>
+        <li>Industry estimates commonly put India's kirana and small retail outlets at about <b>1.2 crore</b>.</li>
+        <li>Typical user: owns an Android phone (often 2–3 GB RAM), already accepts UPI through a QR code, keeps a paper khata, and prefers speaking to typing.</li>
+      </ul>
+      <h3>Secondary users: households (Ghar mode)</h3>
+      <ul>
+        <li>Anyone with a smartphone who wants to know where their money goes. India has <b>over 60 crore</b> smartphone users.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Languages first</h3>
+      <ul>
+        <li>Hindi: about 52.8 crore speakers (Census 2011). Marathi: about 8.3 crore (Census 2011). Hinglish code-mixing is the norm in both.</li>
+        <li>Next: Gujarati, Bengali, Tamil, Telugu, Kannada. The parser's word lists and the speech language setting are the only per-language parts.</li>
+      </ul>
+      <h3>Beachhead and targets</h3>
+      <ul>
+        <li>Hindi and Marathi speaking shop owners in one city's market clusters.</li>
+        <li>Year 1 goal: <b>1 lakh active shops</b>, under 1% of the base.</li>
+        <li>Each active shop is about 20–40 voice entries a day. That is the habit the product has to win.</li>
+      </ul>
+      <p class="small">Figures marked as estimates are industry or census numbers and should be read as orders of magnitude.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Market</span><span>5</span></div>
+</section>
+
+<section class="slide">
+  <h2>5. What Bolo depends on, and what happens if it gets costly or stops working</h2>
+  <table>
+    <thead><tr><th style="width:17%">Dependency</th><th style="width:15%">Used for</th><th style="width:20%">Cost today</th><th style="width:22%">Risk</th><th>Fallback (already built or planned)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Browser speech recognition</b> (Web Speech API; in Chrome it uses Google's speech service)</td><td>Turning speech into text</td><td>Free to Bolo</td><td>No service guarantee. Needs internet. Not in every browser. Accuracy drops in noisy shops.</td><td><b>Built:</b> big-button screen and text box, which open automatically after two misses or with no internet. <b>Planned:</b> Bhashini (Government of India's language platform) speech APIs, or self-hosted open Indic models (AI4Bharat, Whisper). Paid Indic speech-to-text from Google Cloud or Sarvam as a last option: Google lists about $0.016 per minute for standard models, roughly ₹85 a month for 60 minutes of audio per shop.</td></tr>
+      <tr><td><b>Browser speech output</b> (speechSynthesis)</td><td>Spoken read-back</td><td>Free, voices on the device</td><td>Voice quality varies by phone. Some phones have no Hindi voice.</td><td>The same text is always shown on the confirm card. Open Indic text-to-speech voices can be bundled later.</td></tr>
+      <tr><td><b>Claude Haiku 5.5</b> (Anthropic API)</td><td>Only sentences the offline parser is unsure of</td><td>$0.10 per million input tokens and $0.50 per million output tokens: about ₹0.02 per sentence. If 10–20% of entries go to AI, a busy shop costs about ₹5 a month.</td><td>Price rise, outage, key missing or revoked</td><td><b>Built:</b> the offline parser handles everything without a key. The app starts and runs with no key and shows "AI key not set". The AI sits behind one endpoint, so another provider or a small self-hosted model is a one-file change.</td></tr>
+      <tr><td><b>WhatsApp links</b> (wa.me)</td><td>Payment reminders</td><td>Free, no API account</td><td>Link format or policy change</td><td>SMS link or the phone's share sheet with the same message.</td></tr>
+      <tr><td><b>Hosting</b></td><td>Serving the app</td><td>One small Node container, a few hundred rupees a month or a free tier</td><td>Provider change</td><td>Standard Docker image. Runs on any VPS or cloud, or offline as a PWA once loaded.</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:8px"><b>Bottom line:</b> about ₹0 per shop per month without AI, and under ₹10 with AI on unclear sentences. The only dependency that could cost real money at scale is speech-to-text, and it has three tiers of fallback.</p>
+  <div class="foot"><span>Bolo · Dependencies and risk</span><span>6</span></div>
+</section>
+
+<section class="slide">
+  <h2>6. Launch plan (go-to-market)</h2>
+  <div class="cols">
+    <div>
+      <h3>Phase 0: pilot (first 6–8 weeks)</h3>
+      <ul>
+        <li>50 shops in one market cluster, onboarded in person in about 5 minutes: open the link, add to home screen, say three sample entries.</li>
+        <li>Measure:
+          <ul>
+            <li>20+ voice entries per shop per day</li>
+            <li>85% saved without correction</li>
+            <li>Under 10 seconds per entry</li>
+            <li>20% more overdue udhaar recovered</li>
+            <li>60% still active at 4 weeks</li>
+            <li>10 shops sharing their monthly record with a lender</li>
+          </ul>
+        </li>
+      </ul>
+      <h3>Phase 1: grow through people who already visit shops</h3>
+      <ul>
+        <li>FMCG distributor salesmen and wholesalers see the same shops every week, and they gain when shops track dues and pay on time.</li>
+        <li>WhatsApp reminders reach the shop's customers, many of whom run small businesses themselves. Each reminder can carry a "sent with Bolo" link.</li>
+        <li>Short videos in Hindi and Marathi showing a real shop recording a rush hour by voice.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Phase 2: credit partners</h3>
+      <ul>
+        <li>With the owner's consent, the monthly record (sales, cash/UPI mix, purchases, dues) becomes cash-flow evidence for small working-capital loans from NBFCs and MFIs.</li>
+      </ul>
+      <h3>Business model</h3>
+      <ul>
+        <li><b>Free:</b> voice entries, khata, reminders, daily summary. The habit comes first.</li>
+        <li><b>Bolo Plus, about ₹99 a month:</b> cloud backup and multiple devices, automatic reminder schedules, supplier khata, GST-ready exports.</li>
+        <li><b>Partner revenue:</b> referral fees from lenders and distributors.</li>
+      </ul>
+      <h3>Why it can win against tap-and-type khata apps</h3>
+      <ul>
+        <li>Voice-first, with read-back safety built for money.</li>
+        <li>Built-in checks for direction, amount and names.</li>
+        <li>Indian number words and code-mixing.</li>
+        <li>Cash vs UPI drawer reconciliation.</li>
+        <li>Works on cheap phones and without AI.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Go-to-market</span><span>7</span></div>
+</section>
+
+<section class="slide">
+  <h2>7. Risks we are watching, and what comes next</h2>
+  <div class="cols">
+    <div>
+      <h3>Risks and how Bolo handles them</h3>
+      <ul>
+        <li><b>Wrong amount or direction from speech.</b> Every entry is read back and confirmed. Unclear direction gets a question, amounts far above the usual get a check, and "last wala hata do" undoes. All balances are rebuilt from entries, so undo is exact.</li>
+        <li><b>Habit.</b> The value has to show up in week one: a daily summary, the drawer cash check, and reminders that bring back real money.</li>
+        <li><b>Noise and weak internet.</b> The big-button screen works with no speech and no network.</li>
+        <li><b>Privacy.</b> The ledger stays on the phone. Bolo stores no audio. Speech is processed by the browser's speech service, and that is stated to users. Cloud backup will be opt-in.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Round 3 plan</h3>
+      <ul>
+        <li>Field test with 10–20 real shops. Tune the parser's word lists on real transcripts and measure the "saved without correction" rate.</li>
+        <li>Plug in an Indic speech provider (Bhashini or AI4Bharat) behind the same interface, plus on-device fallback.</li>
+        <li>Supplier khata and stock purchases by voice.</li>
+        <li>Opt-in cloud backup, and a share-with-lender monthly record.</li>
+        <li>More languages: Gujarati, Bengali, Tamil, Telugu.</li>
+      </ul>
+      <h3>The one-line pitch</h3>
+      <p class="lead">India's shops already run on voice: "Ramesh ka 500 likh lo". Bolo turns those words into books.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Risks and next steps</span><span>8</span></div>
+</section>
+
+</body>
+</html>
