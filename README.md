@@ -5,6 +5,8 @@ Say *"Ramesh ko 460 udhaar diya"* or *"Sunita ne 200 Paytm kiye"*. Bolo reads th
 
 Theme: **Livelihoods and small business**.
 
+**Live demo:** https://swapnilskumbhar.github.io/bolo/ (open in Chrome; works on a phone too). The live site runs Bolo's offline parser; the optional AI route needs the Docker/Node server below. Every push to `main` runs the tests and redeploys through GitHub Actions ([workflow](.github/workflows/deploy.yml)).
+
 ---
 
 ## Run it (one command, no keys needed)
@@ -22,7 +24,7 @@ Open **http://localhost:3000** in **Chrome** (desktop or Android).
 - If you have no mic, tap the example chips or type the same sentences. They go through the same parser.
 
 ### Optional AI parser
-Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPENAI_API_KEY`. Sentences the offline parser is unsure about (confidence < 0.7) are then sent to the AI model with a strict JSON schema: Claude Haiku 5.5 or an OpenAI model (default `gpt-4o-mini`).
+Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPENAI_API_KEY`. Sentences the offline parser is unsure about (below 0.7 confidence for typed text, 0.85 for speech) are then sent to the AI model with a strict JSON schema: Claude Haiku 5.5 or an OpenAI model (default `gpt-4o-mini`).
 
 - With a key set, the status pill says **"✨ AI on · Claude"** or **"✨ AI on · OpenAI"**.
 - Without a key, the pill says **"AI key not set · offline parser"** and everything runs on the offline parser.

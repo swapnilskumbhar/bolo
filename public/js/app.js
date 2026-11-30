@@ -670,7 +670,7 @@ function answerQuery(r) {
 /* ------------------------------ AI (optional) ------------------------------ */
 async function checkAI() {
   try {
-    const r = await fetch('/api/health', { cache: 'no-store' });
+    const r = await fetch('api/health', { cache: 'no-store' });
     const j = await r.json();
     ai = { available: !!j.ai, model: j.model, provider: j.provider };
   } catch { ai = { available: false }; }
@@ -684,7 +684,7 @@ async function aiParse(text) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 14000);
   try {
-    const res = await fetch('/api/parse', {
+    const res = await fetch('api/parse', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ text, book: ui.book, customers: store.customers().map((c) => c.name) }),
     });
@@ -1061,7 +1061,7 @@ checkAI();
   if (pref('bolo.briefDay', '') !== today) { setPref('bolo.briefDay', today); showBriefing(false); }
 }
 if (!canListen()) $('#hint').textContent = 'Voice ke liye Chrome kholiye. Tab tak neeche likh kar ya button se chalaiye.';
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Small hook so the demo can be driven from tests or the console.
 window.bolo = { handleText, store };
