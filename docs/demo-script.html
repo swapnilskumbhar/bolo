@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bolo demo video script</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #1c2422; font-size: 10.5pt; line-height: 1.4; margin: 0; }
+  h1 { font-size: 20pt; margin: 0; color: #0b6e4f; }
+  .sub { color: #5d6b66; margin: 2px 0 10px; }
+  .prep { background: #e6f4ee; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+  .prep b { color: #0b6e4f; }
+  .prep ul { margin: 4px 0 0; padding-left: 18px; }
+  .legend { font-size: 9.5pt; color: #5d6b66; margin: 0 0 8px; }
+  .scene { border: 1px solid #e3e8e6; border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; break-inside: avoid; }
+  .head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; }
+  .time { font-weight: 800; color: #fff; background: #0b6e4f; border-radius: 6px; padding: 1px 7px; font-size: 9.5pt; white-space: nowrap; }
+  .title { font-weight: 700; }
+  .do { color: #5d6b66; font-size: 9.5pt; margin: 2px 0; }
+  .say { background: #fff7e6; border-left: 3px solid #f59e0b; padding: 3px 8px; margin: 3px 0; font-weight: 600; }
+  .vo { border-left: 3px solid #0b6e4f; padding: 2px 8px; margin: 3px 0; font-style: italic; }
+  .tips { font-size: 9.5pt; margin-top: 8px; }
+  .tips ul { margin: 3px 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Bolo · demo video script</h1>
+<p class="sub">Screen recording + voiceover · target 2:45 (limit 3:00) · India Runs on Voice, Round 2</p>
+
+<div class="prep"><b>Before recording</b>
+<ul>
+  <li>Chrome, phone-size window (F12 → device toolbar) on <b>http://localhost:3000</b> (shows "✨ AI on") or <b>swapnilskumbhar.github.io/bolo</b>.</li>
+  <li>Press <b>Ctrl+Shift+R</b>, then tap <b>"Demo data reset"</b> at the bottom. The ☀️ morning card appears.</li>
+  <li>Headphones on, so Bolo's voice doesn't feed into the mic. Keep Bolo's spoken replies audible in the screen recording.</li>
+  <li>Speak to Bolo a little slowly, and pause after each sentence. If a line is misheard, redo that scene or type it in the box.</li>
+</ul></div>
+
+<p class="legend"><span style="background:#fff7e6;padding:0 4px;font-weight:600">Yellow</span> = what you say to Bolo while recording &nbsp;·&nbsp; <span style="border-left:3px solid #0b6e4f;padding-left:4px;font-style:italic">Green</span> = voiceover, recorded afterwards</p>
+
+<div class="scene"><div class="head"><span class="time">0:00–0:15</span><span class="title">The problem</span></div>
+<div class="do">Show the main screen. Slowly scroll once.</div>
+<div class="vo">"India's kirana shops run on a notebook and memory: who owes what, and how much cash should be in the drawer. Nobody types at a busy counter. So we built Bolo. You just speak your hisaab."</div></div>
+
+<div class="scene"><div class="head"><span class="time">0:15–0:35</span><span class="title">Morning briefing</span></div>
+<div class="do">On the ☀️ "Aaj ka haal" card, tap <b>🔊 Suno</b> and let Bolo speak.</div>
+<div class="vo">"Bolo starts the day for you: yesterday's sales, whose dues to collect today, and that the drawer came up short yesterday. One tap sends a WhatsApp reminder."</div></div>
+
+<div class="scene"><div class="head"><span class="time">0:35–1:05</span><span class="title">Udhaar, a follow-up question, and the parchi</span></div>
+<div class="do">Tap the mic for each line.</div>
+<div class="say">"Ramesh ko 460 udhaar diya" → Bolo: "Kaunse Ramesh? Patil ya Sharma?" → "Patil" → "Haan"</div>
+<div class="do">Tap <b>📲 Ramesh Patil ko parchi bhejo</b> and show the WhatsApp message for a second.</div>
+<div class="vo">"There are two Rameshes, so Bolo asks instead of guessing. It reads every entry back and saves only when you say haan. And the customer gets a digital parchi, so there's no argument later."</div></div>
+
+<div class="scene"><div class="head"><span class="time">1:05–1:25</span><span class="title">Split payment</span></div>
+<div class="say">"Aaj 4500 ki bikri… 3000 cash, 1500 PhonePe" (pause naturally in the middle) → "Haan"</div>
+<div class="vo">"It waits until you finish talking, and splits cash and UPI on its own. Only the cash goes into the drawer."</div></div>
+
+<div class="scene"><div class="head"><span class="time">1:25–1:40</span><span class="title">Correcting yourself mid-sentence</span></div>
+<div class="say">"Sunita ko 500, sorry 600 udhaar diya" → card shows ₹600 → "Haan"</div>
+<div class="vo">"People correct themselves while talking. Bolo keeps the corrected amount."</div></div>
+
+<div class="scene"><div class="head"><span class="time">1:40–2:00</span><span class="title">Galla milan: end-of-day cash check</span></div>
+<div class="say">"Galle mein 3150 hain"</div>
+<div class="do">Show the result and the last-7-days list.</div>
+<div class="vo">"At closing, count the drawer and say the number. Bolo knows what should be there, shows the shortfall, and notices when it keeps happening. Cash leakage is a real loss that khata apps don't catch."</div></div>
+
+<div class="scene"><div class="head"><span class="time">2:00–2:15</span><span class="title">Customers by voice</span></div>
+<div class="say">"Imran ka number 98765 43210 hai" → "Haan" &nbsp;·&nbsp; then &nbsp;"Sunita ka hisaab dikhao"</div>
+<div class="vo">"Customers, phone numbers and full history, all by voice."</div></div>
+
+<div class="scene"><div class="head"><span class="time">2:15–2:30</span><span class="title">Ghar mode: the same app at home</span></div>
+<div class="do">Switch to <b>🏠 Ghar</b>.</div>
+<div class="say">"Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80" → "Haan"</div>
+<div class="vo">"At home, one sentence becomes three spends, and Bolo warns when a category is going up month on month."</div></div>
+
+<div class="scene"><div class="head"><span class="time">2:30–2:38</span><span class="title">When voice isn't possible</span></div>
+<div class="do">Tap <b>🔢 Bina bole, button se likhiye</b>, then show the big buttons and number pad.</div>
+<div class="vo">"Noisy shop or no internet? Big buttons do the same job."</div></div>
+
+<div class="scene"><div class="head"><span class="time">2:38–2:48</span><span class="title">Close</span></div>
+<div class="do">Show the GitHub repo or the live link, then end on the app.</div>
+<div class="vo">"Hindi, Marathi and Hinglish. Data stays on the phone. It's live on GitHub Pages, or one docker compose up with no keys needed. Bolo: bol ke hisaab."</div></div>
+
+<div class="tips"><b>Recording tips</b>
+<ul>
+  <li>Record the screen first (Win+Alt+R or OBS), then record the voiceover and line it up while editing. Trim the pauses while Bolo is thinking.</li>
+  <li>If you run over 3:00, cut the Ghar or button scene first.</li>
+  <li>Upload to YouTube as <b>Unlisted</b>. Send the link so it can go into the deck.</li>
+</ul></div>
+</body>
+</html>
