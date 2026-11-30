@@ -90,6 +90,18 @@ test('personal spends, many items', () => {
   ]);
 });
 
+test('goods going out is a sale, goods coming in is a purchase', () => {
+  const r = P('49000 का सामान गया है अभी कैश में');
+  assert.equal(r.intent, 'sale');
+  assert.equal(r.amount, 49000);
+  assert.equal(r.mode, 'cash');
+  assert.deepEqual(r.items, []);
+  assert.equal(P('aaj 2000 ka maal nikla').intent, 'sale');
+  assert.equal(P('maal aaya 5000').intent, 'purchase');
+  assert.equal(P('mandi se maal liya 3000').intent, 'purchase');
+  assert.equal(P('zomato pe 2k gaye', 'ghar').intent, 'expense');
+});
+
 test('Indian number words', () => {
   assert.equal(P('petrol dedh hazaar', 'ghar').amount, 1500);
   assert.equal(P('dhai sau ki chai', 'ghar').amount, 250);

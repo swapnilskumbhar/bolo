@@ -124,6 +124,10 @@ const SALE = L('becha beche bechi bech bika bike biki bikri bikree sale sales so
 const PURCHASE = L('kharida kharide kharidi kharid kharidna purchase bought mandi stock wholesale supplier ghetle maal');
 const EXPENSE = L('kharch kharcha kharche kharchi kharcha khaya khaye khayi khai piya piye pi laga lage lagi gaye gaya gayi gai gae ' +
   'spent spend bill kiraya rent bhada fees bhara bhare bhari paid');
+// "saamaan gaya / maal nikla" = goods went out (sale); "maal aaya / maal liya" = stock came in (purchase).
+const GOODS = L('saman samaan saamaan maal stock');
+const GOODS_OUT = L('gaya gaye gayi gai gae gya nikla nikle nikli nikal nikala chala chale bika bike biki bik');
+const GOODS_IN = L('aaya aaye aayi aya aye aagaya aagaye liya liye li mangaya mangaye mangvaya mangwaya utra utara');
 const QUERY = L('kitna kitne kitni kiti kaun kon kiska kiske kiski kisne kiske batao bata dikhao how much what which kaunsa');
 const UNDO = L('hata hatao hatado hatana mita mitao mitado undo cancel delete remove');
 const REMIND = L('yaad reminder remind whatsapp tagada');
@@ -157,7 +161,8 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
   'at by with my i it rs sab sabko sabka sabhi total please plz paisa paise paisay pesa payment raqam rakam usne usko unko unhone apne apna ' +
   'mera meri hamara hamari tera aapka aap tum kuch thoda jyada zyada kam upar niche ka ke ki ko ne se phir fir then plus ani tatha hisab ' +
   'hisaab last pichla pichli wala entry abhi abhi kitna kaise kya dilao dila bhejo bhej message msg hai kar karo karna diye gaye aaj ' +
-  'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar');
+  'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar men mai mein me main ' +
+  'saman samaan saamaan maal cheez nikla nikle nikli nikal utra mangaya');
 
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
@@ -478,8 +483,10 @@ export function parse(text, ctx = {}) {
   let intent = null;
   let guessed = false;
   const personVerbNe = post === 'ne' && (has(GIVE) || has(SEND) || has(DID) || has(PAY_IN));
+  const goodsMove = !mention && !weakMention && has(GOODS) ? (has(GOODS_IN) ? 'purchase' : has(GOODS_OUT) ? 'sale' : null) : null;
   if (has(CREDIT_STRONG)) intent = 'credit_given';
   else if (personVerbNe) intent = 'payment_received';
+  else if (goodsMove) intent = goodsMove;
   else if (has(PAY_IN) || phrase(PAY_IN_PHRASES)) intent = (mention || weakMention) ? 'payment_received' : 'sale';
   else if ((mention || weakMention) && (post === 'ko' || weakMention?.post === 'la') && (has(GIVE) || has(SEND))) intent = 'credit_given';
   else if (has(SALE)) intent = 'sale';
