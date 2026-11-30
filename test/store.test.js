@@ -107,3 +107,12 @@ test('morning briefing numbers', () => {
   assert.deepEqual(b.collect.map((c) => c.name), ['Ramesh Patil', 'Imran']); // dues older than a week
   assert.equal(b.lastCheck.diff, -300);
 });
+
+test('clearAll empties everything', () => {
+  const s = createStore(memory());
+  s.clearAll();
+  assert.equal(s.customers().length, 0);
+  assert.equal(s.state.entries.length, 0);
+  assert.equal(s.galla(), 0);
+  assert.equal(s.state.shopName, 'Meri Dukaan');
+});

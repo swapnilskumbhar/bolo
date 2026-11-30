@@ -94,7 +94,7 @@ export function createStore(storage = globalThis.localStorage) {
     reset() { state = seedState(); save(); },
     /** Start with an empty book: no customers, entries or cash counts. */
     clearAll() {
-      state = { version: 1, shopName: state.shopName || 'Meri Dukaan', openingCash: state.openingCash ?? 1000,
+      state = { version: 1, shopName: 'Meri Dukaan', openingCash: 0,
         customers: [], entries: [], cashChecks: [], createdAt: Date.now() };
       save();
     },

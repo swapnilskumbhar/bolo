@@ -596,7 +596,7 @@ function answerQuery(r) {
   if (q.type === 'cash') {
     big = store.galla();
     const t = store.totals(...store.periodRange('today'), 'dukaan');
-    text = `Galle mein ${R(big)} rupaye cash hona chahiye. Subah ke ${R(store.state.openingCash)} milakar.`;
+    text = `Galle mein ${R(big)} rupaye cash hona chahiye.${store.state.openingCash ? ` Subah ke ${R(store.state.openingCash)} milakar.` : ''}`;
     extra = `<p class="muted">Aaj cash bikri ₹${R(t.saleCash)} · UPI ₹${R(t.saleUpi)} (UPI galle mein nahi gina)</p>`;
   } else if (q.type === 'upi') {
     big = store.totals(from, to, ui.book).upiIn;
@@ -808,7 +808,7 @@ function renderSummary() {
   $('#summary').innerHTML = html;
   function gallaSub(today) {
     const ck = store.cashChecks(today).list[0];
-    if (!ck) return `subah ke ₹${R(store.state.openingCash)} milakar · gina nahi`;
+    if (!ck) return store.state.openingCash ? `subah ke ₹${R(store.state.openingCash)} milakar · gina nahi` : 'aaj ka cash · gina nahi';
     return ck.diff === 0 ? 'gina: ✓ barabar' : `gina: ₹${R(Math.abs(ck.diff))} ${ck.diff < 0 ? 'kam' : 'zyada'}`;
   }
   function card(label, value, sub, cls = '') { return `<div class="stat ${cls}"><small>${label}</small><b>${value}</b><span>${sub}</span></div>`; }
