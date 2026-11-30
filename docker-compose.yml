@@ -9,7 +9,7 @@ services:
       # and the screen shows "AI key not set". Put a key in .env to turn AI on.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - BOLO_MODEL=${BOLO_MODEL:-claude-haiku-5-5}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-${OPENAI_KEY:-}}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
       - AI_PROVIDER=${AI_PROVIDER:-}

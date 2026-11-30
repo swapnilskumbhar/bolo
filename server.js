@@ -11,7 +11,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const realKey = (k) => { const v = (k || '').trim(); return v.length > 20 && !/your|placeholder|xxx/i.test(v) ? v : null; };
 const ANTHROPIC_KEY = realKey(process.env.ANTHROPIC_API_KEY);
-const OPENAI_KEY = realKey(process.env.OPENAI_API_KEY);
+const OPENAI_KEY = realKey(process.env.OPENAI_API_KEY) || realKey(process.env.OPENAI_KEY);
 // AI_PROVIDER=anthropic|openai picks one when both keys are set; default prefers Anthropic.
 const WANT = (process.env.AI_PROVIDER || '').toLowerCase();
 
@@ -19,7 +19,7 @@ const WANT = (process.env.AI_PROVIDER || '').toLowerCase();
 let provider = null;
 if (ANTHROPIC_KEY && (WANT !== 'openai' || !OPENAI_KEY)) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ apiKey: ANTHROPIC_KEY, timeout: 8000, maxRetries: 1 });
+  const client = new Anthropic({ apiKey: ANTHROPIC_KEY, timeout: 12000, maxRetries: 1 });
   const model = process.env.BOLO_MODEL || 'claude-haiku-5-5';
   provider = {
     name: 'anthropic', model,
@@ -41,11 +41,14 @@ if (ANTHROPIC_KEY && (WANT !== 'openai' || !OPENAI_KEY)) {
     async parse(system, user, schema) {
       const res = await fetch(`${base}/chat/completions`, {
         method: 'POST',
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(12000),
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_KEY}` },
         body: JSON.stringify({
           model,
-          messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+          // Instructions in the user turn: measured ~2s vs 4-10s as a system message with strict schemas.
+          messages: [{ role: 'user', content: `${system}
+
+${user}` }],
           response_format: { type: 'json_schema', json_schema: { name: 'bolo_entry', strict: true, schema } },
         }),
       });

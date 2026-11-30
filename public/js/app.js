@@ -378,7 +378,7 @@ async function checkAI() {
 
 async function aiParse(text) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 7000);
+  const timer = setTimeout(() => ctl.abort(), 14000);
   try {
     const res = await fetch('/api/parse', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
