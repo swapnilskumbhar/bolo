@@ -22,12 +22,18 @@ Open **http://localhost:3000** in **Chrome** (desktop or Android).
 - If you have no mic, tap the example chips or type the same sentences. They go through the same parser.
 
 ### Optional AI parser
-Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Sentences the offline parser is unsure about (confidence < 0.7) are then sent to Claude Haiku 5.5 with a strict JSON schema. Without a key, the status pill says **"AI key not set · offline parser"** and the app falls back to the offline parser.
+Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPENAI_API_KEY`. Sentences the offline parser is unsure about (confidence < 0.7) are then sent to the AI model with a strict JSON schema: Claude Haiku 5.5 or an OpenAI model (default `gpt-4o-mini`).
+
+- With a key set, the status pill says **"✨ AI on · Claude"** or **"✨ AI on · OpenAI"**.
+- Without a key, the pill says **"AI key not set · offline parser"** and everything runs on the offline parser.
 
 | Variable | Needed? | Default | What it does |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | No | empty | Turns on the AI parser for unclear sentences |
-| `BOLO_MODEL` | No | `claude-haiku-5-5` | Model for the AI parser |
+| `ANTHROPIC_API_KEY` | No | empty | Uses Claude for unclear sentences |
+| `BOLO_MODEL` | No | `claude-haiku-5-5` | Claude model |
+| `OPENAI_API_KEY` | No | empty | Uses OpenAI for unclear sentences |
+| `OPENAI_MODEL` | No | `gpt-4o-mini` | OpenAI model (must support structured outputs) |
+| `AI_PROVIDER` | No | empty (prefers Anthropic) | Set `anthropic` or `openai` if both keys are present |
 | `PORT` | No | `3000` | Port inside the container |
 
 ---
@@ -79,7 +85,7 @@ At the confirm step, say **haan / theek hai / sahi hai** to save, **nahi** to ca
 ```
 Chrome mic (Web Speech API, hi-IN / mr-IN / en-IN)
    → public/js/parser.js     offline parser: Devanagari→Latin, number words, intents, names, cash/UPI, corrections
-   → (optional) POST /api/parse → server.js → Claude Haiku 5.5, JSON schema output, only for low-confidence sentences
+   → (optional) POST /api/parse → server.js → Claude Haiku 5.5 or OpenAI, JSON schema output, only for low-confidence sentences
    → confirm card + spoken read-back (speechSynthesis) → "haan" / "nahi, 600"
    → public/js/store.js      ledger; balances, drawer cash and dues are derived from entries, so undo is exact
 ```
@@ -90,7 +96,7 @@ Chrome mic (Web Speech API, hi-IN / mr-IN / en-IN)
 | `public/js/store.js` | Ledger, dues, drawer cash, monthly report |
 | `public/js/app.js` | Voice loop, follow-up questions, confirm card, button fallback, screens |
 | `public/js/speech.js` | Speech recognition and speech output wrappers |
-| `server.js` | Static server, `/api/health`, optional `/api/parse` (rate-limited) |
+| `server.js` | Static server, `/api/health`, optional `/api/parse` with Anthropic or OpenAI (rate-limited) |
 | `test/` | Parser and ledger tests: `npm test` |
 
 ## Development without Docker

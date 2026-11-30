@@ -1,6 +1,7 @@
-// Bolo server: serves the app and an optional /api/parse that asks Claude about
-// sentences the offline parser is unsure of. With no API key the app still works
-// fully; /api/health reports ai:false and the UI shows "AI key not set".
+// Bolo server: serves the app and an optional /api/parse that asks an LLM
+// (Anthropic Claude or OpenAI, whichever key is set) about sentences the offline
+// parser is unsure of. With no API key the app still works fully; /api/health
+// reports ai:false and the UI shows "AI key not set".
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -8,14 +9,53 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL = process.env.BOLO_MODEL || 'claude-haiku-5-5';
-const RAW_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
-const HAS_KEY = RAW_KEY.length > 20 && !/your|placeholder|xxx/i.test(RAW_KEY);
+const realKey = (k) => { const v = (k || '').trim(); return v.length > 20 && !/your|placeholder|xxx/i.test(v) ? v : null; };
+const ANTHROPIC_KEY = realKey(process.env.ANTHROPIC_API_KEY);
+const OPENAI_KEY = realKey(process.env.OPENAI_API_KEY);
+// AI_PROVIDER=anthropic|openai picks one when both keys are set; default prefers Anthropic.
+const WANT = (process.env.AI_PROVIDER || '').toLowerCase();
 
-let client = null;
-if (HAS_KEY) {
+/** provider = { name, model, parse(system, userText, schema) -> object } or null */
+let provider = null;
+if (ANTHROPIC_KEY && (WANT !== 'openai' || !OPENAI_KEY)) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  client = new Anthropic({ apiKey: RAW_KEY, timeout: 8000, maxRetries: 1 });
+  const client = new Anthropic({ apiKey: ANTHROPIC_KEY, timeout: 8000, maxRetries: 1 });
+  const model = process.env.BOLO_MODEL || 'claude-haiku-5-5';
+  provider = {
+    name: 'anthropic', model,
+    async parse(system, user, schema) {
+      const msg = await client.messages.create({
+        model, max_tokens: 1024, system,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        messages: [{ role: 'user', content: user }],
+      });
+      if (msg.stop_reason === 'refusal') throw Object.assign(new Error('refused'), { status: 422 });
+      return JSON.parse(msg.content.find((b) => b.type === 'text')?.text || 'null');
+    },
+  };
+} else if (OPENAI_KEY) {
+  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+  provider = {
+    name: 'openai', model,
+    async parse(system, user, schema) {
+      const res = await fetch(`${base}/chat/completions`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(8000),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_KEY}` },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+          response_format: { type: 'json_schema', json_schema: { name: 'bolo_entry', strict: true, schema } },
+        }),
+      });
+      if (!res.ok) throw Object.assign(new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 200)}`), { status: res.status });
+      const j = await res.json();
+      const m = j.choices?.[0]?.message;
+      if (m?.refusal) throw Object.assign(new Error('refused'), { status: 422 });
+      return JSON.parse(m?.content || 'null');
+    },
+  };
 }
 
 const TYPES = {
@@ -91,7 +131,7 @@ function readBody(req, limit = 8192) {
 }
 
 async function handleParse(req, res) {
-  if (!client) return send(res, 503, { error: 'key_not_set', message: 'AI key not set. The offline parser is being used.' });
+  if (!provider) return send(res, 503, { error: 'key_not_set', message: 'AI key not set. The offline parser is being used.' });
   if (!allowed(req.socket.remoteAddress || 'x')) return send(res, 429, { error: 'rate_limited' });
   let body;
   try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'bad_json' }); }
@@ -100,19 +140,12 @@ async function handleParse(req, res) {
   const book = body.book === 'ghar' ? 'household spends' : 'shop';
   const customers = Array.isArray(body.customers) ? body.customers.slice(0, 200).map((c) => String(c).slice(0, 60)) : [];
   try {
-    const msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 1024,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: `Book: ${book}\nKnown customers: ${customers.join(', ') || '(none)'}\nSentence: ${text}` }],
-    });
-    if (msg.stop_reason === 'refusal') return send(res, 422, { error: 'refused' });
-    const out = msg.content.find((b) => b.type === 'text')?.text;
-    return send(res, 200, JSON.parse(out));
+    const out = await provider.parse(SYSTEM, `Book: ${book}\nKnown customers: ${customers.join(', ') || '(none)'}\nSentence: ${text}`, SCHEMA);
+    if (!out) return send(res, 502, { error: 'ai_failed' });
+    return send(res, 200, out);
   } catch (err) {
-    console.error('parse failed:', err?.status || '', err?.message || err);
-    return send(res, 502, { error: 'ai_failed' });
+    console.error(`parse failed (${provider.name}):`, err?.status || '', err?.message || err);
+    return send(res, err?.status === 422 ? 422 : 502, { error: err?.status === 422 ? 'refused' : 'ai_failed' });
   }
 }
 
@@ -137,7 +170,7 @@ async function serveStatic(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   try {
-    if (pathname === '/api/health') return send(res, 200, { ok: true, ai: !!client, model: client ? MODEL : null });
+    if (pathname === '/api/health') return send(res, 200, { ok: true, ai: !!provider, provider: provider?.name || null, model: provider?.model || null });
     if (pathname === '/api/parse' && req.method === 'POST') return await handleParse(req, res);
     if (pathname.startsWith('/api/')) return send(res, 404, { error: 'not_found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
@@ -150,5 +183,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Bolo running on http://localhost:${PORT}`);
-  console.log(client ? `AI parser on (${MODEL})` : 'AI key not set: using the offline parser only (this is fine).');
+  console.log(provider ? `AI parser on (${provider.name}: ${provider.model})` : 'AI key not set: using the offline parser only (this is fine).');
 });

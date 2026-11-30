@@ -368,12 +368,12 @@ async function checkAI() {
   try {
     const r = await fetch('/api/health', { cache: 'no-store' });
     const j = await r.json();
-    ai = { available: !!j.ai, model: j.model };
+    ai = { available: !!j.ai, model: j.model, provider: j.provider };
   } catch { ai = { available: false }; }
   const pill = $('#aiPill');
-  pill.textContent = ai.available ? '✨ AI parser on' : 'AI key not set · offline parser';
+  pill.textContent = ai.available ? `✨ AI on · ${ai.provider === 'openai' ? 'OpenAI' : 'Claude'}` : 'AI key not set · offline parser';
   pill.className = `pill ${ai.available ? 'ok' : ''}`;
-  pill.title = ai.available ? `Unclear sentences go to ${ai.model}` : 'Set ANTHROPIC_API_KEY in .env to send unclear sentences to Claude. Everything else works without it.';
+  pill.title = ai.available ? `Unclear sentences go to ${ai.model}` : 'Set ANTHROPIC_API_KEY or OPENAI_API_KEY in .env to send unclear sentences to an AI model. Everything else works without it.';
 }
 
 async function aiParse(text) {
