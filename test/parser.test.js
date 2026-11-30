@@ -216,3 +216,15 @@ test('cash count and briefing sentences', () => {
   assert.equal(P('Galle mein kitna cash hona chahiye?').query.type, 'cash');
   assert.equal(P('Aaj ka haal batao').query.type, 'brief');
 });
+
+test('Ghar: money coming in is income, not a sale', () => {
+  const r = P('ab salary 2,50,000 aayi', 'ghar');
+  assert.equal(r.intent, 'income');
+  assert.equal(r.amount, 250000);
+  assert.equal(r.category, 'Salary');
+  assert.deepEqual(r.items, []);
+  assert.equal(P('अब सैलरी 250000 आई', 'ghar').intent, 'income');
+  assert.equal(P('bonus mila 5000', 'ghar').intent, 'income');
+  assert.equal(P('zomato pe 2k gaye', 'ghar').intent, 'expense');
+  assert.equal(P('Aaj 4500 ki bikri').intent, 'sale'); // shop book unchanged
+});

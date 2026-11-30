@@ -18,8 +18,8 @@ let failures = 0;
 let lastViaVoice = false;
 let listening = null;
 
-const ICON = { sale: '💰', purchase: '📦', credit_given: '📒', payment_received: '🤝', expense: '🧾' };
-const LABEL = { sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha' };
+const ICON = { sale: '💰', purchase: '📦', credit_given: '📒', payment_received: '🤝', expense: '🧾', income: '💵' };
+const LABEL = { sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha', income: 'Aamdani' };
 const CAT_WORD = { Food: 'khane', 'Food delivery': 'Zomato Swiggy', Travel: 'aane jaane', Bills: 'bills', Shopping: 'shopping', Groceries: 'ration', Health: 'dawai', Other: 'baaki cheezon' };
 const CATS = ['Food', 'Food delivery', 'Travel', 'Groceries', 'Bills', 'Shopping', 'Health', 'Other'];
 const EXAMPLES = {
@@ -32,7 +32,7 @@ const EXAMPLES = {
 };
 
 const ctx = () => ({ mode: ui.book, customers: store.customers() });
-const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 'expense'].includes(i);
+const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income'].includes(i);
 
 /* ------------------------------ speaking ------------------------------ */
 async function say(text, { listen = false } = {}) {
@@ -197,6 +197,8 @@ function readback(e) {
     else if (before > 0 && after === 0) s += ' Poora hisaab saaf.';
   } else if (e.intent === 'sale') {
     s = `Bikri ${amt} rupaye, ${modeWords(e)}.`;
+  } else if (e.intent === 'income') {
+    s = `${e.category === 'Salary' ? 'Salary' : 'Aamdani'} ${amt} rupaye aayi, ${modeWords(e)}.`;
   } else if (e.intent === 'purchase') {
     s = `Kharida${itemWords(e) ? `: ${itemWords(e)},` : ''} ${amt} rupaye, ${modeWords(e)}.`;
   } else {
@@ -213,7 +215,7 @@ function confirmEntry(e) {
   if (!e.splits?.length && !['cash', 'upi'].includes(e.mode) && e.intent !== 'credit_given') { e.mode = 'cash'; e.modeDefaulted = true; }
   if (e.intent === 'credit_given') e.mode = null;
   const usual = store.usualAmount(ui.book);
-  e.bigCheck = usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
+  e.bigCheck = e.intent !== "income" && usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
   pending = e;
   ask = null;
   renderConfirm();
@@ -283,6 +285,7 @@ function afterSave(e) {
   const [from] = store.periodRange('today');
   const t = store.totals(from, Infinity, e.book);
   if (e.intent === 'sale') return `Likh diya. Aaj ki bikri ${R(t.sale)}.`;
+  if (e.intent === 'income') { const m = store.totals(store.periodRange('month')[0], Infinity, 'ghar'); return `Likh diya. Is mahine aamdani ${R(m.income)}, kharcha ${R(m.expense)}.`; }
   if (e.book === 'ghar') return `Likh diya. Aaj ka kharcha ${R(t.expense)}.`;
   return 'Likh diya.';
 }
@@ -397,7 +400,7 @@ function customerInfo(id) {
 }
 
 function entryRow(e, withName = true) {
-  const inflow = e.intent === 'sale' || e.intent === 'payment_received';
+  const inflow = e.intent === 'sale' || e.intent === 'payment_received' || e.intent === 'income';
   const when = new Date(e.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const mode = e.intent === 'credit_given' ? 'udhaar' : partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'cash')).join('+');
   let label = describe(e).split(' · ').slice(0, -1);
@@ -776,8 +779,9 @@ function renderConfirm() {
       `<button data-act="mode" data-mode="upi" class="chip ${e.mode === 'upi' ? 'on' : ''}">📱 UPI</button>` +
       `${e.modeDefaulted ? '<small class="muted">Nahi bola, isliye cash maana</small>' : ''}</div>`;
   }
-  const flip = ['sale', 'purchase', 'expense'].includes(e.intent) && ui.book === 'dukaan'
-    ? `<div class="flip">${['sale', 'purchase', 'expense'].map((k) => `<button data-act="intent" data-intent="${k}" class="chip ${e.intent === k ? 'on' : ''}">${ICON[k]} ${LABEL[k]}</button>`).join('')}</div>` : '';
+  const flipOpts = ui.book === 'dukaan' ? ['sale', 'purchase', 'expense'] : ['expense', 'income'];
+  const flip = flipOpts.includes(e.intent)
+    ? `<div class="flip">${flipOpts.map((k) => `<button data-act="intent" data-intent="${k}" class="chip ${e.intent === k ? 'on' : ''}">${ICON[k]} ${LABEL[k]}</button>`).join('')}</div>` : '';
   const big = e.bigCheck ? `<div class="warn">⚠️ Aapke usual amount se bahut bada. ₹${R(e.amount)} sahi hai, ya ₹${R(e.bigCheck.alt)}?` +
     ` <button data-act="alt" class="chip">₹${R(e.bigCheck.alt)} karo</button></div>` : '';
   const src = e.source === 'ai' ? '<small class="muted">✨ AI se samjha</small>' : '';
@@ -815,7 +819,7 @@ function renderSummary() {
     const { thisM, lastM } = store.monthCompare();
     const up = CATS.map((c) => ({ c, now: thisM.byCategory[c] || 0, last: lastM.byCategory[c] || 0 }))
       .filter((x) => x.last > 0 && x.now > x.last * 1.3).sort((a, b) => b.now / b.last - a.now / a.last)[0];
-    html = card('Aaj kharcha', `₹${R(t.expense)}`, '') + card('Is mahine', `₹${R(thisM.expense)}`, `Pichla mahina ₹${R(lastM.expense)}`) +
+    html = card('Aaj kharcha', `₹${R(t.expense)}`, thisM.income ? `Is mahine aamdani ₹${R(thisM.income)}` : '') + card('Is mahine kharcha', `₹${R(thisM.expense)}`, `Pichla mahina ₹${R(lastM.expense)}`) +
       (up ? card('Dhyan dein', `${up.c}`, `${Math.round((up.now / up.last - 1) * 100)}% zyada`, 'warn') : card('Sab theek', '👍', 'koi category upar nahi'));
   }
   $('#summary').innerHTML = html;
@@ -916,7 +920,7 @@ function renderPad() {
   const e = s.entry;
   let body = '';
   if (s.step === 'intent') {
-    const opts = ui.book === 'dukaan' ? ['sale', 'credit_given', 'payment_received', 'purchase', 'expense'] : ['expense', 'credit_given', 'payment_received'];
+    const opts = ui.book === 'dukaan' ? ['sale', 'credit_given', 'payment_received', 'purchase', 'expense'] : ['expense', 'income', 'credit_given', 'payment_received'];
     body = `<h3>Kya likhna hai?</h3><div class="grid">${opts.map((k) => `<button class="big" data-pad="intent" data-v="${k}"><span>${ICON[k]}</span>${LABEL[k]}</button>`).join('')}</div>`;
   } else if (s.step === 'amount') {
     body = `<h3>${ICON[e.intent]} ${LABEL[e.intent]}: kitne rupaye?</h3><div class="display">₹${s.digits ? R(Number(s.digits)) : '0'}</div><div class="keys">` +
@@ -995,7 +999,7 @@ function bind() {
     else if (act === 'no') { stopSpeaking(); listening?.abort(); cancelAll('Theek hai, nahi likha. Phir se boliye.'); }
     else if (act === 'cancel' || act === 'close') { stopSpeaking(); listening?.abort(); cancelAll(); }
     else if (act === 'mode' && pending) { pending.mode = a.dataset.mode; pending.modeDefaulted = false; renderConfirm(); }
-    else if (act === 'intent' && pending) { pending.intent = a.dataset.intent; if (pending.intent !== 'purchase' && pending.intent !== 'expense') pending.category = null; renderConfirm(); }
+    else if (act === 'intent' && pending) { pending.intent = a.dataset.intent; if (pending.intent !== 'purchase' && pending.intent !== 'expense') pending.category = pending.intent === 'income' ? 'Aamdani' : null; renderConfirm(); }
     else if (act === 'alt' && pending) { pending.amount = pending.bigCheck.alt; if (pending.items?.length === 1) pending.items[0].amount = pending.amount; pending.bigOk = true; pending.splits = null; confirmEntry(pending); }
     else if (act === 'opt' && ask) { stopSpeaking(); listening?.abort(); handleAnswer('', Number(a.dataset.i)); }
     else if (act === 'pick' && ask) {

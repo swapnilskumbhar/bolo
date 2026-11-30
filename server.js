@@ -69,7 +69,7 @@ const TYPES = {
 const SYSTEM = `You turn one short spoken sentence from an Indian shop owner or household into a money-book entry.
 Speech is Hinglish, Hindi (maybe Devanagari), Marathi or Indian English, transcribed by a phone, so expect recognition errors.
 Rules:
-- intent: sale (shop sold), purchase (shop bought stock), credit_given (udhaar given to a customer), payment_received (a customer paid, "X ne diye", "X ke aa gaye"), expense (money spent), query (a question), undo, unclear.
+- intent: sale (shop sold), purchase (shop bought stock), credit_given (udhaar given to a customer), payment_received (a customer paid, "X ne diye", "X ke aa gaye"), expense (money spent), income (household money coming in: salary, bonus; only for the household book), query (a question), undo, unclear.
 - "X ko diya/udhaar/likh do" = credit_given. "X ne diye / X se mile / X ke aa gaye / X ne Paytm kiya" = payment_received.
 - Amounts in rupees as numbers. Indian words: dedh=1.5x, dhai=2.5x, sawa=+0.25, saade=+0.5, paune=-0.25, sau=100, hazaar=1000, lakh=100000, "2k"=2000.
 - If the speaker corrects themselves ("500 sorry 600", "nahi nahi 600"), use the corrected value.
@@ -85,7 +85,7 @@ const SCHEMA = {
   additionalProperties: false,
   required: ['intent', 'person_name', 'amount', 'mode', 'splits', 'items', 'category', 'query_type', 'period', 'confidence'],
   properties: {
-    intent: { type: 'string', enum: ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'query', 'undo', 'unclear'] },
+    intent: { type: 'string', enum: ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'query', 'undo', 'unclear'] },
     person_name: { type: ['string', 'null'] },
     amount: { type: ['number', 'null'] },
     mode: { type: ['string', 'null'], enum: ['cash', 'upi', null] },

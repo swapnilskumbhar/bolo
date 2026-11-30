@@ -113,7 +113,7 @@ const UPI_PHRASES = ['google pay', 'google pe', 'gugal pe', 'gugal pay', 'phone 
 
 const CREDIT_STRONG = L('udhar udhaar udhari udhaari likh likho likhdo likhlo likhna khata khate khatey credit');
 const CREDIT_WEAK = L('baki baaki bakaya pending due');
-const PAY_IN = L('mile mila mili mil aaye aaya aayi aye aagaye aagaya aagayi jama chukaya chukaye chukayi chuka chukta lautaye lautaya ' +
+const PAY_IN = L('mile mila mili mil aaye aaya aayi aai aaee aye aagaye aagaya aagayi jama chukaya chukaye chukayi chuka chukta lautaye lautaya ' +
   'wapas vapas received milale milali');
 const PAY_IN_PHRASES = ['aa gaye', 'aa gaya', 'aa gayi', 'aa gae', 'aa gai', 'aa gaya hai', 'de gaya', 'de gaye', 'de gayi', 'de gae']
   .map((p) => p.split(' ').map(canon).join(' '));
@@ -134,6 +134,9 @@ const REMIND = L('yaad reminder remind whatsapp tagada');
 const REPORT = L('report record statement loan pdf');
 const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
+// Household income (Ghar mode): "salary aayi 50000", "tankhwah mili".
+const SALARY = L('salary salari sailri sailree selri selary saileri tankhwah tankhwa tankha tanka pagar vetan');
+const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest aamdani amdani')]);
 // Managing customers by voice: "Naya grahak Raju, number 98...", "Imran ka number ...", "Raju ko hata do", "Sunita ka hisaab dikhao".
 const CUST = L('grahak graahak grahaak customer party');
 const ADD_WORDS = L('naya naye nayi new add jodo jod jodna banao');
@@ -178,7 +181,7 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
   ...HONORIFIC, ...STRONG_POST, ...WEAK_POST, ...NUM.keys(), ...MULT.keys(), ...FRAC.keys(), ...MOD.keys(),
-  ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...L('dilao gae gai aa a naam')]);
+  ...INCOME, ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...L('dilao gae gai aa a naam')]);
 const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS]);
 
 const CONJ = L('aur and plus phir fir then ani tatha');
@@ -405,7 +408,7 @@ export function resolvePersonName(name, customers) {
 /* 6. Main parse                                                       */
 /* ------------------------------------------------------------------ */
 const INTENT_LABEL = {
-  sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha',
+  sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha', income: 'Aamdani',
 };
 
 function modeOf(t) {
@@ -551,6 +554,11 @@ export function parse(text, ctx = {}) {
   else if (has(CREDIT_WEAK) && (mention || weakMention)) intent = 'credit_given';
   else if (has(EXPENSE) || (!mention && (has(GIVE) || has(DID)))) intent = 'expense';
   else if (words.some((t) => CATEGORY.has(t.c)) && !mention) intent = 'expense';
+  // At home there are no sales: money coming in (salary, bonus, "paise aaye") is income.
+  if (book === 'ghar' && !(mention || weakMention)) {
+    if (has(INCOME) && (has(PAY_IN) || phrase(PAY_IN_PHRASES) || !has(EXPENSE))) intent = 'income';
+    else if (intent === 'sale') intent = 'income';
+  }
 
   if (intent === 'credit_given' || intent === 'payment_received') usePerson(mention || weakMention);
   else if (mention && !intent) usePerson(mention);
@@ -668,6 +676,7 @@ export function parse(text, ctx = {}) {
       else intent = 'sale';
     }
   }
+  if (intent === 'income') { result.items = []; result.category = has(SALARY) ? 'Salary' : 'Aamdani'; }
   if (intent === 'expense' || intent === 'purchase') {
     const big = [...result.items].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
     result.category = big?.category || (intent === 'expense' ? (book === 'ghar' ? 'Other' : 'Dukaan kharcha') : 'Stock');

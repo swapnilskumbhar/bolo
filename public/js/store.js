@@ -262,7 +262,7 @@ export function createStore(storage = globalThis.localStorage) {
 
     /** Totals for a time window. */
     totals(from, to = Infinity, book = 'dukaan') {
-      const t = { sale: 0, saleCash: 0, saleUpi: 0, purchase: 0, expense: 0, collected: 0, collectedUpi: 0, credit: 0, upiIn: 0, count: 0, byCategory: {} };
+      const t = { sale: 0, saleCash: 0, saleUpi: 0, purchase: 0, expense: 0, income: 0, collected: 0, collectedUpi: 0, credit: 0, upiIn: 0, count: 0, byCategory: {} };
       for (const e of state.entries) {
         if (e.ts < from || e.ts >= to || e.book !== book) continue;
         t.count++;
@@ -276,6 +276,7 @@ export function createStore(storage = globalThis.localStorage) {
         }
         if (e.intent === 'credit_given') t.credit += e.amount;
         if (e.intent === 'purchase') t.purchase += e.amount;
+        if (e.intent === 'income') t.income += e.amount;
         if (e.intent === 'expense') {
           t.expense += e.amount;
           const items = e.items?.length ? e.items : [{ amount: e.amount, category: e.category }];
