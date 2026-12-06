@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../public/js/parser.js';
-import { needsCloud, score, takeCloudCredit, cloudCreditLeft } from '../public/js/hybrid.js';
+import { needsCloud, needsAI, isSure, score, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats, soundsLikeCustomer } from '../public/js/hybrid.js';
+import { trimSilence, wavBytes } from '../public/js/speech.js';
 import { makeStt, makeTts, makeBudget, makeCache, estimateCost } from '../lib/voice.js';
 
 const customers = [{ id: 'c3', name: 'Sunita' }, { id: 'c4', name: 'Imran' }];
@@ -14,12 +15,40 @@ test('cloud is skipped when Chrome understood the sentence', () => {
   }
 });
 
-test('cloud is used when Chrome probably misheard', () => {
-  assert.equal(needsCloud(p('kuch bhi nahi samjha')), true); // nothing understood
-  assert.equal(needsCloud(p('Sunita ko udhaar diya')), true); // amount missing
-  assert.equal(needsCloud(p('Sunita 500')), true); // direction missing
-  assert.equal(needsCloud(p('in ram ko 300 udhaar diya')), true); // unknown name: maybe "Imran"
+test('cloud is used only when it is likely to fix a mishearing', () => {
+  const o = { customers };
+  assert.equal(needsCloud(p('kuch bhi nahi samjha'), o), true); // nothing understood
+  assert.equal(needsCloud(p('Sunita ko teen saal udhaar'), o), true); // a number was said, no amount came out
+  assert.equal(needsCloud(p('in ram ko 300 udhaar diya'), o), true); // "new" name sounds like Imran
+  assert.equal(needsCloud(p('Raju ko 200 udhaar diya'), o), false); // a genuinely new name
+  assert.equal(needsCloud(p('Sunita ko udhaar diya'), o), false); // no amount was said at all: just ask
+  assert.equal(needsCloud(p('Sunita 500'), o), false); // direction left out: just ask
+  assert.equal(needsCloud(p('haan'), o), false); // one word: nothing more to hear
   assert.ok(score(p('Imran ko 300 udhaar diya')) > score(p('in ram ko 300 udhaar diya')));
+  assert.equal(soundsLikeCustomer('Sumita', customers), true); // one sound off
+  assert.equal(soundsLikeCustomer('Lakshmi', customers), false);
+});
+
+test('a phone where the cloud never helps stops paying for it', () => {
+  const m = new Map();
+  const st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  for (let i = 0; i < 25; i++) recordCloudResult(st, i === 0);
+  const stats = cloudStats(st);
+  assert.equal(needsCloud(p('in ram ko 300 udhaar diya'), { customers, stats }), false);
+  assert.equal(needsCloud(p('kuch bhi nahi samjha'), { customers, stats }), true); // still for "nothing understood"
+});
+
+test('AI only when the parser is stuck; auto-save only when sure', () => {
+  assert.equal(needsAI(p('Sunita ko 300 udhaar diya')), false);
+  assert.equal(needsAI(p('Aaj 900 ki bikri')), false); // a guessed sale still gets the read-back
+  assert.equal(needsAI(p('Sunita 500')), false); // one free question settles it
+  assert.equal(needsAI(p('Sunita ko udhaar diya')), true);
+  assert.equal(needsAI(p('kuch bhi nahi samjha')), true);
+  assert.equal(isSure(p('Sunita ko 300 udhaar diya')), true);
+  assert.equal(isSure(p('Raju ko 300 udhaar diya')), false); // new customer: always confirm
+  assert.equal(isSure({ ...p('Sunita ko 300 udhaar diya'), source: 'ai' }), false);
+  assert.equal(p('I saw him').amount, null); // "saw" alone is not 100
+  assert.equal(p('Sunita ko teen saw udhaar').amount, 300); // "saw" after a number is "sau"
 });
 
 test('per-phone daily cap', () => {
@@ -99,4 +128,21 @@ test('daily budget, cache and cost estimate', () => {
   assert.equal(c.get('a'), 1);
   // 130 minutes of OpenAI transcription = about ₹34 (the per-shop monthly estimate)
   assert.equal(Math.round(estimateCost({ sttSeconds: 130 * 60, ttsChars: 0 }, { name: 'openai' }, null)), 34);
+});
+
+test('silence is cut before paying for audio', () => {
+  const rate = 16000;
+  const tone = (s) => Float32Array.from({ length: rate * s }, (_, i) => 0.3 * Math.sin(i / 5));
+  const quiet = (s) => Float32Array.from({ length: rate * s }, () => (Math.random() - 0.5) * 0.004);
+  // 1 s silence, 1 s speech, 2 s pause, 1 s speech, 1.5 s silence = 6.5 s recorded
+  const parts = [quiet(1), tone(1), quiet(2), tone(1), quiet(1.5)];
+  const all = new Float32Array(parts.reduce((a, p) => a + p.length, 0));
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  const out = trimSilence(all, rate);
+  const secs = out.length / rate;
+  assert.ok(secs > 2.2 && secs < 3.0, `kept ${secs.toFixed(2)} s of 6.5 s`); // 2 s speech + padding + one 0.3 s pause
+  assert.equal(trimSilence(quiet(2), rate), null); // only silence: nothing is sent
+  const wav = wavBytes(out, rate);
+  assert.equal(String.fromCharCode(...wav.slice(0, 4)), 'RIFF');
+  assert.equal(wav.length, 44 + out.length * 2);
 });

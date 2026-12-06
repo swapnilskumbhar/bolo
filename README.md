@@ -109,6 +109,19 @@ Cost for a busy shop (40 entries a day): about **₹13–20 a month**. The cost 
 
 **No Chrome speech recognition** (Firefox, some iPhones): if cloud hearing is set up, Bolo records and uses the cloud directly.
 
+**Spending less, without hearing worse:**
+- **Speaks less.** "Chhote jawab" (on by default) speaks a short read-back ("Sunita, 300 udhaar. Sahi?"); the card still shows the full sentence. After saving there's a "ting" and a buzz instead of a spoken sentence.
+- **Optional ⚡ auto-save.** An entry Bolo is sure about saves itself 3 seconds after the read-back, unless the shopkeeper says "nahi" or taps ✗. This never applies to new customers, very large amounts, or AI-read sentences.
+- **Pays for less audio.** Before upload, silence at the start and end is cut and long pauses are shortened to 0.3 s, sent as 16 kHz mono. In a test, an 8.6 s recording was sent as 3.6 s with the same transcript. Press-and-hold the mic to stop listening the moment you let go.
+- **Sends fewer sentences to the cloud.** Only when the cloud is likely to fix them:
+  - nothing was understood;
+  - a number was said but no amount came out;
+  - there's no name;
+  - a "new" name sounds like an existing customer ("in Ram" ~ "Imran").
+
+  Bolo doesn't call the cloud when the speaker just left something out ("Imran 500": which way?); asking is free. If the cloud rarely changes anything on a phone, that phone stops calling it except when nothing was understood.
+- **Calls the AI only when the parser is stuck.** That means nothing understood, or a missing amount or name. There's also a cap of 100 AI calls per phone per day. Clear sentences never reach it.
+
 Set the keys in `.env` (see `.env.example`). With only an OpenAI key, both hearing and speaking use OpenAI. The status pill shows **☁️ Sunna** (cloud hearing on) and **☁️ Awaaz** (cloud voice on).
 
 ## How accurate is it?

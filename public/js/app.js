@@ -3,7 +3,7 @@
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, formatINR as R } from './parser.js';
 import { createStore, partsOf } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
-import { score, needsCloud, takeCloudCredit, cloudCreditLeft } from './hybrid.js';
+import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
 // <meta name="bolo-api" content="https://my-bolo-server.example/">. Empty = same server.
@@ -11,6 +11,9 @@ const API = document.querySelector('meta[name="bolo-api"]')?.content?.trim() || 
 const apiUrl = (p) => (API ? new URL(p, API.endsWith('/') ? API : `${API}/`).href : p);
 // Cloud calls per phone per day, so one stuck mic can never run up the bill.
 const CLOUD_STT_PER_DAY = 80;
+const AI_PER_DAY = 100;
+// Speak less (cost and time): short read-backs and a chime after saving. On by default.
+const opt = { short: () => pref('bolo.short', '1') === '1', auto: () => pref('bolo.auto', '0') === '1' };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,12 +101,14 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   }
   source ||= lastViaVoice ? 'chrome' : 'typed';
   // Hybrid: only when Chrome's reading looks wrong, the same audio goes to cloud speech-to-text.
-  if (lastViaVoice && needsCloud(r)) {
+  if (lastViaVoice && needsCloud(r, { customers: store.customers(), stats: cloudStats(localStorage) })) {
     if (recording) {
       const ct = await cloudHear(recording);
       if (ct) {
         const r2 = parse(ct, ctx());
-        if (score(r2) > score(r)) { r = r2; best = ct; source = 'cloud'; showLive(ct); }
+        const won = score(r2) > score(r);
+        recordCloudResult(localStorage, won);
+        if (won) { r = r2; best = ct; source = 'cloud'; showLive(ct); }
       }
     } else if (source === 'chrome' && ai.stt && canRecord() && !hearAgainUsed) {
       // This phone can't record while Chrome listens: ask once to repeat, and send that to the cloud.
@@ -115,7 +120,8 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   hearAgainUsed = false;
   if (lastViaVoice) r.logId = logHeard(best, alts, r, source);
   // Spoken input is messier than typed, so it goes to the AI sooner.
-  if (r.confidence < (lastViaVoice ? 0.85 : 0.7) && ai.available) {
+  // AI only when the offline parser can't build the entry itself (most sentences never reach it).
+  if (needsAI(r) && ai.available && takeCloudCredit(localStorage, 'ai', AI_PER_DAY).ok) {
     setBusy(true);
     const a = await aiParse(best);
     setBusy(false);
@@ -215,6 +221,7 @@ function handleAnswer(text, optionIndex = null) {
 }
 
 function cancelAll(msg) {
+  clearAuto();
   pending = null; ask = null;
   renderCard(null);
   if (msg) say(msg);
@@ -263,6 +270,25 @@ function readback(e) {
   return `${s} Sahi hai?`;
 }
 
+/** The spoken read-back when "Chhote jawab" is on: just the facts. The card still shows the full sentence. */
+function shortReadback(e) {
+  const amt = R(e.amount);
+  const how = e.splits?.length ? `, ${e.splits.map((x) => `${R(x.amount)} ${x.mode === 'upi' ? 'UPI' : 'cash'}`).join(' ')}` : e.mode === 'upi' ? ' UPI' : '';
+  const what = {
+    credit_given: () => `${e.person?.name}, ${amt} udhaar`,
+    payment_received: () => `${e.person?.name} se ${amt}${how}`,
+    sale: () => `Bikri ${amt}${how}`,
+    purchase: () => `Kharida ${amt}`,
+    income: () => `Aamdani ${amt}`,
+    cash_out: () => `Galle se ${amt} nikale`,
+    cash_in: () => `Galle mein ${amt} dale`,
+  }[e.intent]?.() || (e.items?.length === 1 && e.items[0].name ? `${e.items[0].name} ${amt}` : `Kharcha ${amt}`);
+  return `${what}.${e.bigCheck ? ` ${amt} ya ${R(e.bigCheck.alt)}?` : ''} Sahi?`;
+}
+
+let autoTimer = null;
+function clearAuto() { clearTimeout(autoTimer); autoTimer = null; $('#card .autobar')?.remove(); }
+
 function confirmEntry(e) {
   e.book = ui.book;
   if (GALLA_ONLY.includes(e.intent)) { e.mode = 'cash'; e.splits = null; e.person = null; }
@@ -272,8 +298,17 @@ function confirmEntry(e) {
   e.bigCheck = e.intent !== 'income' && !GALLA_ONLY.includes(e.intent) && usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
   pending = e;
   ask = null;
+  clearAuto();
   renderConfirm();
-  say(readback(e), { listen: true });
+  const auto = opt.auto() && isSure(e);
+  if (auto) $('#card').insertAdjacentHTML('beforeend', '<div class="autobar" aria-hidden="true"><i></i></div><p class="muted autonote">⚡ 3 second mein apne aap save. Rokna ho toh "nahi" boliye ya ✗ dabaiye.</p>');
+  say(opt.short() ? shortReadback(e) : readback(e), { listen: true }).then(() => {
+    // Sure entries save themselves after 3 seconds unless the shopkeeper says "nahi" or taps ✗.
+    if (auto && pending === e) {
+      $('#card .autobar')?.classList.add('run');
+      autoTimer = setTimeout(() => { if (pending === e) { listening?.abort(); commit(); } }, 3000);
+    }
+  });
 }
 
 function applyFix(e, text) {
@@ -314,6 +349,7 @@ function handleConfirmReply(text) {
 
 function commit() {
   if (!pending) return;
+  clearAuto();
   if (pending.kind === 'customer') return commitCustomer();
   if (pending.kind === 'fix') return commitFix();
   labelHeard(pending);
@@ -322,13 +358,15 @@ function commit() {
   failures = 0;
   renderAll();
   toast(`✓ Likh diya: ${describe(e)}`, true);
+  // "Chhote jawab": a chime instead of a spoken sentence after every save.
+  const tell = (t) => { if (opt.short()) { chime(); $('#hint').textContent = t; } else say(t); };
   if (e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received')) {
     showInfo('✓', `Likh diya: ${describe(e)}`, parchiButton(e));
-    say(`${afterSave(e)} Parchi bhejne ka button neeche hai.`);
+    tell(opt.short() ? afterSave(e) : `${afterSave(e)} Parchi bhejne ka button neeche hai.`);
     return;
   }
   renderCard(null);
-  say(afterSave(e));
+  tell(afterSave(e));
 }
 
 function afterSave(e) {
@@ -352,6 +390,25 @@ function describe(e) {
   const what = e.items?.filter((i) => i.name).map((i) => i.name).join(', ');
   const parts = [LABEL[e.intent] || e.intent, p, what, `₹${R(e.amount)}`].filter(Boolean);
   return parts.join(' · ');
+}
+
+/** Short "ting" and a buzz: saved. Free, and quicker than a spoken sentence. */
+let chimeCtx = null;
+function chime() {
+  try {
+    chimeCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = chimeCtx.currentTime;
+    [880, 1320].forEach((hz, i) => {
+      const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.09 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.18);
+      o.connect(g).connect(chimeCtx.destination);
+      o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.2);
+    });
+  } catch { /* no audio */ }
+  if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(40);
 }
 
 /* ------------------------------ customers by voice ------------------------------ */
@@ -1353,7 +1410,18 @@ function padNext() {
 
 /* ------------------------------ events ------------------------------ */
 function bind() {
-  $('#mic').addEventListener('click', () => startListening());
+  // Tap to talk (stops by itself on silence), or press and hold: Bolo stops listening the moment you let go.
+  let downAt = 0, held = false;
+  $('#mic').addEventListener('pointerdown', () => { downAt = Date.now(); held = false; if (!listening) startListening(); else downAt = 0; });
+  $('#mic').addEventListener('pointerup', () => { if (downAt && Date.now() - downAt > 450 && listening) { held = true; listening.stop(); } });
+  $('#mic').addEventListener('click', (ev) => {
+    if (ev.pointerType === 'mouse' || ev.pointerType === 'touch' || ev.pointerType === 'pen') { if (!downAt && !held && listening) listening.stop(); return; }
+    startListening(); // keyboard
+  });
+  $('#optShort').checked = opt.short();
+  $('#optAuto').checked = opt.auto();
+  $('#optShort').addEventListener('change', (ev) => setPref('bolo.short', ev.target.checked ? '1' : '0'));
+  $('#optAuto').addEventListener('change', (ev) => setPref('bolo.auto', ev.target.checked ? '1' : '0'));
   $('#typeForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const v = $('#typeInput').value;

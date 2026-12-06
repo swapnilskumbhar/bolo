@@ -117,7 +117,8 @@ HINDI_NUMS.forEach((words, i) => { for (const w of L(words)) if (!NUM.has(w)) NU
 for (const [words, v] of Object.entries(MARATHI_NUMS)) for (const w of L(words)) NUM.set(w, v);
 // Words that are numbers only when followed by sau/hazaar/a unit ("likh do" is not 2).
 const NEEDS_CONTEXT = L('do ek one chhe saat aath sat saath did adich');
-const MULT = new Map([['sau', 100], ['so', 100], ['hundred', 100], ['hajar', 1000], ['hazar', 1000], ['hazaar', 1000], ['hajaar', 1000],
+// 'saw', 'sow', 'sao': how English recognition often writes 'sau'.
+const MULT = new Map([['sau', 100], ['so', 100], ['saw', 100], ['sow', 100], ['sao', 100], ['hundred', 100], ['hajar', 1000], ['hazar', 1000], ['hazaar', 1000], ['hajaar', 1000],
   ['thousand', 1000], ['k', 1000], ['lakh', 100000], ['lac', 100000], ['lakhs', 100000], ['crore', 1e7], ['karod', 1e7]]
   .map(([k, v]) => [canon(k), v]));
 const FRAC = new Map([['dedh', 1.5], ['derh', 1.5], ['dhai', 2.5], ['dhaai', 2.5], ['adha', 0.5], ['aadha', 0.5], ['half', 0.5],
@@ -294,7 +295,8 @@ function readNumber(toks, i) {
       cur = v; lastPlain = true; consumed = true; j++; continue;
     }
     const m = MULT.get(t.c);
-    if (m && (consumed || hasMod || !(t.c === 'so' || t.c === 'k'))) {
+    if (m && (consumed || hasMod || !['so', 'k', 'sav', 'sov', 'sao'] // canonical forms of so, k, saw, sow, sao
+      .includes(t.c))) {
       if (m >= lastMult) break;
       let coef = cur ?? 1;
       if (hasMod && !modUsed) { coef += mod; modUsed = true; }

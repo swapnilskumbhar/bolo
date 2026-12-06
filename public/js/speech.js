@@ -25,10 +25,10 @@ export function startRecorder({ autoStop = false, silenceMs = 1500, maxMs = 2000
   const done = (async () => {
     if (!canRecord()) return null;
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return null; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1, sampleRate: 16000 } }); } catch { return null; }
     const mime = MIME.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
     let rec;
-    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined); } catch { stream.getTracks().forEach((t) => t.stop()); return null; }
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : undefined); } catch { stream.getTracks().forEach((t) => t.stop()); return null; }
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
     // Loudness meter: tells speech from silence, and drives auto-stop.
@@ -138,11 +138,87 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
   return promise;
 }
 
+/* ------------------------------ paying for less audio ------------------------------ */
+
+/**
+ * Cloud speech is billed per second of audio. Cut the silence before and after the words,
+ * shorten long pauses in the middle to 0.3 s, and send 16 kHz mono (all speech models need).
+ * Returns a new recording { blob (WAV), mime, ms, voiced, originalMs }, or null if no speech is left.
+ * Pure array work in `trimSilence`, so it is tested in Node.
+ */
+export function trimSilence(samples, rate, { frameMs = 20, padMs = 150, maxGapMs = 300 } = {}) {
+  const frame = Math.max(1, Math.round((rate * frameMs) / 1000));
+  const n = Math.ceil(samples.length / frame);
+  const rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    const end = Math.min(samples.length, (i + 1) * frame);
+    for (let j = i * frame; j < end; j++) sum += samples[j] * samples[j];
+    rms[i] = Math.sqrt(sum / Math.max(1, end - i * frame));
+  }
+  const sorted = Array.from(rms).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.2)] || 0; // quietest fifth = room noise
+  const thr = Math.max(0.012, floor * 2.5);
+  const loud = Array.from(rms, (v) => v > thr);
+  // Keep a little padding around speech so word starts and ends are not clipped.
+  const pad = Math.round(padMs / frameMs);
+  const keep = loud.map((_, i) => loud.slice(Math.max(0, i - pad), i + pad + 1).some(Boolean));
+  if (!keep.some(Boolean)) return null;
+  const maxGap = Math.round(maxGapMs / frameMs);
+  const first = keep.indexOf(true), last = keep.lastIndexOf(true);
+  const out = [];
+  let gap = 0;
+  for (let i = first; i <= last; i++) {
+    if (keep[i]) gap = 0; else if (++gap > maxGap) continue; // long pause: keep only its first 0.3 s
+    out.push(samples.subarray(i * frame, Math.min(samples.length, (i + 1) * frame)));
+  }
+  const total = out.reduce((a, c) => a + c.length, 0);
+  const res = new Float32Array(total);
+  let o = 0;
+  for (const c of out) { res.set(c, o); o += c.length; }
+  return res;
+}
+
+/** 16-bit PCM WAV from mono samples. */
+export function wavBytes(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 0x7fff, true);
+  return new Uint8Array(buf);
+}
+
+export async function compactRecording(recording) {
+  const AC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  if (!recording?.blob || !AC) return recording;
+  try {
+    const RATE = 16000;
+    const decoded = await new AC(1, 1, RATE).decodeAudioData(await recording.blob.arrayBuffer());
+    // Mix down and resample to 16 kHz mono.
+    const off = new AC(1, Math.ceil(decoded.duration * RATE), RATE);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start();
+    const mono = (await off.startRendering()).getChannelData(0);
+    const trimmed = trimSilence(mono, RATE);
+    if (!trimmed || trimmed.length < RATE * 0.25) return null; // under a quarter second of speech: nothing to send
+    return { blob: new Blob([wavBytes(trimmed, RATE)], { type: 'audio/wav' }), mime: 'audio/wav', ms: Math.round((trimmed.length / RATE) * 1000), voiced: true, originalMs: recording.ms };
+  } catch {
+    return recording; // could not decode here: send it as it is
+  }
+}
+
 /* ------------------------------ cloud speech-to-text ------------------------------ */
 
 /** Send a recording to the server's /api/stt. Returns the text, or null on any failure. */
 export async function cloudTranscribe(url, recording, { lang = 'hi-IN', names = [], timeoutMs = 9000 } = {}) {
   if (!url || !recording?.voiced || recording.blob.size < 1500) return null;
+  recording = await compactRecording(recording); // pay only for the seconds with speech in them
+  if (!recording) return null;
   try {
     const res = await fetch(url, {
       method: 'POST', body: recording.blob, signal: AbortSignal.timeout(timeoutMs),

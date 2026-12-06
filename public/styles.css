@@ -168,3 +168,12 @@ main { padding: 0 16px 24px; }
 /* backup */
 .backup { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); margin-top: 14px; }
 .backup p { margin: 6px 0 8px; }
+
+/* settings + auto-save countdown */
+.toggle { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: .92rem; }
+.toggle input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--brand); flex: none; }
+.autobar { height: 5px; background: #e6efeb; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.autobar i { display: block; height: 100%; width: 0; background: var(--brand); }
+.autobar.run i { width: 100%; transition: width 3s linear; }
+.autonote { margin: 4px 0 0; }
+.mic { touch-action: none; user-select: none; -webkit-user-select: none; }
