@@ -1,11 +1,13 @@
-// Bolo server: serves the app and an optional /api/parse that asks an LLM
-// (Anthropic Claude or OpenAI, whichever key is set) about sentences the offline
-// parser is unsure of. With no API key the app still works fully; /api/health
-// reports ai:false and the UI shows "AI key not set".
+// Bolo server: serves the app, plus three optional paid helpers for the hybrid plan:
+//   /api/parse  an LLM (Claude or OpenAI) for sentences the offline parser is unsure of
+//   /api/stt    cloud speech-to-text, used only when Chrome's free recognition fails or is unsure
+//   /api/tts    cloud voice, used only for the morning briefing and on phones without a Hindi voice
+// With no keys the app still works fully on free browser speech and the offline parser.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeStt, makeTts, makeBudget, makeCache, estimateCost } from './lib/voice.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
@@ -61,6 +63,16 @@ ${user}` }],
   };
 }
 
+const stt = makeStt(process.env);
+const tts = makeTts(process.env);
+const budget = makeBudget({
+  sttSeconds: Number(process.env.STT_DAILY_LIMIT_SECONDS) || 3600, // 1 hour of audio a day
+  ttsChars: Number(process.env.TTS_DAILY_LIMIT_CHARS) || 60000,
+});
+const ttsCache = makeCache(300);
+// Origins allowed to call the API from another site (e.g. the GitHub Pages copy of the app).
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon',
@@ -107,35 +119,37 @@ const SCHEMA = {
   },
 };
 
-// Small per-IP limit so a public demo link cannot run up the bill.
+// Small per-IP limits so a public demo link cannot run up the bill.
 const hits = new Map();
-function allowed(ip) {
+function allowed(ip, bucket = 'parse', perMin = 20) {
+  const key = `${bucket}:${ip}`;
   const now = Date.now();
-  const list = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  const list = (hits.get(key) || []).filter((t) => now - t < 60000);
   list.push(now);
-  hits.set(ip, list);
+  hits.set(key, list);
   if (hits.size > 5000) hits.clear();
-  return list.length <= 20;
+  return list.length <= perMin;
 }
+const ipOf = (req) => req.socket.remoteAddress || 'x';
 
-function send(res, status, body, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+function send(res, status, body, type = 'application/json', extra = {}) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-function readBody(req, limit = 8192) {
+function readBody(req, limit = 8192, raw = false) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => resolve(raw ? Buffer.concat(chunks) : Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
 }
 
 async function handleParse(req, res) {
   if (!provider) return send(res, 503, { error: 'key_not_set', message: 'AI key not set. The offline parser is being used.' });
-  if (!allowed(req.socket.remoteAddress || 'x')) return send(res, 429, { error: 'rate_limited' });
+  if (!allowed(ipOf(req))) return send(res, 429, { error: 'rate_limited' });
   let body;
   try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'bad_json' }); }
   const text = String(body.text || '').slice(0, 500).trim();
@@ -150,6 +164,67 @@ async function handleParse(req, res) {
     console.error(`parse failed (${provider.name}):`, err?.status || '', err?.message || err);
     return send(res, err?.status === 422 ? 422 : 502, { error: err?.status === 422 ? 'refused' : 'ai_failed' });
   }
+}
+
+/**
+ * POST /api/stt  body: raw audio (audio/webm, audio/ogg, audio/mp4...)
+ * Headers: x-lang (hi-IN|mr-IN|en-IN), x-duration-ms, x-names (URI-encoded, comma separated customer names).
+ */
+async function handleStt(req, res) {
+  if (!stt) return send(res, 503, { error: 'stt_not_set' });
+  if (!allowed(ipOf(req), 'stt', 30)) return send(res, 429, { error: 'rate_limited' });
+  const mime = String(req.headers['content-type'] || 'audio/webm').split(';')[0];
+  if (!/^audio\//.test(mime)) return send(res, 415, { error: 'not_audio' });
+  let audio;
+  try { audio = await readBody(req, 1_500_000, true); } catch { return send(res, 413, { error: 'too_large' }); }
+  if (audio.length < 1500) return send(res, 400, { error: 'too_short' });
+  // Billed by audio length; the client says how long it recorded (capped at 20 s).
+  const seconds = Math.min(20, Math.max(1, Number(req.headers['x-duration-ms']) / 1000 || audio.length / 4000));
+  if (!budget.canStt(seconds)) return send(res, 429, { error: 'daily_limit' });
+  const lang = ['hi-IN', 'mr-IN', 'en-IN'].includes(req.headers['x-lang']) ? req.headers['x-lang'] : 'hi-IN';
+  let names = [];
+  try { names = decodeURIComponent(String(req.headers['x-names'] || '')).split(',').map((x) => x.trim().slice(0, 40)).filter(Boolean).slice(0, 60); } catch { /* bad header */ }
+  const t0 = Date.now();
+  try {
+    const text = await stt.transcribe({ audio, mime, lang, names });
+    budget.addStt(seconds);
+    return send(res, 200, { text, provider: stt.name, ms: Date.now() - t0 });
+  } catch (err) {
+    budget.addStt(seconds, false);
+    console.error(`stt failed (${stt.name}):`, err?.message || err);
+    return send(res, 502, { error: 'stt_failed' });
+  }
+}
+
+/** POST /api/tts  { text, lang } -> audio. Same text is served from the cache, free. */
+async function handleTts(req, res) {
+  if (!tts) return send(res, 503, { error: 'tts_not_set' });
+  if (!allowed(ipOf(req), 'tts', 40)) return send(res, 429, { error: 'rate_limited' });
+  let body;
+  try { body = JSON.parse(await readBody(req, 4096)); } catch { return send(res, 400, { error: 'bad_json' }); }
+  const text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (!text) return send(res, 400, { error: 'empty' });
+  const lang = ['hi-IN', 'mr-IN', 'en-IN'].includes(body.lang) ? body.lang : 'hi-IN';
+  const key = `${tts.name}|${tts.voice}|${lang}|${text}`;
+  const hit = ttsCache.get(key);
+  if (hit) { budget.addTts(text.length, { cached: true }); return send(res, 200, hit.audio, hit.mime, { 'Cache-Control': 'private, max-age=86400', 'X-Cache': 'hit' }); }
+  if (!budget.canTts(text.length)) return send(res, 429, { error: 'daily_limit' });
+  try {
+    const out = await tts.speak({ text, lang });
+    if (!out.audio?.length) throw new Error('empty audio');
+    budget.addTts(text.length);
+    ttsCache.set(key, out);
+    return send(res, 200, out.audio, out.mime, { 'Cache-Control': 'private, max-age=86400', 'X-Cache': 'miss' });
+  } catch (err) {
+    budget.addTts(text.length, { ok: false });
+    console.error(`tts failed (${tts.name}):`, err?.message || err);
+    return send(res, 502, { error: 'tts_failed' });
+  }
+}
+
+function usage() {
+  const u = budget.usage();
+  return { ...u, estimatedRupees: estimateCost(u, stt, tts), stt: stt ? `${stt.name}:${stt.model}` : null, tts: tts ? `${tts.name}:${tts.voice}` : null };
 }
 
 async function serveStatic(req, res, pathname) {
@@ -173,8 +248,24 @@ async function serveStatic(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   try {
-    if (pathname === '/api/health') return send(res, 200, { ok: true, ai: !!provider, provider: provider?.name || null, model: provider?.model || null });
+    if (pathname.startsWith('/api/')) {
+      const origin = req.headers.origin;
+      if (origin && ALLOWED_ORIGINS.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-lang, x-duration-ms, x-names');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      }
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    }
+    if (pathname === '/api/health') {
+      return send(res, 200, { ok: true, ai: !!provider, provider: provider?.name || null, model: provider?.model || null,
+        stt: stt?.name || null, tts: tts?.name || null });
+    }
+    if (pathname === '/api/usage') return send(res, 200, usage());
     if (pathname === '/api/parse' && req.method === 'POST') return await handleParse(req, res);
+    if (pathname === '/api/stt' && req.method === 'POST') return await handleStt(req, res);
+    if (pathname === '/api/tts' && req.method === 'POST') return await handleTts(req, res);
     if (pathname.startsWith('/api/')) return send(res, 404, { error: 'not_found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
     return await serveStatic(req, res, pathname);
@@ -187,4 +278,9 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Bolo running on http://localhost:${PORT}`);
   console.log(provider ? `AI parser on (${provider.name}: ${provider.model})` : 'AI key not set: using the offline parser only (this is fine).');
+  console.log(stt ? `Cloud speech-to-text on, as a fallback (${stt.name}: ${stt.model})` : 'Cloud speech-to-text off: Chrome speech recognition only.');
+  console.log(tts ? `Cloud voice on, for the briefing and phones without a Hindi voice (${tts.name}: ${tts.voice})` : 'Cloud voice off: phone voice only.');
 });
+
+// Log what the day cost once an hour (only when something was used).
+setInterval(() => { const u = usage(); if (u.sttCalls || u.ttsCalls) console.log('usage', JSON.stringify(u)); }, 3600000).unref();

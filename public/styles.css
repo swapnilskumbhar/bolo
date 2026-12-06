@@ -155,3 +155,16 @@ main { padding: 0 16px 24px; }
 .actions.one { grid-template-columns: 1fr; margin-top: 10px; }
 .btn.danger { background: var(--red); }
 .amount.due { color: var(--red); } .amount.adv { color: var(--blue); }
+
+/* tap any entry to fix it */
+.row.tap { cursor: pointer; }
+.row.tap:hover, .row.tap:focus-visible { background: #f6faf8; outline: none; }
+.row .chev { color: var(--muted); font-style: normal; }
+.fixrow .row { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 6px 0; cursor: default; }
+.fixrow .chev { display: none; }
+.stat.tap { cursor: pointer; }
+.cform select { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: inherit; background: #fff; }
+.cform .flip, .cform .modes { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* backup */
+.backup { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); margin-top: 14px; }
+.backup p { margin: 6px 0 8px; }

@@ -79,7 +79,8 @@ export function canon(w) {
   return s;
 }
 
-const L = (s) => new Set(s.split(/\s+/).filter(Boolean).map(canon));
+// Lexicons may mix Latin and Devanagari spellings; both end up in the same canonical form.
+const L = (s) => new Set(s.split(/\s+/).filter(Boolean).map((w) => canon(transliterate(w))));
 
 /* ------------------------------------------------------------------ */
 /* 3. Lexicons                                                         */
@@ -92,28 +93,52 @@ const NUM_WORDS = {
   chalis: 40, chaalis: 40, forty: 40, pachaas: 50, pachas: 50, fifty: 50, sixty: 60, sattar: 70, seventy: 70,
   assi: 80, eighty: 80, nabbe: 90, ninety: 90,
 };
+// Hindi has a separate word for every number up to 100. Chrome writes them in Devanagari,
+// so each one is listed in Devanagari and in common Latin spellings.
+const HINDI_NUMS = [
+  'एक', 'दो', 'तीन', 'चार', 'पांच पाँच', 'छह छः छे', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह पन्द्रह',
+  'सोलह', 'सत्रह', 'अठारह अट्ठारह', 'उन्नीस', 'बीस', 'इक्कीस ikkis', 'बाईस bais', 'तेईस teis', 'चौबीस chaubis', 'पच्चीस pachchis',
+  'छब्बीस chhabbis', 'सत्ताईस sattais', 'अट्ठाईस atthais', 'उनतीस untis', 'तीस', 'इकतीस ikattis iktis', 'बत्तीस battis', 'तैंतीस taintis tetis',
+  'चौंतीस chauntis', 'पैंतीस paintis', 'छत्तीस chhattis', 'सैंतीस saintis', 'अड़तीस artis', 'उनतालीस untalis', 'चालीस', 'इकतालीस iktalis',
+  'बयालीस bayalis', 'तैंतालीस taintalis', 'चवालीस chavalis', 'पैंतालीस paintalis', 'छियालीस chhiyalis', 'सैंतालीस saintalis', 'अड़तालीस artalis',
+  'उनचास unchas', 'पचास', 'इक्यावन ikyavan', 'बावन bavan', 'तिरेपन tirepan', 'चौवन chauvan', 'पचपन pachpan', 'छप्पन chhappan',
+  'सत्तावन sattavan', 'अट्ठावन atthavan', 'उनसठ unsath', 'साठ saath', 'इकसठ iksath', 'बासठ basath', 'तिरसठ tirsath', 'चौंसठ chaunsath',
+  'पैंसठ painsath', 'छियासठ chhiyasath', 'सड़सठ sarsath', 'अड़सठ arsath', 'उनहत्तर unhattar', 'सत्तर', 'इकहत्तर ikhattar', 'बहत्तर bahattar',
+  'तिहत्तर tihattar', 'चौहत्तर chauhattar', 'पचहत्तर pachhattar', 'छिहत्तर chhihattar', 'सतहत्तर sathattar', 'अठहत्तर athhattar', 'उन्यासी unyasi',
+  'अस्सी', 'इक्यासी ikyasi', 'बयासी bayasi', 'तिरासी tirasi', 'चौरासी chaurasi', 'पचासी pachasi', 'छियासी chhiyasi', 'सत्तासी sattasi',
+  'अट्ठासी atthasi', 'नवासी navasi', 'नब्बे', 'इक्यानवे ikyanve', 'बानवे banve', 'तिरानवे tiranve', 'चौरानवे chauranve', 'पचानवे pachanve',
+  'छियानवे chhiyanve', 'सत्तानवे sattanve', 'अट्ठानवे atthanve', 'निन्यानवे ninyanve',
+];
+// Marathi hundreds said as one word: दीडशे (150), अडीचशे (250), दोनशे (200)...
+const MARATHI_NUMS = { 'दीडशे didshe': 150, 'अडीचशे adichshe': 250, 'शंभर shambhar': 100, 'दोनशे donshe': 200, 'तीनशे tinshe': 300,
+  'चारशे charshe': 400, 'पाचशे pachshe': 500, 'सहाशे sahashe': 600, 'सातशे satshe': 700, 'आठशे athshe': 800, 'नऊशे naushe': 900 };
 const NUM = new Map(Object.entries(NUM_WORDS).map(([k, v]) => [canon(k), v]));
+HINDI_NUMS.forEach((words, i) => { for (const w of L(words)) if (!NUM.has(w)) NUM.set(w, i + 1); });
+for (const [words, v] of Object.entries(MARATHI_NUMS)) for (const w of L(words)) NUM.set(w, v);
 // Words that are numbers only when followed by sau/hazaar/a unit ("likh do" is not 2).
-const NEEDS_CONTEXT = L('do ek one chhe saat aath sat');
+const NEEDS_CONTEXT = L('do ek one chhe saat aath sat saath did adich');
 const MULT = new Map([['sau', 100], ['so', 100], ['hundred', 100], ['hajar', 1000], ['hazar', 1000], ['hazaar', 1000], ['hajaar', 1000],
   ['thousand', 1000], ['k', 1000], ['lakh', 100000], ['lac', 100000], ['lakhs', 100000], ['crore', 1e7], ['karod', 1e7]]
   .map(([k, v]) => [canon(k), v]));
-const FRAC = new Map([['dedh', 1.5], ['derh', 1.5], ['dhai', 2.5], ['dhaai', 2.5], ['adha', 0.5], ['aadha', 0.5], ['half', 0.5]]
-  .map(([k, v]) => [canon(k), v]));
+const FRAC = new Map([['dedh', 1.5], ['derh', 1.5], ['dhai', 2.5], ['dhaai', 2.5], ['adha', 0.5], ['aadha', 0.5], ['half', 0.5],
+  ['दीड', 1.5], ['अडीच', 2.5]].map(([k, v]) => [canon(transliterate(k)), v]));
 const MOD = new Map([['sawa', 0.25], ['sava', 0.25], ['saade', 0.5], ['sade', 0.5], ['sarhe', 0.5], ['saadhe', 0.5], ['paune', -0.25], ['pone', -0.25]]
   .map(([k, v]) => [canon(k), v]));
 
 const UNITS = L('kilo kg kgs kilogram gram grams gm litre liter ltr crate crates karet packet packets paket pack dozen darjan darzan ' +
-  'piece pieces pcs pc plate plates box dabba dabbe bori bora peti carton cartoon bottle botal cup glass jodi pair bundle gaddi bag thaila tray');
-const WHOLESALE_UNITS = L('crate crates karet bori bora peti carton cartoon bundle gaddi tray');
+  'piece pieces pcs pc plate plates box dabba dabbe bori bora peti carton cartoon bottle botal cup glass jodi pair bundle gaddi bag thaila tray ' +
+  'क्रेट किलो केजी ग्राम लीटर पैकेट दर्जन पेटी बोरी डिब्बा डब्बा बोतल कार्टन बंडल ट्रे पीस प्लेट बॉक्स');
+const WHOLESALE_UNITS = L('crate crates karet bori bora peti carton cartoon bundle gaddi tray क्रेट पेटी बोरी कार्टन');
 const CURRENCY = L('rs rupay rupaye rupaya rupaiya rupaiye rupye rupae rupees rupee rupiya rupiye rupya rupe');
 const TIME_UNITS = L('din dino days day mahine mahina month months hafte hafta week weeks saal ghante baje minute');
 
-const CASH = L('cash kesh kaish nakad nagad nakadi haath');
-const UPI = L('upi paytm petiem petm paytem phonepe fonpe fonepe gpay googlepay bhim scan scanner qr online transfer neft imps');
+const CASH = L('cash kesh kaish nakad nagad nakadi haath कैश केश नकद नगद');
+const UPI = L('upi paytm petiem petm paytem phonepe fonpe fonepe gpay googlepay bhim scan scanner qr online transfer neft imps ' +
+  'यूपीआई पेटीएम फोनपे फ़ोनपे गूगलपे जीपे ऑनलाइन स्कैन');
 const UPI_PHRASES = ['google pay', 'google pe', 'gugal pe', 'gugal pay', 'phone pe', 'phone pay', 'fone pe', 'net banking'].map((p) => p.split(' ').map(canon).join(' '));
 
-const CREDIT_STRONG = L('udhar udhaar udhari udhaari likh likho likhdo likhlo likhna khata khate khatey credit');
+const CREDIT_STRONG = L('udhar udhaar udhari udhaari likh likho likhdo likhlo likhna khata khate khatey credit ' +
+  'chadha chadhao chadhado chadhana चढ़ा चढ़ाओ चढ़ाना चढ़ादो');
 const CREDIT_WEAK = L('baki baaki bakaya pending due');
 const PAY_IN = L('mile mila mili mil aaye aaya aayi aai aaee aye aagaye aagaya aagayi jama chukaya chukaye chukayi chuka chukta lautaye lautaya ' +
   'wapas vapas received milale milali');
@@ -121,9 +146,14 @@ const PAY_IN_PHRASES = ['aa gaye', 'aa gaya', 'aa gayi', 'aa gae', 'aa gai', 'aa
   .map((p) => p.split(' ').map(canon).join(' '));
 const GIVE = L('diya diye di de dedo dediya dediye deke dena diyela dile dila dili');
 const SEND = L('bheja bheje bheji bhej bhejdiya bhejdiye pathavle');
-const DID = L('kiye kiya ki kar kardiye kardiya kiyela');
-const SALE = L('becha beche bechi bech bika bike biki bikri bikree sale sales sold sell vikle vikla vikli vikri dhandha');
-const PURCHASE = L('kharida kharide kharidi kharid kharidna purchase bought mandi stock wholesale supplier ghetle maal');
+const DID = L('kiye kiya kar kardiye kardiya kiyela kele keli kela');
+const SALE = L('becha beche bechi bech bik bika bike biki bikri bikree sale sales sold sell vikle vikla vikli vikri dhandha सेल');
+const PURCHASE = L('kharida kharide kharidi kharid kharidna purchase bought mandi stock wholesale supplier ghetle maal ' +
+  'distributor agency dealer company होलसेल सप्लायर डिस्ट्रीब्यूटर एजेंसी डीलर कंपनी');
+// "Parle wale ko 2400 diye": a "-wala" is someone the shop buys from, not a customer.
+const VENDOR_MARK = L('wala wale wali vala vale vali');
+// Money the shop takes as goods: "maal liya", "150 ki li".
+const TOOK = L('liya liye li lie lee mangaya mangaye mangvaya');
 const EXPENSE = L('kharch kharcha kharche kharchi kharcha khaya khaye khayi khai piya piye pi laga lage lagi gaye gaya gayi gai gae ' +
   'spent spend bill kiraya rent bhada fees bhara bhare bhari paid');
 // "saamaan gaya / maal nikla" = goods went out (sale); "maal aaya / maal liya" = stock came in (purchase).
@@ -137,7 +167,7 @@ const REPORT = L('report record statement loan pdf');
 const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
 // Household income (Ghar mode): "salary aayi 50000", "tankhwah mili".
-const SALARY = L('salary salari sailri sailree selri selary saileri tankhwah tankhwa tankha tanka pagar vetan');
+const SALARY = L('salary salari sailri sailree selri selary saileri tankhwah tankhwa tankha tanka pagar pagaar vetan सैलरी तनख्वाह पगार वेतन');
 const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest aamdani amdani')]);
 // Managing customers by voice: "Naya grahak Raju, number 98...", "Imran ka number ...", "Raju ko hata do", "Sunita ka hisaab dikhao".
 const CUST = L('grahak graahak grahaak customer party');
@@ -148,8 +178,18 @@ const SHOW = L('dikhao dikha dikhado kholo khol open');
 const DETAIL = L('hisab hisaab khata details detail entries record');
 // End-of-day cash count ("galle mein 3150 hain") and the morning briefing ("aaj ka haal batao").
 const GALLA = L('galla galle gala gale gali galli drawer');
-const COUNT = L('gina gine gini ginti ginke count counting milan milao');
+const COUNT = L('gin gina gine gini ginti ginke ginliye count counting milan milao');
 const BRIEF = L('haal hal briefing summary saransh khabar');
+// Cash taken out of / put into the drawer, and the morning float.
+const TAKE_OUT = L('nikale nikala nikali nikalo nikal nikaale nikaala uthaye uthaya nikle');
+const PUT_IN = L('dale dala dali daale daala dalo rakhe rakha rakhi jode joda');
+const BANK_HOME = L('bank ghar बैंक घर');
+const OPENING = L('subah shuru opening start savere');
+// Fixing an old entry: "Sunita wali entry 300 nahi 350 thi", "Imran ki entry hata do".
+const ENTRY = L('entry entri entries एंट्री इंट्री');
+const CHANGE = L('badlo badal badla badli badaldo change edit sudharo sudhar');
+const LAST = L('last pichli pichla pichhli pichhla aakhri akhri');
+const BACKUP = L('backup bakup bekap बैकअप');
 
 const HONORIFIC = L('bhai ji bhaiya didi aunty uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
 const STRONG_POST = L('ne ko');
@@ -165,12 +205,18 @@ const CATEGORY_WORDS = {
   'Shopping': 'amazon flipkart myntra meesho kapde kapda shirt shoes jeans saree',
   'Groceries': 'sabzi sabji ration kirana doodh milk blinkit zepto bigbasket atta chawal dal',
   'Health': 'dawai dawa davai medicine doctor doktar daktar dactor hospital aspatal haspatal chemist clinic test',
+  'Education': 'school schul skul tuition tution coaching college kitab kitabe books uniform स्कूल ट्यूशन कोचिंग कॉलेज किताब',
+  'Staff': 'helper helpar naukar ladka ladke larka larke chhotu staff worker karigar kamwali kaamwali maid driver watchman chaukidar ' +
+    'chowkidar mistri dhobi हेल्पर नौकर लड़का लड़के कामवाली ड्राइवर चौकीदार कारीगर',
+  'Family': 'mummy mummi mammi mumma mom papa pappa daddy beta beti bachche bachcho bachon behen bahen wife biwi patni husband ' +
+    'nani dadi नाना मम्मी पापा बेटा बेटी बच्चों बच्चे बहन बीवी पत्नी पति नानी दादी',
 };
 const CATEGORY = new Map();
 for (const [cat, words] of Object.entries(CATEGORY_WORDS)) for (const w of L(words)) CATEGORY.set(w, cat);
 const ITEM_WORDS = L('tamatar pyaz pyaaz aloo gobhi bhindi mirchi adrak lehsun dhaniya cheeni chini sugar tel oil sabun soap biscuit bread ' +
   'anda ande paneer dahi ghee namak masala surf detergent toothpaste shampoo cigarette gutka pan saman samaan maal cheez ' +
-  'mandi bazar market dukan dukaan shop bank ghar office atm galla galle gala');
+  'mandi bazar market dukan dukaan shop bank ghar office atm galla galle gala namkeen namkin biskut polythene polithin thaili ' +
+  'बिस्कुट नमकीन चीनी आटा चावल दाल टमाटर प्याज आलू तेल साबुन पॉलिथीन थैली');
 
 const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne hum hamne ham ye yeh wo woh vo voh aur and bhi toh to ' +
   'hai hain he tha the thi ho hua hue hui hota hona chahiye chahie liya liye li le lo lena wala wale wali pe par the a an is was of for in on ' +
@@ -179,12 +225,14 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
   'hisaab last pichla pichli wala entry abhi abhi kitna kaise kya dilao dila bhejo bhej message msg hai kar karo karna diye gaye aaj ' +
   'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar men mai mein me main ' +
   'saman samaan saamaan maal cheez nikla nikle nikli nikal utra mangaya ' +
-  'haan han haa hanji haanji hmm');
+  'haan han haa hanji haanji hmm subah shaam sham raat dopahar savere tak baad baadme pement denge dega degi dungi dunga arre are ' +
+  'पेमेंट सुबह शाम रात दोपहर अरे');
 
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
   ...HONORIFIC, ...STRONG_POST, ...WEAK_POST, ...NUM.keys(), ...MULT.keys(), ...FRAC.keys(), ...MOD.keys(),
-  ...INCOME, ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...L('dilao gae gai aa a naam')]);
+  ...INCOME, ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...VENDOR_MARK, ...TOOK, ...TAKE_OUT, ...PUT_IN, ...OPENING,
+  ...ENTRY, ...CHANGE, ...LAST, ...BACKUP, ...L('dilao gae gai aa a naam')]);
 const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS]);
 
 const CONJ = L('aur and plus phir fir then ani tatha');
@@ -193,6 +241,9 @@ const CONJ = L('aur and plus phir fir then ani tatha');
 /* 4. Tokens                                                           */
 /* ------------------------------------------------------------------ */
 export function normalize(text) {
+  // Words that were spoken/written in Devanagari, so new names can be spelled the usual way ("राहुल" -> "Rahul", not "Raahul").
+  const dev = new Set(String(text || '').split(/\s+/).filter((w) => /[ऀ-ॿ]/.test(w))
+    .map((w) => transliterate(w).toLowerCase().replace(/[^a-z]/g, '')).filter(Boolean));
   let s = transliterate(String(text || '')).toLowerCase();
   const question = /\?/.test(s);
   s = s.replace(/₹/g, ' rs ').replace(/\brs\b\.?/g, ' rs ').replace(/\binr\b/g, ' rs ');
@@ -200,7 +251,7 @@ export function normalize(text) {
   do { prev = s; s = s.replace(/(\d),(\d{2,3})(?!\d)/, '$1$2'); } while (s !== prev);
   s = s.replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2');
   s = s.replace(/(^|[^\d])\.|\.(?!\d)/g, '$1 , ').replace(/[,;!?|:]/g, ' , ').replace(/[^a-z0-9.\s,]/g, ' ');
-  const tokens = s.split(/\s+/).filter(Boolean).map((raw) => (raw === ',' ? { type: 'sep', raw, c: ',' } : { type: 'word', raw, c: canon(raw) }));
+  const tokens = s.split(/\s+/).filter(Boolean).map((raw) => (raw === ',' ? { type: 'sep', raw, c: ',' } : { type: 'word', raw: dev.has(raw) ? plainSpelling(raw) : raw, c: canon(raw) }));
   // "google pay", "phone pe" -> one UPI word
   for (let i = 0; i < tokens.length - 1; i++) {
     if (UPI_PHRASES.includes(`${tokens[i].c} ${tokens[i + 1].c}`)) {
@@ -209,6 +260,9 @@ export function normalize(text) {
   }
   return { tokens, question };
 }
+
+/** "suneetaa" -> "sunita": how names are usually written in English letters. */
+const plainSpelling = (w) => w.replace(/aa+/g, 'a').replace(/ee+/g, 'i').replace(/oo+/g, 'u');
 
 const isDigits = (c) => /^\d+(\.\d+)?$/.test(c);
 function plainValue(t) {
@@ -274,6 +328,9 @@ function applyCorrection(toks) {
     if (t.type !== 'word') continue;
     if (CORRECTION.has(t.c)) marker = i;
     else if (NEG.has(t.c) && (toks[i + 1]?.type === 'num' || (NEG.has(toks[i + 1]?.c) && i + 1 < toks.length))) marker = i;
+    // "Sunita ko nahi, Imran ko 300": the person is being corrected.
+    else if (NEG.has(t.c) && i > 1 && ['ko', 'ne', 'ka', 'ke', 'ki', 'se', 'la'].includes(toks[i - 1]?.c) && toks[i - 2]?.type === 'word' &&
+      toks.slice(i + 1).some((x) => x.type === 'word' && !NEG.has(x.c))) marker = i;
   }
   if (marker < 0) return { toks, corrAt: -1 };
   const before = toks.slice(0, marker);
@@ -325,7 +382,7 @@ function similar(a, b) {
   if (a === b) return true;
   return Math.min(a.length, b.length) >= 4 && lev(a, b) <= 1;
 }
-const SUFFIX_POST = [['kadun', 'se'], ['kade', 'ka'], ['sathi', 'ko'], ['ne', 'ne'], ['la', 'ko'], ['na', 'ko'], ['ko', 'ko'],
+const SUFFIX_POST = [['kadun', 'se'], ['kdun', 'se'], ['kade', 'ka'], ['kde', 'ka'], ['sathi', 'ko'], ['ne', 'ne'], ['la', 'ko'], ['na', 'ko'], ['ko', 'ko'],
   ['che', 'ka'], ['chi', 'ka'], ['cha', 'ka'], ['ka', 'ka'], ['ke', 'ka'], ['ki', 'ka'], ['ji', null]];
 const titleCase = (s) => s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
 
@@ -353,12 +410,22 @@ function matchKnown(toks, i, customers) {
   if (!firstHits.length && !lastHits.length) {
     for (const [suf, post] of SUFFIX_POST) {
       if (t.c.endsWith(suf) && t.c.length - suf.length >= 3) {
-        const r = tryStem(t.c.slice(0, -suf.length));
+        const stem = t.c.slice(0, -suf.length);
+        let r = tryStem(stem);
+        // "imraanne" is spelled "imrane" once doubled letters merge, so also try giving the letter back.
+        if (!r.firstHits.length && !r.lastHits.length) r = tryStem(stem + suf[0]);
         if (r.firstHits.length || r.lastHits.length) { ({ firstHits, lastHits } = r); suffixPost = post; break; }
       }
     }
   }
   if (!firstHits.length && !lastHits.length) return null;
+  // "imraanne" (Marathi: Imran + ne) sounds like "Imran" already; still read the "ne".
+  if (!suffixPost && firstHits.length) {
+    const first = canon(firstHits[0].name.split(/\s+/)[0]);
+    for (const [suf, post] of SUFFIX_POST) {
+      if (post && t.c !== first && t.c.endsWith(suf) && t.c.length - suf.length >= first.length - 1) { suffixPost = post; break; }
+    }
+  }
   const next = toks[i + 1];
   if (firstHits.length && next?.type === 'word') {
     const nk = nameKey(next.c);
@@ -412,6 +479,7 @@ export function resolvePersonName(name, customers) {
 /* ------------------------------------------------------------------ */
 const INTENT_LABEL = {
   sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha', income: 'Aamdani',
+  cash_out: 'Galle se nikale', cash_in: 'Galle mein dale', opening: 'Subah ka galla',
 };
 
 function modeOf(t) {
@@ -439,6 +507,7 @@ export function parse(text, ctx = {}) {
   const phoneHit = findPhone(text);
   const { tokens, question: hasQ } = normalize(phoneHit ? phoneHit.rest : text);
   let toks = numberize(tokens);
+  const rawAmounts = toks.filter((t) => t.type === 'num' && !UNITS.has(toks[toks.indexOf(t) + 1]?.c)).map((t) => t.value);
   const corr = applyCorrection(toks);
   toks = corr.toks;
   classifyNums(toks);
@@ -476,13 +545,30 @@ export function parse(text, ctx = {}) {
 
   const hasUpi = has(UPI);
 
-  /* ---------- managing customers ---------- */
   const anyMention = mention || weakMention;
   const noAmount = amountsAll.length === 0;
+
+  if (has(BACKUP) && noAmount) { result.intent = 'backup'; result.confidence = 0.95; return result; }
+
+  /* ---------- fixing an old entry ---------- */
+  const removeWord = has(UNDO) || has(REMOVE);
+  const fixDelete = removeWord && (has(ENTRY) ? !!anyMention || rawAmounts.length > 0 : rawAmounts.length > 0 && (!!anyMention || has(VENDOR_MARK)));
+  const fixChange = !removeWord && (has(ENTRY) || has(CHANGE)) && rawAmounts.length > 0 && !has(ADD_WORDS);
+  if (fixDelete || fixChange) {
+    result.intent = 'fix';
+    if (anyMention) usePerson(anyMention);
+    result.fix = fixDelete
+      ? { op: 'delete', oldAmount: rawAmounts[0] ?? null, newAmount: null, last: has(LAST) || !anyMention }
+      : { op: 'change', oldAmount: rawAmounts.length > 1 ? rawAmounts[0] : null, newAmount: rawAmounts[rawAmounts.length - 1], last: has(LAST) || !anyMention };
+    result.confidence = 0.9;
+    return result;
+  }
+
+  /* ---------- managing customers ---------- */
   let custOp = null;
   if (phoneHit && noAmount && (anyMention || has(PHONE_WORDS) || has(CUST) || has(ADD_WORDS))) custOp = anyMention?.known ? 'phone' : 'add';
   else if (has(ADD_WORDS) && has(CUST) && noAmount) custOp = 'add';
-  else if (anyMention && noAmount && has(REMOVE)) custOp = 'delete';
+  else if (anyMention && noAmount && has(REMOVE) && !has(ENTRY)) custOp = 'delete';
   else if (anyMention?.known && noAmount && has(SHOW) && (has(DETAIL) || has(CUST))) custOp = 'show';
   if (custOp) {
     result.intent = 'customer';
@@ -500,8 +586,18 @@ export function parse(text, ctx = {}) {
 
   /* ---------- end-of-day cash count ---------- */
   const moneyVerb = has(SALE) || has(PURCHASE) || has(EXPENSE) || has(GIVE) || has(SEND) || has(PAY_IN) || has(CREDIT_STRONG) || has(GOODS_OUT);
-  const takenOut = words.some((t) => ['se', 'nikale', 'nikala', 'nikali', 'nikalo', 'nikal', 'liye', 'liya', 'diye', 'dale', 'dala', 'daale'].includes(t.c));
-  if (amountsAll.length === 1 && !anyMention && !moneyVerb && !takenOut && !has(QUERY) && (has(GALLA) || (has(COUNT) && has(CASH)))) {
+  const takenOut = !has(COUNT) && words.some((t) => ['se', 'nikale', 'nikala', 'nikali', 'nikalo', 'nikal', 'liye', 'liya', 'diye', 'dale', 'dala', 'daale'].includes(t.c));
+  const inDrawer = words.some((t) => ['mein', 'men', 'me', 'main', 'hai', 'hain', 'he'].includes(t.c));
+  if (amountsAll.length === 1 && !anyMention && has(GALLA) && !has(QUERY) && !has(COUNT)) {
+    const galla = (intent) => { result.intent = intent; result.amount = amountsAll[0].value; result.confidence = 0.9; return result; };
+    // "Galle se 500 nikale", "bank mein 10000 jama kiye galle se": cash leaves the drawer without a sale or a spend.
+    if (has(TAKE_OUT) || (has(BANK_HOME) && !has(SALE))) return galla('cash_out');
+    // "Subah galle mein 2000 the": the morning float.
+    if (has(OPENING) && !has(SALE)) return galla('opening');
+    // "Galle mein 1000 chhutte dale": cash put in.
+    if (has(PUT_IN)) return galla('cash_in');
+  }
+  if (amountsAll.length === 1 && !anyMention && !moneyVerb && !takenOut && !has(QUERY) && ((has(GALLA) && (inDrawer || has(COUNT))) || (has(COUNT) && has(CASH)))) {
     result.intent = 'cash_count';
     result.amount = amountsAll[0].value;
     result.confidence = 0.9;
@@ -547,19 +643,34 @@ export function parse(text, ctx = {}) {
   let guessed = false;
   const personVerbNe = post === 'ne' && (has(GIVE) || has(SEND) || has(DID) || has(PAY_IN));
   const goodsMove = !mention && !weakMention && has(GOODS) ? (has(GOODS_IN) ? 'purchase' : has(GOODS_OUT) ? 'sale' : null) : null;
+  // "customer ne 340 ka saman liya": a customer buying is a sale.
+  const customerBought = !anyMention && has(CUST) && (has(TOOK) || has(GOODS) || has(PURCHASE));
+  // English word order: "Imran paid 500", "Sunita gave 200".
+  const paidAt = words.findIndex((t) => ['paid', 'gave', 'sent', 'transferred'].includes(t.c));
+  const englishPaid = mention && paidAt >= 0 && toks.indexOf(words[paidAt]) > mention.idx && toks[mention.idx - 1]?.c !== 'to';
+  // "Parle wale ko 2400 diye", "distributor ko payment kiya": paying someone the shop buys from.
+  const vendorAt = words.findIndex((t, k) => VENDOR_MARK.has(t.c) && k > 0 && !COMMON.has(words[k - 1].c));
+  const vendorThing = vendorAt > 0 ? words[vendorAt - 1] : null;
+  const vendor = !anyMention && (vendorAt > 0 || has(PURCHASE)) && (has(GIVE) || has(SEND) || has(DID) || words.some((t) => ['pement', 'payment', 'paid'].includes(t.c)));
+  const staffOrFamily = words.some((t) => ['Staff', 'Family'].includes(CATEGORY.get(t.c)));
   if (has(CREDIT_STRONG)) intent = 'credit_given';
-  else if (personVerbNe) intent = 'payment_received';
-  else if (goodsMove) intent = goodsMove;
+  else if (personVerbNe || englishPaid) intent = 'payment_received';
+  else if (customerBought) intent = 'sale';
+  else if (vendor) {
+    const cat = vendorThing && CATEGORY.get(vendorThing.c);
+    intent = book === 'ghar' || ['Travel', 'Bills', 'Health', 'Food delivery', 'Staff', 'Education', 'Family'].includes(cat) ? 'expense' : 'purchase';
+  } else if (goodsMove) intent = goodsMove;
   else if (has(PAY_IN) || phrase(PAY_IN_PHRASES)) intent = (mention || weakMention) ? 'payment_received' : 'sale';
   else if ((mention || weakMention) && (post === 'ko' || weakMention?.post === 'la') && (has(GIVE) || has(SEND))) intent = 'credit_given';
   else if (has(SALE)) intent = 'sale';
   else if (has(PURCHASE)) intent = 'purchase';
   else if (has(CREDIT_WEAK) && (mention || weakMention)) intent = 'credit_given';
-  else if (has(EXPENSE) || (!mention && (has(GIVE) || has(DID)))) intent = 'expense';
+  else if (has(EXPENSE) || (!mention && (has(GIVE) || has(DID) || has(SEND)))) intent = 'expense';
+  else if (book === 'dukaan' && !anyMention && has(TOOK)) intent = 'purchase';
   else if (words.some((t) => CATEGORY.has(t.c)) && !mention) intent = 'expense';
   // At home there are no sales: money coming in (salary, bonus, "paise aaye") is income.
   if (book === 'ghar' && !(mention || weakMention)) {
-    if (has(INCOME) && (has(PAY_IN) || phrase(PAY_IN_PHRASES) || !has(EXPENSE))) intent = 'income';
+    if (has(INCOME) && !staffOrFamily && !has(GIVE) && !has(SEND) && (has(PAY_IN) || phrase(PAY_IN_PHRASES) || !has(EXPENSE))) intent = 'income';
     else if (intent === 'sale') intent = 'income';
   }
 
@@ -631,7 +742,7 @@ export function parse(text, ctx = {}) {
     if (!words2.length) { words2 = itemWordsIn(forward ? prevAmt + 1 : i + 1, forward ? i - 1 : nextAmt - 1); qty = qty || qtyIn(prevAmt + 1, nextAmt - 1); }
     return { words: words2, qty };
   };
-  const catOf = (ws) => ws.map((t) => CATEGORY.get(t.c)).find(Boolean) || null;
+  const catOf = (ws) => { const cs = ws.map((t) => CATEGORY.get(t.c)).filter(Boolean); return cs.find((c) => c !== 'Family') || cs[0] || null; };
   const makeItem = (ws, qty, amount) => ({
     name: ws.length ? titleCase(ws.map((t) => t.raw).join(' ')) : null,
     qty: qty ? qty.value : null, unit: qty ? qty.unit : null, amount, category: catOf(ws),
@@ -678,6 +789,10 @@ export function parse(text, ctx = {}) {
       else if (result.items.some((it) => it.category)) intent = 'expense';
       else intent = 'sale';
     }
+  }
+  if (intent === 'expense' && book === 'dukaan' && !anyMention && !has(GIVE) && !has(SEND) && !has(DID) && !has(SALARY) &&
+    !words.some((t) => EXPENSE.has(t.c) && !GOODS_OUT.has(t.c)) && !words.some((t) => CATEGORY.has(t.c)) && result.items.some((it) => it.name)) {
+    intent = 'sale'; // in a shop, "biscuit aur namkeen 60 ka gaya" means it was sold
   }
   if (intent === 'income') { result.items = []; result.category = has(SALARY) ? 'Salary' : 'Aamdani'; }
   if (intent === 'expense' || intent === 'purchase') {

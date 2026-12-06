@@ -116,3 +116,73 @@ test('clearAll empties everything', () => {
   assert.equal(s.galla(), 0);
   assert.equal(s.state.shopName, 'Meri Dukaan');
 });
+
+test('edit an old entry: amount, person, type; balances follow', () => {
+  const s = createStore(memory());
+  const e = s.add({ book: 'dukaan', intent: 'credit_given', person: { id: 'c3', name: 'Sunita' }, amount: 300, items: [{ name: 'Cheeni', amount: 300 }] });
+  assert.equal(s.balance('c3'), 550);
+  const r = s.updateEntry(e.id, { amount: 350 });
+  assert.equal(r.entry.amount, 350);
+  assert.equal(r.entry.items[0].amount, 350);
+  assert.equal(s.balance('c3'), 600);
+  s.updateEntry(e.id, { personId: 'c4' });
+  assert.equal(s.balance('c3'), 250);
+  assert.equal(s.balance('c4'), 650);
+  assert.equal(s.updateEntry(e.id, { amount: -5 }).error, 'amount');
+  assert.equal(s.updateEntry(e.id, { personId: null }).error, 'person'); // udhaar needs a name
+  const sale = s.add({ book: 'dukaan', intent: 'sale', amount: 400, mode: 'split', splits: [{ mode: 'cash', amount: 300 }, { mode: 'upi', amount: 100 }] });
+  const g = s.galla();
+  s.updateEntry(sale.id, { amount: 500 }); // split no longer adds up: becomes one cash amount
+  assert.equal(s.entry(sale.id).splits, null);
+  assert.equal(s.galla(), g + 200);
+  s.updateEntry(sale.id, { mode: 'upi' });
+  assert.equal(s.galla(), g - 300);
+});
+
+test('delete any entry, then bring it back', () => {
+  const s = createStore(memory());
+  const e = s.add({ book: 'dukaan', intent: 'credit_given', person: { id: null, name: 'Raju' }, amount: 80 });
+  const raju = s.findByName('Raju');
+  assert.ok(raju);
+  s.deleteEntry(e.id);
+  assert.equal(s.entry(e.id), null);
+  assert.equal(s.findByName('Raju'), null); // created only for that entry
+  s.restoreEntry(e.id);
+  assert.equal(s.balance(raju.id), 80);
+  assert.equal(s.customer(raju.id).name, 'Raju');
+  const seed = s.findEntries({ personId: 'c1' })[0];
+  s.deleteEntry(seed.id); // old (seed) entries can be removed too
+  assert.equal(s.balance('c1'), 0);
+});
+
+test('cash taken out / put in moves the galla only', () => {
+  const s = createStore(memory());
+  const g = s.galla();
+  const sale = s.totals(...s.periodRange('today')).sale;
+  s.add({ book: 'dukaan', intent: 'cash_out', amount: 500, mode: 'cash' });
+  s.add({ book: 'dukaan', intent: 'cash_in', amount: 200, mode: 'cash' });
+  assert.equal(s.galla(), g - 300);
+  assert.equal(s.totals(...s.periodRange('today')).sale, sale);
+  assert.equal(s.setOpeningCash(2000).openingCash, 2000);
+  assert.equal(s.galla(), g - 300 + 1000);
+});
+
+test('backup: export, import into a fresh phone, bad files change nothing', () => {
+  const a = createStore(memory());
+  a.add({ book: 'dukaan', intent: 'credit_given', person: { id: 'c3', name: 'Sunita' }, amount: 120 });
+  const file = JSON.parse(JSON.stringify(a.exportData()));
+  const b = createStore(memory());
+  b.clearAll();
+  assert.equal(b.importData({ hello: 1 }).error, 'format');
+  assert.equal(b.importData({ app: 'bolo', state: { version: 1, customers: [], entries: [{ id: 'x', ts: 1, amount: 'lots', intent: 'sale' }] } }).error, 'format');
+  assert.equal(b.state.entries.length, 0);
+  const r = b.importData(file);
+  assert.ok(r.ok);
+  assert.equal(b.balance('c3'), a.balance('c3'));
+  assert.equal(b.state.entries.length, a.state.entries.length);
+  const csv = a.entriesCSV();
+  assert.match(csv.split('\r\n')[0], /^Date,Time,Book,Type,Name,Amount/);
+  assert.ok(csv.includes('Sunita'));
+  a.add({ book: 'dukaan', intent: 'sale', amount: 10, text: '=HYPERLINK("x")' });
+  assert.ok(a.entriesCSV().includes(`"'=HYPERLINK(""x"")"`)); // not run as a formula
+});

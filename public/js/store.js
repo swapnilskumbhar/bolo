@@ -80,12 +80,21 @@ export function seedState(now = Date.now()) {
   return { version: 1, shopName: 'Sharma Kirana', openingCash: 1000, customers, entries, cashChecks, createdAt: now };
 }
 
+const INTENTS = ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'];
+
 export function createStore(storage = globalThis.localStorage) {
   let state;
   try { state = JSON.parse(storage?.getItem(KEY) || 'null'); } catch { state = null; }
   if (!state || state.version !== 1) state = seedState();
   state.cashChecks ||= [];
+  state.trash ||= [];
   const listeners = new Set();
+  // A customer created only for a removed entry goes too (the same rule as undo).
+  const dropOrphan = (e) => {
+    if (e.personId && !state.entries.some((x) => x.personId === e.personId)) {
+      state.customers = state.customers.filter((c) => !(c.id === e.personId && c.fromEntry === e.id));
+    }
+  };
   const save = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
 
   const api = {
@@ -95,7 +104,7 @@ export function createStore(storage = globalThis.localStorage) {
     /** Start with an empty book: no customers, entries or cash counts. */
     clearAll() {
       state = { version: 1, shopName: 'Meri Dukaan', openingCash: 0,
-        customers: [], entries: [], cashChecks: [], createdAt: Date.now() };
+        customers: [], entries: [], cashChecks: [], trash: [], createdAt: Date.now() };
       save();
     },
     customer(id) { return state.customers.find((c) => c.id === id) || null; },
@@ -211,12 +220,141 @@ export function createStore(storage = globalThis.localStorage) {
       const e = state.entries.filter((x) => !x.seed).pop() || null;
       if (!e) return null;
       state.entries = state.entries.filter((x) => x !== e);
-      // A customer created only for that entry goes too.
-      if (e.personId && !state.entries.some((x) => x.personId === e.personId)) {
-        state.customers = state.customers.filter((c) => !(c.id === e.personId && c.fromEntry === e.id));
-      }
+      dropOrphan(e);
       save();
       return e;
+    },
+
+    entry(id) { return state.entries.find((e) => e.id === id) || null; },
+
+    /**
+     * Entries matching a spoken fix ("Sunita wali 300 ki entry"), newest first.
+     * Today's and recent entries come first because that is what people usually correct.
+     */
+    findEntries({ personId = null, amount = null, book = null } = {}) {
+      return state.entries.filter((e) => (!book || e.book === book) && (!personId || e.personId === personId) &&
+        (amount == null || e.amount === amount)).sort((a, b) => b.ts - a.ts);
+    },
+
+    /** Change an old entry. Only the money fields can change; the time and the spoken text stay. */
+    updateEntry(id, patch = {}) {
+      const e = api.entry(id);
+      if (!e) return { error: 'missing' };
+      const next = {};
+      if (patch.amount !== undefined) {
+        const a = Number(patch.amount);
+        if (!(a > 0) || a > 1e9) return { error: 'amount' };
+        next.amount = Math.round(a * 100) / 100;
+      }
+      if (patch.intent !== undefined) {
+        if (!INTENTS.includes(patch.intent)) return { error: 'intent' };
+        next.intent = patch.intent;
+      }
+      if (patch.personId !== undefined) {
+        if (patch.personId && !api.customer(patch.personId)) return { error: 'missing' };
+        next.personId = patch.personId || null;
+      }
+      const intent = next.intent || e.intent;
+      if ((intent === 'credit_given' || intent === 'payment_received') && !(next.personId !== undefined ? next.personId : e.personId)) return { error: 'person' };
+      if (patch.mode !== undefined) {
+        if (!['cash', 'upi'].includes(patch.mode)) return { error: 'mode' };
+        next.mode = patch.mode;
+        next.splits = null;
+      }
+      if (patch.category !== undefined) next.category = patch.category || null;
+      if (patch.note !== undefined) {
+        const name = String(patch.note || '').trim().slice(0, 60);
+        next.items = name ? [{ ...(e.items?.[0] || {}), name, amount: next.amount ?? e.amount }] : [];
+      }
+      const before = { ...e };
+      Object.assign(e, next);
+      // One amount, one item: keep the item's amount in step. A split sale keeps its parts in step too.
+      if (next.amount !== undefined) {
+        if (e.items?.length === 1) e.items[0] = { ...e.items[0], amount: e.amount };
+        if (e.splits?.length && next.mode === undefined) {
+          const total = e.splits.reduce((a, p) => a + p.amount, 0);
+          if (total !== e.amount) { e.splits = null; e.mode = 'cash'; }
+        }
+      }
+      if (intent === 'credit_given') { e.mode = 'cash'; e.splits = null; }
+      e.edited = Date.now();
+      if (before.personId && before.personId !== e.personId) dropOrphan(before);
+      save();
+      return { entry: e, before };
+    },
+
+    /** Remove one entry. It goes to a small bin, so it can be brought back. */
+    deleteEntry(id) {
+      const e = api.entry(id);
+      if (!e) return { error: 'missing' };
+      state.entries = state.entries.filter((x) => x !== e);
+      state.trash = [{ ...e, personName: api.customer(e.personId)?.name, deletedAt: Date.now() }, ...(state.trash || [])].slice(0, 30);
+      dropOrphan(e);
+      save();
+      return { entry: e };
+    },
+
+    /** Bring a deleted entry back (its customer too, if it went with it). */
+    restoreEntry(id) {
+      const t = (state.trash || []).find((x) => x.id === id);
+      if (!t) return { error: 'missing' };
+      const { deletedAt, personName, ...e } = t;
+      state.trash = state.trash.filter((x) => x !== t);
+      if (e.personId && !api.customer(e.personId)) {
+        state.customers.push({ id: e.personId, name: personName || 'Grahak', phone: '' });
+      }
+      state.entries.push(e);
+      state.entries.sort((a, b) => a.ts - b.ts);
+      save();
+      return { entry: e };
+    },
+
+    /** Morning float: cash kept in the drawer when the shop opens. */
+    setOpeningCash(n) {
+      const a = Number(n);
+      if (!(a >= 0) || a > 1e8) return { error: 'amount' };
+      state.openingCash = Math.round(a);
+      save();
+      return { openingCash: state.openingCash };
+    },
+
+    /* ---------- backup ---------- */
+    /** Everything needed to rebuild this phone's khata on another phone. */
+    exportData(now = Date.now()) {
+      return { app: 'bolo', format: 1, exportedAt: now, state };
+    },
+
+    /** Replace the khata with a backup. Checks the file first, so a wrong file changes nothing. */
+    importData(obj) {
+      const st = obj?.app === 'bolo' ? obj.state : obj;
+      if (!st || st.version !== 1 || !Array.isArray(st.entries) || !Array.isArray(st.customers)) return { error: 'format' };
+      const okEntry = (e) => e && typeof e.id === 'string' && Number.isFinite(e.ts) && Number.isFinite(e.amount) && INTENTS.includes(e.intent);
+      const okCust = (c) => c && typeof c.id === 'string' && typeof c.name === 'string';
+      if (!st.entries.every(okEntry) || !st.customers.every(okCust)) return { error: 'format' };
+      state = { ...st, shopName: String(st.shopName || 'Meri Dukaan').slice(0, 40), openingCash: Number(st.openingCash) || 0,
+        cashChecks: Array.isArray(st.cashChecks) ? st.cashChecks : [], trash: [] };
+      save();
+      return { ok: true, entries: state.entries.length, customers: state.customers.filter((c) => !c.archived).length };
+    },
+
+    /** Entries as a spreadsheet (opens in Excel / Google Sheets), oldest first. */
+    entriesCSV() {
+      const cell = (v) => {
+        let x = String(v ?? '');
+        if (/^[=+\-@]/.test(x)) x = `'${x}`; // keep spreadsheet apps from running it as a formula
+        return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
+      };
+      const head = ['Date', 'Time', 'Book', 'Type', 'Name', 'Amount', 'Cash', 'UPI', 'Items', 'Category', 'Said'];
+      const rows = [...state.entries].sort((a, b) => a.ts - b.ts).map((e) => {
+        const d = new Date(e.ts);
+        const parts = partsOf(e);
+        const cash = e.intent === 'credit_given' ? '' : parts.filter((p) => p.mode === 'cash').reduce((a, p) => a + p.amount, 0);
+        const upi = e.intent === 'credit_given' ? '' : parts.filter((p) => p.mode === 'upi').reduce((a, p) => a + p.amount, 0);
+        const pad = (n) => String(n).padStart(2, '0');
+        return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.book, e.intent,
+          api.customer(e.personId)?.name || '', e.amount, cash, upi, (e.items || []).map((i) => i.name).filter(Boolean).join('; '), e.category || '', e.text || ''];
+      });
+      return [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
     },
 
     /** Positive = they owe the shop; negative = advance kept with the shop. */
@@ -254,7 +392,8 @@ export function createStore(storage = globalThis.localStorage) {
         for (const p of partsOf(e)) {
           if (p.mode !== 'cash') continue;
           if (e.intent === 'sale' || e.intent === 'payment_received') cash += p.amount;
-          if (e.intent === 'purchase' || e.intent === 'expense') cash -= p.amount;
+          if (e.intent === 'purchase' || e.intent === 'expense' || e.intent === 'cash_out') cash -= p.amount;
+          if (e.intent === 'cash_in') cash += p.amount;
         }
       }
       return cash;

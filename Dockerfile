@@ -5,6 +5,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js ./
+COPY lib ./lib
 COPY public ./public
 ENV PORT=3000
 EXPOSE 3000

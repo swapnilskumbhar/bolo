@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0b6e4f">
   <meta name="description" content="Bolo: bol ke hisaab. A voice-first money book for small shops and households in India.">
   <title>Bolo · bol ke hisaab</title>
+  <!-- Where the API lives. Empty = this same server. Set it when the app is hosted elsewhere (e.g. GitHub Pages). -->
+  <meta name="bolo-api" content="">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -56,15 +58,27 @@
     <nav class="tabs" id="tabs" role="tablist"></nav>
     <section id="panel" class="panel"></section>
 
+    <section class="backup" aria-label="Backup">
+      <div><b>💾 Backup</b> <small id="backupNote" class="muted"></small></div>
+      <p class="muted">Data sirf is phone mein rehta hai. Hafte mein ek baar backup WhatsApp pe khud ko bhej dijiye.</p>
+      <div class="cbtns">
+        <button class="btn yes sm" type="button" data-act="backup-share">📲 Backup bhejo</button>
+        <button class="btn sm opt" type="button" data-act="backup-csv">📊 Excel (CSV)</button>
+        <button class="btn sm opt" type="button" data-act="backup-restore">♻️ Backup se wapas lao</button>
+      </div>
+      <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+    </section>
+
     <footer class="foot">
       <button id="resetDemo" class="linkbtn" type="button">Demo data reset</button>
       <button id="clearAll" class="linkbtn" type="button">Sab mitao (khaali khata)</button>
-      <span>Data sirf is phone mein rehta hai.</span>
+      <button class="linkbtn" type="button" data-act="voice-log" title="Jo suna aur jo save hua, accuracy jaanchne ke liye">🎙️ Voice log</button>
     </footer>
   </main>
 
   <div id="pad" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Button se likhiye"></div>
   <div id="cust" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Grahak"></div>
+  <div id="entry" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Entry"></div>
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script type="module" src="js/app.js"></script>

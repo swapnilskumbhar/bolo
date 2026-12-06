@@ -64,6 +64,11 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 
 | Galle mein 3150 hain | **Galla milan:** compares the counted cash with what the entries say should be in the drawer ("₹250 kam hai") and tracks shortfalls through the week |
 | Aaj ka haal batao | **Morning briefing**, spoken: yesterday's sales, whose dues to collect today, and the last cash shortfall. It also shows once a day when the app opens. |
+| Sunita wali entry 300 nahi 350 thi | **Fix an old entry** by voice: finds Sunita's ₹300 entry, reads it back, changes it to ₹350 on "haan" |
+| Imran wala 500 hata do | Deletes that one entry (with a "Wapas lao" button in case it was the wrong one) |
+| Galle se 500 nikale | Cash taken out of the drawer (for home or the bank): the galla goes down, sales and spends don't change |
+| Subah galle mein 2000 the | Sets the morning cash in the drawer |
+| Backup bhejo | Opens the backup card: send the khata file to yourself on WhatsApp |
 
 **Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
 
@@ -74,17 +79,56 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 
 Duplicate names are caught by sound, so "Suneeta" counts as "Sunita".
 
+**Fix any entry:** tap any entry (Entries tab, or inside a customer's page) to change the amount, type, customer or cash/UPI, or to delete it. Deleted entries can be brought back from the toast. Balances, the galla and reports follow automatically, because they are always worked out from the entries.
+
+**Backup:** data lives on the phone, so the 💾 Backup box at the bottom sends the whole khata as one file (share sheet → WhatsApp to yourself, or Drive). "Backup se wapas lao" loads it on a new phone; a wrong or damaged file changes nothing. "Excel (CSV)" exports every entry for a CA or a loan application. The morning card reminds you when the last backup is more than 7 days old.
+
 **Ghar (personal) mode:** "Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80" is saved as three spends totalling 2,580. "Is mahine Zomato pe kitna gaya?" also compares the total with last month.
 
 At the confirm step, say **haan / theek hai / sahi hai** to save, **nahi** to cancel, or **"nahi, 600"** to fix just the amount.
 
 ---
 
+## Voice: the hybrid plan (free first, paid only when needed)
+
+| | Free, always first | Paid, only when needed |
+|---|---|---|
+| **Hearing** | Chrome speech recognition | The same recording goes to cloud speech-to-text (OpenAI `gpt-4o-mini-transcribe` or Sarvam) only if Chrome fails, or the sentence looks misheard: nothing understood, the amount/name/direction missing, or an unknown name. The shopkeeper never repeats themselves. |
+| **Speaking** | The phone's own voice | A cloud voice (Google Standard, Sarvam Bulbul or OpenAI) for the morning briefing, and on phones with no Hindi voice. Repeated phrases are cached. |
+| **Understanding** | Bolo's offline parser | An AI model only for sentences the parser is unsure of. |
+
+Cost for a busy shop (40 entries a day): about **₹13–20 a month**. The cost math is in the chat history; check `/api/usage` for what a day actually cost.
+
+**Safety limits:**
+- Each phone gets at most 80 cloud hearings a day.
+- The server has daily caps (`STT_DAILY_LIMIT_SECONDS`, `TTS_DAILY_LIMIT_CHARS`) and per-IP rate limits.
+- Silent recordings are never sent.
+- If any cloud call fails, Bolo falls back to the free path.
+
+**Phones that can't share the mic:** some phones can't give the mic to Chrome and the recorder at the same time. Bolo notices this and stops recording in parallel on that phone. When a sentence looks misheard, it asks "Ek baar phir boliye" and sends that second try to the cloud.
+
+**No Chrome speech recognition** (Firefox, some iPhones): if cloud hearing is set up, Bolo records and uses the cloud directly.
+
+Set the keys in `.env` (see `.env.example`). With only an OpenAI key, both hearing and speaking use OpenAI. The status pill shows **☁️ Sunna** (cloud hearing on) and **☁️ Awaaz** (cloud voice on).
+
+## How accurate is it?
+
+`npm run eval` runs the parser over sentences written the way Chrome returns Indian speech: Devanagari for Hindi and Marathi, English words in Devanagari (यूपीआई, क्रेट, पेमेंट), Hindi number words, mid-sentence corrections, filler words.
+
+| Set | Sentences | Fully right (intent + amount + person) |
+|---|---|---|
+| Main set (`test/eval-cases.js`) | 118 | 118 (100%), after tuning on it; it was 65% before |
+| Held-out set, written after tuning (`npm run eval -- --holdout`) | 32 | 30 (94%) on the first run; the 2 misses were general bugs, since fixed |
+
+These are typed transcripts, not audio, so they measure the parser, not speech recognition. To measure real speech: use the app by voice for a while, tap **🎙️ Voice log** at the bottom, and run `npm run eval -- bolo-voice-log-<date>.json`. Each sentence is scored against what the user finally confirmed. The download also counts how many entries were right the first time.
+
 ## What makes it work for its users
 
 - **Speaks their language.** The parser handles:
-  - Hinglish, Hindi in Devanagari (which is what Chrome returns for `hi-IN`), and Marathi suffixes ("Sunitala 200 udhar dile").
-  - Indian number words: *dedh, dhai, sawa, saade, paune, sau, hazaar, lakh, 2k*.
+  - Hinglish, Hindi in Devanagari (which is what Chrome returns for `hi-IN`), and Marathi suffixes ("Sunitala 200 udhar dile", "Imranne 500 dile", "Pinkikadun 100 milale").
+  - Every Hindi number word from 1 to 99 (पच्चीस सौ = 2,500, पचहत्तर = 75), plus *dedh, dhai, sawa, saade, paune, sau, hazaar, lakh, 2k* and Marathi *दीडशे*.
+  - Who the money went to: a "-wala" (Parle wale, doodh wale) is a supplier, a helper's pay is a shop expense, and money sent to family at home is a spend, not udhaar.
+  - Corrections of the person as well as the amount: "Sunita ko nahi, Imran ko 300".
 - **Never saves silently.** Every entry is read back and must be confirmed.
 - **Safety checks:**
   - Bolo asks which way the money went when that's unclear.
@@ -116,8 +160,11 @@ Chrome mic (Web Speech API, hi-IN / mr-IN / en-IN)
 | `public/js/store.js` | Ledger, dues, drawer cash, monthly report |
 | `public/js/app.js` | Voice loop, follow-up questions, confirm card, button fallback, screens |
 | `public/js/speech.js` | Speech recognition and speech output wrappers |
-| `server.js` | Static server, `/api/health`, optional `/api/parse` with Anthropic or OpenAI (rate-limited) |
-| `test/` | Parser and ledger tests: `npm test` |
+| `server.js` | Static server, `/api/health`, `/api/usage`, optional `/api/parse` (AI), `/api/stt` and `/api/tts` (cloud voice), all rate-limited |
+| `lib/voice.js` | Cloud speech providers (OpenAI, Sarvam, Google), daily budget, phrase cache |
+| `public/js/hybrid.js` | When to pay for the cloud (tested) |
+| `test/` | Parser, ledger and accuracy tests: `npm test` |
+| `scripts/eval.js` | Accuracy report: `npm run eval` |
 
 ## Development without Docker
 
@@ -128,6 +175,8 @@ npm start     # http://localhost:3000
 ```
 
 ## Known limits (prototype)
-- Voice input needs Chrome or another browser that supports the Web Speech API, plus an internet connection for recognition. The button screen works offline.
-- Data is kept on one device (no sync or backup yet).
+- Voice needs an internet connection (Chrome's recognition and the cloud both run online). The button screen works offline.
+- Recording alongside Chrome is tested on desktop Chrome. On Android phones it is designed to fall back automatically if the mic can't be shared, but this hasn't been checked on a real phone yet.
+- Sarvam and Google voice providers are built against their public APIs but not yet tested with real keys. OpenAI is tested.
+- Data is kept on one device. There is no automatic sync: use 💾 Backup to move it or keep a copy.
 - Demo data is pre-loaded (Ramesh Patil, Ramesh Sharma, Sunita, Imran). Use "Demo data reset" at the bottom to start over.

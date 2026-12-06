@@ -2,7 +2,15 @@
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, formatINR as R } from './parser.js';
 import { createStore, partsOf } from './store.js';
-import { listenOnce, speak, stopSpeaking, canListen } from './speech.js';
+import { listenOnce, speak, stopSpeaking, canListen, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
+import { score, needsCloud, takeCloudCredit, cloudCreditLeft } from './hybrid.js';
+
+// The API can live on another server (e.g. when the app itself is on GitHub Pages):
+// <meta name="bolo-api" content="https://my-bolo-server.example/">. Empty = same server.
+const API = document.querySelector('meta[name="bolo-api"]')?.content?.trim() || '';
+const apiUrl = (p) => (API ? new URL(p, API.endsWith('/') ? API : `${API}/`).href : p);
+// Cloud calls per phone per day, so one stuck mic can never run up the bill.
+const CLOUD_STT_PER_DAY = 80;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,33 +19,39 @@ const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { re
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 const ui = { book: pref('bolo.book', 'dukaan'), lang: pref('bolo.lang', 'hi-IN'), tab: null };
-let ai = { available: false, model: null };
+let ai = { available: false, model: null, stt: false, tts: false };
 let pending = null; // entry waiting for "Sahi hai?"
 let ask = null; // follow-up question waiting for an answer
 let failures = 0;
+let hearAgainUsed = false; // "Ek baar phir boliye" is asked at most once per sentence
+let chromeMissedVoiced = 0; // Chrome heard nothing although the recording had speech
 let lastViaVoice = false;
 let listening = null;
 
-const ICON = { sale: '💰', purchase: '📦', credit_given: '📒', payment_received: '🤝', expense: '🧾', income: '💵' };
-const LABEL = { sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha', income: 'Aamdani' };
-const CAT_WORD = { Food: 'khane', 'Food delivery': 'Zomato Swiggy', Travel: 'aane jaane', Bills: 'bills', Shopping: 'shopping', Groceries: 'ration', Health: 'dawai', Other: 'baaki cheezon' };
-const CATS = ['Food', 'Food delivery', 'Travel', 'Groceries', 'Bills', 'Shopping', 'Health', 'Other'];
+const ICON = { sale: '💰', purchase: '📦', credit_given: '📒', payment_received: '🤝', expense: '🧾', income: '💵', cash_out: '📤', cash_in: '📥' };
+const LABEL = { sale: 'Bikri', purchase: 'Kharida', credit_given: 'Udhaar diya', payment_received: 'Paise mile', expense: 'Kharcha', income: 'Aamdani',
+  cash_out: 'Galle se nikale', cash_in: 'Galle mein dale' };
+const CAT_WORD = { Food: 'khane', 'Food delivery': 'Zomato Swiggy', Travel: 'aane jaane', Bills: 'bills', Shopping: 'shopping', Groceries: 'ration', Health: 'dawai',
+  Education: 'padhai', Staff: 'staff ki pagaar', Family: 'ghar walon', Other: 'baaki cheezon' };
+const CATS = ['Food', 'Food delivery', 'Travel', 'Groceries', 'Bills', 'Shopping', 'Health', 'Education', 'Staff', 'Family', 'Other'];
+const GALLA_ONLY = ['cash_out', 'cash_in']; // move cash in the drawer; not a sale or a spend
 const EXAMPLES = {
   dukaan: ['Ramesh ko 460 udhaar diya', 'Sunita ne 200 Paytm kiye', 'Imran ke 500 cash aa gaye', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe',
     'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do',
     'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao',
-    'Galle mein 3150 hain', 'Aaj ka haal batao'],
+    'Galle mein 3150 hain', 'Aaj ka haal batao', 'Sunita wali entry 300 nahi 350 thi', 'Galle se 500 nikale', 'Backup bhejo'],
   ghar: ['Aaj ka haal batao','Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
     'Is mahine Zomato pe kitna gaya?', 'Last wala hata do'],
 };
 
 const ctx = () => ({ mode: ui.book, customers: store.customers() });
-const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income'].includes(i);
+const isMoney = (i) => ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'].includes(i);
 
 /* ------------------------------ speaking ------------------------------ */
-async function say(text, { listen = false } = {}) {
+async function say(text, { listen = false, cloud = 'auto' } = {}) {
   $('#hint').textContent = text;
-  await speak(text, ui.lang);
+  // Phone voice by default (free). Cloud voice only for the briefing, or if the phone has no Hindi voice.
+  await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
   if (listen && lastViaVoice && canListen() && navigator.onLine) startListening();
 }
@@ -45,34 +59,67 @@ async function say(text, { listen = false } = {}) {
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
 
 /* ------------------------------ input ------------------------------ */
-async function handleText(raw, viaVoice, alts = []) {
+async function handleText(raw, viaVoice, alts = [], recording = null, source = null) {
   let text = String(raw || '').trim();
   if (!text) return;
   lastViaVoice = viaVoice;
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
+  // Still not a yes/no while Bolo waits for one: let the cloud hear the same audio.
+  if (pending && !yesNo(text).answer && recording) {
+    const ct = await cloudHear(recording);
+    if (ct && yesNo(ct).answer) text = ct;
+  }
   showLive(text);
   if (pending) return handleConfirmReply(text);
   if (ask) return handleAnswer(text);
-  return handleCommand(text, alts);
+  return handleCommand(text, alts, recording, source);
 }
 
-async function handleCommand(text, alts = []) {
+/** Send recorded audio to cloud speech-to-text (within the daily cap). Returns text or null. */
+async function cloudHear(recording) {
+  if (!ai.stt || !recording?.voiced) return null;
+  if (!takeCloudCredit(localStorage, 'stt', CLOUD_STT_PER_DAY).ok) return null;
+  setBusy(true, 'Dhyan se sun raha hoon…');
+  const t = await cloudTranscribe(apiUrl('api/stt'), recording, { lang: ui.lang, names: store.customers().map((c) => c.name) });
+  setBusy(false);
+  return t;
+}
+
+async function handleCommand(text, alts = [], recording = null, source = null) {
   let r = parse(text, ctx());
+  let best = text;
   // Chrome gives several readings of what it heard; keep the one the parser understands best.
   // A reading that names a known customer beats one that invents a new name ("Imran" vs "in Ram").
-  const score = (x) => x.confidence + (x.person?.id ? 0.15 : 0) + (x.candidates?.length ? 0.1 : 0) - (x.person?.isNew ? 0.05 : 0) + (x.intent === 'unclear' ? -0.3 : 0);
   for (const a of alts) {
     if (a === text) continue;
     const r2 = parse(a, ctx());
-    if (score(r2) > score(r) + 0.04) { r = r2; showLive(a); }
+    if (score(r2) > score(r) + 0.04) { r = r2; best = a; showLive(a); }
   }
+  source ||= lastViaVoice ? 'chrome' : 'typed';
+  // Hybrid: only when Chrome's reading looks wrong, the same audio goes to cloud speech-to-text.
+  if (lastViaVoice && needsCloud(r)) {
+    if (recording) {
+      const ct = await cloudHear(recording);
+      if (ct) {
+        const r2 = parse(ct, ctx());
+        if (score(r2) > score(r)) { r = r2; best = ct; source = 'cloud'; showLive(ct); }
+      }
+    } else if (source === 'chrome' && ai.stt && canRecord() && !hearAgainUsed) {
+      // This phone can't record while Chrome listens: ask once to repeat, and send that to the cloud.
+      hearAgainUsed = true;
+      await say('Theek se sunai nahi diya. Ek baar phir boliye.');
+      return cloudListen();
+    }
+  }
+  hearAgainUsed = false;
+  if (lastViaVoice) r.logId = logHeard(best, alts, r, source);
   // Spoken input is messier than typed, so it goes to the AI sooner.
   if (r.confidence < (lastViaVoice ? 0.85 : 0.7) && ai.available) {
     setBusy(true);
-    const a = await aiParse(text);
+    const a = await aiParse(best);
     setBusy(false);
-    if (a && (a.confidence ?? 0) > r.confidence) r = a;
+    if (a && (a.confidence ?? 0) > r.confidence) { a.logId = r.logId; r = a; }
   }
   route(r);
 }
@@ -99,6 +146,9 @@ function route(r) {
   if (r.intent === 'query') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : answerQuery(r);
   if (r.intent === 'remind') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doRemind(r);
   if (r.intent === 'cash_count') return doCashCount(r);
+  if (r.intent === 'opening') return doOpening(r.amount);
+  if (r.intent === 'backup') return showBackup();
+  if (r.intent === 'fix') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doFix(r);
   if (r.intent === 'customer') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doCustomer(r);
   const q = needQuestion(r);
   if (q) return askQuestion(r, q);
@@ -197,6 +247,9 @@ function readback(e) {
     else if (before > 0 && after === 0) s += ' Poora hisaab saaf.';
   } else if (e.intent === 'sale') {
     s = `Bikri ${amt} rupaye, ${modeWords(e)}.`;
+  } else if (GALLA_ONLY.includes(e.intent)) {
+    const after = store.galla() + (e.intent === 'cash_in' ? e.amount : -e.amount);
+    s = `${e.intent === 'cash_in' ? 'Galle mein' : 'Galle se'} ${amt} rupaye ${e.intent === 'cash_in' ? 'dale' : 'nikale'}. Galle mein ${R(after)} hone chahiye.`;
   } else if (e.intent === 'income') {
     s = `${e.category === 'Salary' ? 'Salary' : 'Aamdani'} ${amt} rupaye aayi, ${modeWords(e)}.`;
   } else if (e.intent === 'purchase') {
@@ -212,10 +265,11 @@ function readback(e) {
 
 function confirmEntry(e) {
   e.book = ui.book;
+  if (GALLA_ONLY.includes(e.intent)) { e.mode = 'cash'; e.splits = null; e.person = null; }
   if (!e.splits?.length && !['cash', 'upi'].includes(e.mode) && e.intent !== 'credit_given') { e.mode = 'cash'; e.modeDefaulted = true; }
   if (e.intent === 'credit_given') e.mode = null;
   const usual = store.usualAmount(ui.book);
-  e.bigCheck = e.intent !== "income" && usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
+  e.bigCheck = e.intent !== 'income' && !GALLA_ONLY.includes(e.intent) && usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
   pending = e;
   ask = null;
   renderConfirm();
@@ -243,7 +297,7 @@ function applyFix(e, text) {
 function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
-  if (pending.kind === 'customer') {
+  if (pending.kind === 'customer' || pending.kind === 'fix') {
     if (yn.answer === 'no') return cancelAll('Theek hai, kuch nahi badla.');
     pending = null;
     return handleCommand(text);
@@ -261,6 +315,8 @@ function handleConfirmReply(text) {
 function commit() {
   if (!pending) return;
   if (pending.kind === 'customer') return commitCustomer();
+  if (pending.kind === 'fix') return commitFix();
+  labelHeard(pending);
   const e = store.add(pending);
   pending = null;
   failures = 0;
@@ -285,6 +341,7 @@ function afterSave(e) {
   const [from] = store.periodRange('today');
   const t = store.totals(from, Infinity, e.book);
   if (e.intent === 'sale') return `Likh diya. Aaj ki bikri ${R(t.sale)}.`;
+  if (GALLA_ONLY.includes(e.intent)) return `Likh diya. Galle mein ab ${R(store.galla())} hone chahiye.`;
   if (e.intent === 'income') { const m = store.totals(store.periodRange('month')[0], Infinity, 'ghar'); return `Likh diya. Is mahine aamdani ${R(m.income)}, kharcha ${R(m.expense)}.`; }
   if (e.book === 'ghar') return `Likh diya. Aaj ka kharcha ${R(t.expense)}.`;
   return 'Likh diya.';
@@ -405,8 +462,9 @@ function entryRow(e, withName = true) {
   const mode = e.intent === 'credit_given' ? 'udhaar' : partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'cash')).join('+');
   let label = describe(e).split(' · ').slice(0, -1);
   if (!withName) label = [LABEL[e.intent] || e.intent];
-  return `<div class="row"><span>${ICON[e.intent] || ''} ${esc(label.join(' · '))}<small>${when} · ${mode}</small></span>` +
-    `<b class="${inflow ? 'in' : e.intent === 'credit_given' ? 'due' : 'out'}">${inflow ? '+' : '−'}₹${R(e.amount)}</b></div>`;
+  return `<div class="row tap" role="button" tabindex="0" data-act="entry-open" data-id="${e.id}" aria-label="Entry kholo">` +
+    `<span>${ICON[e.intent] || ''} ${esc(label.join(' · '))}<small>${when} · ${mode}${e.edited ? ' · badla' : ''}</small></span>` +
+    `<b class="${inflow || e.intent === 'cash_in' ? 'in' : e.intent === 'credit_given' ? 'due' : 'out'}">${inflow || e.intent === 'cash_in' ? '+' : '−'}₹${R(e.amount)}</b><i class="chev">›</i></div>`;
 }
 
 function renderCust() {
@@ -577,6 +635,13 @@ function briefingText() {
   return `${parts.join('. ')}.`;
 }
 
+function backupNudge() {
+  const d = backupAge();
+  const mine = store.state.entries.some((e) => !e.seed);
+  if (!mine || (d !== null && d < 7)) return '';
+  return `<p class="warn">💾 ${d === null ? 'Abhi tak backup nahi liya.' : `${d} din se backup nahi liya.`} Phone kho gaya toh khata bhi gaya. <button class="linkbtn" data-act="backup-share">Abhi bhejo</button></p>`;
+}
+
 function showBriefing(speakNow) {
   const text = briefingText();
   const b = store.briefing();
@@ -584,8 +649,8 @@ function showBriefing(speakNow) {
     `<b class="due">₹${R(c.balance)}</b><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a></div>`).join('') : '';
   renderCard(`<div class="card-head"><span class="badge info">☀️ Aaj ka haal</span><button class="x" data-act="close" aria-label="Band karo">✕</button></div>` +
     `<p class="say">${esc(text)}</p>${list ? `<h4>Aaj inse wasooli</h4>${list}` : ''}` +
-    '<button class="btn ghost" data-act="brief-speak">🔊 Suno</button>', speakNow); // on app open, keep the mic in view
-  if (speakNow) say(text);
+    '<button class="btn ghost" data-act="brief-speak">🔊 Suno</button>' + backupNudge(), speakNow); // on app open, keep the mic in view
+  if (speakNow) say(text, { cloud: 'prefer' });
 
 }
 
@@ -670,24 +735,315 @@ function answerQuery(r) {
   return say(text);
 }
 
+/* ------------------------------ fixing old entries by voice ------------------------------ */
+const shortDate = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function doFix(r) {
+  failures = 0;
+  const { op, oldAmount, newAmount } = r.fix;
+  const p = r.person;
+  if (p && !p.id) { const t = `${p.name} naam ka khata nahi mila.`; showInfo('🔍', t); return say(t); }
+  let list = store.findEntries({ personId: p?.id || null, amount: oldAmount, book: ui.book });
+  if (op === 'change' && newAmount != null) list = list.filter((e) => e.amount !== newAmount);
+  const target = list[0];
+  if (!target) {
+    const t = `${p ? `${p.name} ki ` : ''}${oldAmount != null ? `${R(oldAmount)} rupaye wali ` : ''}koi entry nahi mili.`;
+    showInfo('🔍', t, p?.id ? `<button class="btn ghost" data-act="cust-open" data-id="${p.id}">📒 ${esc(p.name)} ki entries dekho</button>` : '');
+    return say(t);
+  }
+  pending = { kind: 'fix', op, entryId: target.id, newAmount, text: r.text };
+  ask = null;
+  renderFixConfirm();
+  say(fixReadback(pending), { listen: true });
+}
+
+function fixReadback(f, spoken = true) {
+  const e = store.entry(f.entryId);
+  const who = e.personId ? `${store.customer(e.personId)?.name} ki ` : '';
+  const noun = { credit_given: 'udhaar', payment_received: 'jama', sale: 'bikri', purchase: 'kharid', expense: 'kharche', income: 'aamdani', cash_out: 'galle se nikale', cash_in: 'galle mein dale' }[e.intent] || '';
+  const what = `${who}${shortDate(e.ts).split(',')[0]} wali ${R(e.amount)} rupaye ki ${noun} entry`;
+  if (f.op === 'delete') return `${what} hata doon? Sahi hai?`;
+  let s = `${what} ko ${R(f.newAmount)} karoon?`;
+  if (e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received')) {
+    const after = store.balance(e.personId) + (f.newAmount - e.amount) * (e.intent === 'credit_given' ? 1 : -1);
+    s += ` Kul ${after >= 0 ? `baaki ${R(after)}` : `advance ${R(-after)}`} ho jayega.`;
+  }
+  return `${s}${spoken ? ' Sahi hai?' : ''}`;
+}
+
+function renderFixConfirm() {
+  const f = pending;
+  const e = store.entry(f.entryId);
+  renderCard(`<div class="card-head"><span class="badge ${f.op === 'delete' ? 'expense' : 'info'}">${f.op === 'delete' ? '🗑️ Entry hatana' : '✏️ Entry badalna'}</span>` +
+    '<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>' +
+    `<div class="fixrow">${entryRow(e)}</div>` +
+    (f.op === 'change' ? `<div class="amount"><s class="muted">₹${R(e.amount)}</s> → ₹${R(f.newAmount)}</div>` : '') +
+    `<p class="say">${esc(fixReadback(f, false))}</p>` +
+    `<div class="actions"><button class="btn yes ${f.op === 'delete' ? 'danger' : ''}" data-act="yes">✓ Haan</button><button class="btn no" data-act="no">✗ Nahi</button></div>` +
+    '<button class="linkbtn" data-act="fix-open">Koi aur cheez badalni hai? Entry kholo</button>');
+}
+
+function commitFix() {
+  const f = pending;
+  pending = null;
+  renderCard(null);
+  const r = f.op === 'delete' ? store.deleteEntry(f.entryId) : store.updateEntry(f.entryId, { amount: f.newAmount });
+  renderAll();
+  if (r.error) { const t = 'Yeh entry ab nahi mili.'; showInfo('⚠️', t); return say(t); }
+  failures = 0;
+  const e = r.entry;
+  const p = e.personId ? store.customer(e.personId) : null;
+  const bal = p ? ` ${p.name}: ${balanceText(store.balance(p.id)).replace('₹', '')}.` : '';
+  if (f.op === 'delete') {
+    toast(`🗑️ Hata di: ${describe(e)}`, { act: 'restore', id: e.id, label: 'Wapas lao' });
+    return say(`Entry hata di.${bal}`);
+  }
+  toast(`✏️ Badal di: ${describe(e)}`);
+  return say(`Badal diya.${bal}`);
+}
+
+/* ------------------------------ entry sheet (tap any entry) ------------------------------ */
+let ent = null; // { mode: 'view'|'form'|'confirmDelete', id, error }
+
+function openEntry(id) {
+  if (!store.entry(id)) return;
+  ent = { mode: 'view', id };
+  renderEntry();
+  $('#entry').classList.remove('hidden');
+}
+function closeEntry() { $('#entry').classList.add('hidden'); ent = null; }
+
+function renderEntry() {
+  const s = ent;
+  const e = s && store.entry(s.id);
+  if (!e) return closeEntry();
+  const p = e.personId ? store.customer(e.personId) : null;
+  let body = '';
+  if (s.mode === 'view') {
+    const parts = e.intent === 'credit_given' ? 'udhaar' : partsOf(e).map((x) => `${x.mode === 'upi' ? 'UPI' : 'cash'} ₹${R(x.amount)}`).join(' + ');
+    body = `<div class="amount">₹${R(e.amount)}</div>` +
+      `<p><span class="badge ${e.intent}">${ICON[e.intent] || ''} ${LABEL[e.intent] || e.intent}</span>${p ? ` · 👤 ${esc(p.name)}` : ''}</p>` +
+      `<p class="muted">${shortDate(e.ts)} · ${parts}${e.category ? ` · ${esc(e.category)}` : ''}${e.edited ? ` · badla ${shortDate(e.edited)}` : ''}</p>` +
+      (e.items?.some((i) => i.name) ? `<p>${esc(e.items.map((i) => i.name).filter(Boolean).join(', '))}</p>` : '') +
+      (e.text ? `<p class="muted">Bola tha: “${esc(e.text)}”</p>` : '') +
+      '<div class="cbtns"><button class="btn sm opt" data-es="edit">✏️ Badlo</button><button class="btn sm opt" data-es="delete">🗑️ Hatao</button>' +
+      (p ? `<button class="btn sm opt" data-act="cust-open" data-id="${p.id}">📒 ${esc(p.name)} ka khata</button>` : '') + '</div>';
+  } else if (s.mode === 'form') {
+    const opts = e.book === 'ghar' ? ['expense', 'income', 'credit_given', 'payment_received']
+      : ['sale', 'credit_given', 'payment_received', 'purchase', 'expense', 'cash_out', 'cash_in'];
+    const intent = s.intent || e.intent;
+    const needsPerson = intent === 'credit_given' || intent === 'payment_received';
+    const mode = s.modeSel || (e.splits?.length ? null : e.mode);
+    const d = s.draft || {}; // what was typed, kept across chip taps and errors
+    const personSel = d.person ?? e.personId;
+    body = '<form class="cform" data-form="entry" novalidate>' +
+      `<label>Kitne rupaye<input name="amount" inputmode="decimal" value="${esc(d.amount ?? e.amount)}" autocomplete="off"></label>` +
+      `<div class="flip">${opts.map((k) => `<button type="button" class="chip ${intent === k ? 'on' : ''}" data-es="intent" data-v="${k}">${ICON[k]} ${LABEL[k]}</button>`).join('')}</div>` +
+      (needsPerson ? `<label>Kiska<select name="person"><option value="">— naam chuniye —</option>${store.customers().map((c) => `<option value="${c.id}" ${c.id === personSel ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : '') +
+      (intent !== 'credit_given' && !GALLA_ONLY.includes(intent) ? `<div class="modes">${['cash', 'upi'].map((m) => `<button type="button" class="chip ${mode === m ? 'on' : ''}" data-es="mode" data-v="${m}">${m === 'upi' ? '📱 UPI' : '💵 Cash'}</button>`).join('')}` +
+        `${e.splits?.length && !s.modeSel ? `<small class="muted">Abhi: ${partsOf(e).map((x) => `${x.mode === 'upi' ? 'UPI' : 'cash'} ₹${R(x.amount)}`).join(' + ')}</small>` : ''}</div>` : '') +
+      `<label>Kya tha (zaroori nahi)<input name="note" value="${esc(d.note ?? (e.items?.map((i) => i.name).filter(Boolean).join(', ') || ''))}" maxlength="60" autocomplete="off"></label>` +
+      (s.error ? `<p class="warn">${esc(s.error)}</p>` : '') +
+      '<div class="actions"><button class="btn yes">✓ Save</button><button type="button" class="btn no" data-es="view">Rehne do</button></div></form>';
+  } else if (s.mode === 'confirmDelete') {
+    body = `<p class="q">Yeh entry hatayein? ${esc(describe(e))}</p>` +
+      `<p class="muted">${p ? `${esc(p.name)} ka baaki badal jayega. ` : ''}Galti se hata di toh turant "Wapas lao" dabaiye.</p>` +
+      '<div class="actions"><button class="btn yes danger" data-es="do-delete">🗑️ Haan, hatao</button><button class="btn no" data-es="view">Nahi</button></div>';
+  }
+  $('#entry').innerHTML = `<div class="sheet-in"><div class="card-head"><b>🧾 Entry</b><button class="x" data-es="close" aria-label="Band karo">✕</button></div>${body}</div>`;
+}
+
+function onEntryClick(ev) {
+  if (ev.target === ev.currentTarget) return closeEntry();
+  const b = ev.target.closest('[data-es]');
+  if (!b || !ent) return;
+  const k = b.dataset.es;
+  if (k === 'close') return closeEntry();
+  if (k === 'view') ent = { mode: 'view', id: ent.id };
+  else if (k === 'edit') ent = { mode: 'form', id: ent.id };
+  else if (k === 'delete') ent = { mode: 'confirmDelete', id: ent.id };
+  else if (k === 'intent' || k === 'mode') {
+    ent.draft = draftOf($('#entry form'));
+    if (k === 'intent') ent.intent = b.dataset.v; else ent.modeSel = b.dataset.v;
+  } else if (k === 'do-delete') {
+    const r = store.deleteEntry(ent.id);
+    closeEntry();
+    renderAll();
+    if (!r.error) toast(`🗑️ Hata di: ${describe(r.entry)}`, { act: 'restore', id: r.entry.id, label: 'Wapas lao' });
+    if (cust) renderCust();
+    return;
+  }
+  renderEntry();
+}
+
+const draftOf = (f) => (f ? { amount: f.elements.amount.value, note: f.elements.note.value, person: f.elements.person?.value } : {});
+
+function saveEntryForm(f) {
+  const e = store.entry(ent.id);
+  const amount = readAmount(f.elements.amount.value);
+  const patch = { amount: amount ?? -1, note: f.elements.note.value };
+  if (ent.intent && ent.intent !== e.intent) patch.intent = ent.intent;
+  const intent = patch.intent || e.intent;
+  if (intent === 'credit_given' || intent === 'payment_received') patch.personId = f.elements.person?.value || null;
+  else if (e.personId) patch.personId = null;
+  if (ent.modeSel) patch.mode = ent.modeSel;
+  else if (patch.intent && (e.intent === 'credit_given' || GALLA_ONLY.includes(intent))) patch.mode = 'cash';
+  const r = store.updateEntry(e.id, patch);
+  if (r.error) {
+    ent.draft = draftOf(f);
+    ent.error = { amount: 'Sahi amount likhiye.', person: 'Udhaar aur wasooli ke liye naam chuniye.' }[r.error] || 'Save nahi hua.';
+    renderEntry();
+    return;
+  }
+  toast(`✏️ Badal di: ${describe(r.entry)}`);
+  ent = { mode: 'view', id: e.id };
+  renderAll();
+  renderEntry();
+  if (cust) renderCust();
+}
+
+/* ------------------------------ morning cash (galla float) ------------------------------ */
+function doOpening(amount) {
+  const r = store.setOpeningCash(amount);
+  failures = 0;
+  renderAll();
+  if (r.error) return say('Amount samajh nahi aaya.');
+  const t = `Theek hai, subah galle mein ${R(r.openingCash)} rupaye rehte hain. Ab galle mein ${R(store.galla())} hone chahiye.`;
+  showInfo('🌅', t, '', store.galla());
+  return say(t);
+}
+
+function openingForm() {
+  showInfo('🌅', `Subah dukaan kholte waqt galle mein kitna cash hota hai? Abhi: ₹${R(store.state.openingCash || 0)}`,
+    `<form class="inline" data-form="opening"><input inputmode="decimal" placeholder="₹ subah ka cash" aria-label="Subah ka cash" value="${store.state.openingCash || ''}"><button class="btn yes">Save</button></form>` +
+    '<p class="muted">Ya boliye: "Subah galle mein 2000 the". Din mein nikale ya dale paise ke liye boliye: "Galle se 500 nikale".</p>');
+}
+
+/* ------------------------------ backup ------------------------------ */
+const BACKUP_KEY = 'bolo.lastBackup';
+const today8 = () => new Date().toISOString().slice(0, 10);
+
+function backupBlob() { return new Blob([JSON.stringify(store.exportData())], { type: 'application/json' }); }
+function backupName() { return `bolo-backup-${today8()}.json`; }
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function markBackedUp() { setPref(BACKUP_KEY, String(Date.now())); renderBackupNote(); }
+
+/** Share the backup file (WhatsApp to yourself, Drive, email). Falls back to a download. */
+async function shareBackup() {
+  const file = new File([backupBlob()], backupName(), { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Bolo backup', text: `Bolo khata backup, ${today8()}. Naye phone par Bolo kholkar "Backup se wapas lao" dabaiye.` });
+      markBackedUp();
+      toast('✓ Backup bhej diya');
+      return;
+    } catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  downloadBackup();
+}
+function downloadBackup() { saveFile(backupBlob(), backupName()); markBackedUp(); toast('✓ Backup file download ho gayi'); }
+function downloadCSV() {
+  saveFile(new Blob(['﻿' + store.entriesCSV()], { type: 'text/csv;charset=utf-8' }), `bolo-entries-${today8()}.csv`);
+  toast('✓ Excel (CSV) file download ho gayi');
+}
+
+async function restoreFromFile(ev) {
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  let obj;
+  try { obj = JSON.parse(await file.text()); } catch { obj = null; }
+  const st = obj?.app === 'bolo' ? obj.state : obj;
+  if (!st?.entries || !st?.customers) { showInfo('⚠️', 'Yeh Bolo ki backup file nahi lagti. Kuch nahi badla.'); return; }
+  const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  if (!confirm(`Backup${when ? ` (${when})` : ''}: ${st.entries.length} entries, ${st.customers.filter((c) => !c.archived).length} grahak.\nAbhi ka khata isse badal jayega. Pakka?`)) return;
+  // Keep the current khata once, in case the wrong file was picked.
+  try { localStorage.setItem('bolo.v1.beforeRestore', JSON.stringify(store.exportData())); } catch { /* storage full */ }
+  const r = store.importData(obj);
+  if (r.error) { showInfo('⚠️', 'Backup file kharab hai ya adhoori hai. Kuch nahi badla.'); return; }
+  cancelAll(); closeCust(); closeEntry(); renderAll();
+  window.scrollTo(0, 0);
+  showInfo('✓', `Backup se wapas aa gaya: ${r.entries} entries, ${r.customers} grahak.`);
+}
+
+function backupAge() {
+  const t = Number(pref(BACKUP_KEY, '0'));
+  return t ? Math.floor((Date.now() - t) / 86400000) : null;
+}
+function renderBackupNote() {
+  const d = backupAge();
+  const el = $('#backupNote');
+  if (el) el.textContent = d === null ? 'Abhi tak backup nahi liya' : d === 0 ? 'Aakhri backup: aaj' : `Aakhri backup: ${d} din pehle`;
+}
+
+function showBackup() {
+  failures = 0;
+  const d = backupAge();
+  const t = 'Backup file WhatsApp pe khud ko bhej dijiye, ya phone mein save kar lijiye. Phone kho jaye ya badle, toh usi file se poora khata wapas aa jayega.';
+  showInfo('💾', t, '<div class="cbtns"><button class="btn yes sm" data-act="backup-share">📲 Backup bhejo</button>' +
+    '<button class="btn sm opt" data-act="backup-file">⬇️ Download</button><button class="btn sm opt" data-act="backup-csv">📊 Excel (CSV)</button></div>' +
+    `<p class="muted">${d === null ? 'Abhi tak backup nahi liya.' : `Aakhri backup: ${d ? `${d} din pehle` : 'aaj'}.`}</p>`);
+  return say('Backup bhejo button dabaiye. WhatsApp pe khud ko bhej dijiye.');
+}
+
+/* ------------------------------ voice log (for measuring accuracy on real speech) ------------------------------ */
+const HEARD_KEY = 'bolo.heard';
+function heardLog() { try { return JSON.parse(localStorage.getItem(HEARD_KEY) || '[]'); } catch { return []; } }
+function logHeard(text, alts, r, source = 'chrome') {
+  const log = heardLog();
+  const id = Math.random().toString(36).slice(2, 9);
+  log.push({ id, at: Date.now(), book: ui.book, say: text, alts: alts.filter((a) => a !== text).slice(0, 3),
+    source, first: { intent: r.intent, amount: r.amount ?? null, person: r.person?.name || null } });
+  try { localStorage.setItem(HEARD_KEY, JSON.stringify(log.slice(-300))); } catch { /* storage full */ }
+  return id;
+}
+/** What the user finally confirmed is the right answer for what they said. */
+function labelHeard(e) {
+  if (!e.logId) return;
+  const log = heardLog();
+  const x = log.find((h) => h.id === e.logId);
+  if (!x) return;
+  x.final = { intent: e.intent, amount: e.amount, person: e.person?.name || null };
+  try { localStorage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ }
+}
+function downloadVoiceLog() {
+  const log = heardLog();
+  const cases = log.filter((h) => h.final).map((h) => ({ say: h.say, book: h.book, intent: h.final.intent, amount: h.final.amount, person: h.final.person, group: 'voice-log' }));
+  const first = log.filter((h) => h.final).filter((h) => h.first.intent === h.final.intent && h.first.amount === h.final.amount && h.first.person === h.final.person).length;
+  saveFile(new Blob([JSON.stringify({ app: 'bolo-voice-log', heard: log.length, confirmed: cases.length, rightFirstTime: first,
+    customers: store.customers().map((c) => ({ id: c.id, name: c.name })), cases, raw: log }, null, 1)], { type: 'application/json' }), `bolo-voice-log-${today8()}.json`);
+  toast(`🎙️ ${log.length} baatein suni, ${cases.length} save hui, ${first} pehli baar mein sahi`);
+}
+
 /* ------------------------------ AI (optional) ------------------------------ */
 async function checkAI() {
   try {
-    const r = await fetch('api/health', { cache: 'no-store' });
+    const r = await fetch(apiUrl('api/health'), { cache: 'no-store' });
     const j = await r.json();
-    ai = { available: !!j.ai, model: j.model, provider: j.provider };
-  } catch { ai = { available: false }; }
+    ai = { available: !!j.ai, model: j.model, provider: j.provider, stt: !!j.stt, tts: !!j.tts, sttName: j.stt, ttsName: j.tts };
+  } catch { ai = { available: false, stt: false, tts: false }; }
+  setCloudVoice(ai.tts ? apiUrl('api/tts') : null);
   const pill = $('#aiPill');
-  pill.textContent = ai.available ? `✨ AI on · ${ai.provider === 'openai' ? 'OpenAI' : 'Claude'}` : 'AI key not set · offline parser';
-  pill.className = `pill ${ai.available ? 'ok' : ''}`;
-  pill.title = ai.available ? `Unclear sentences go to ${ai.model}` : 'Set ANTHROPIC_API_KEY or OPENAI_API_KEY in .env to send unclear sentences to an AI model. Everything else works without it.';
+  const parts = [ai.available && `✨ AI · ${ai.provider === 'openai' ? 'OpenAI' : 'Claude'}`, ai.stt && '☁️ Sunna', ai.tts && '☁️ Awaaz'].filter(Boolean);
+  pill.textContent = parts.length ? parts.join(' · ') : 'AI key not set · offline parser';
+  pill.className = `pill ${parts.length ? 'ok' : ''}`;
+  pill.title = [
+    ai.available ? `Unclear sentences go to ${ai.model}.` : 'No AI key: offline parser only.',
+    ai.stt ? `If Chrome mishears, the same audio goes to cloud speech-to-text (${ai.sttName}).` : 'Hearing: Chrome only.',
+    ai.tts ? `Morning briefing (and phones without a Hindi voice) use a cloud voice (${ai.ttsName}).` : 'Speaking: phone voice only.',
+  ].join(' ');
 }
 
 async function aiParse(text) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 14000);
   try {
-    const res = await fetch('api/parse', {
+    const res = await fetch(apiUrl('api/parse'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ text, book: ui.book, customers: store.customers().map((c) => c.name) }),
     });
@@ -715,27 +1071,46 @@ function setMic(state) {
   mic.setAttribute('aria-pressed', state === 'on');
   if (state === 'on') $('#hint').textContent = pending || ask ? 'Boliye: haan ya nahi…' : 'Sun raha hoon…';
 }
-function setBusy(b) { $('#mic').classList.toggle('busy', b); if (b) $('#hint').textContent = 'Samajh raha hoon…'; }
+function setBusy(b, msg = 'Samajh raha hoon…') { $('#mic').classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
 
 async function startListening() {
   if (listening) { listening.stop(); return; }
   stopSpeaking();
-  if (!canListen()) { $('#hint').textContent = 'Is browser mein voice nahi chalti. Chrome kholiye, ya neeche likhiye.'; return; }
   if (!navigator.onLine) { openPad(); $('#hint').textContent = 'Internet nahi hai. Button se likhiye, sab save hoga.'; return; }
+  if (!canListen()) {
+    // No free recognition in this browser (Firefox, some iPhones): use the cloud if it is set up.
+    if (ai.stt && canRecord()) return cloudListen();
+    $('#hint').textContent = 'Is browser mein voice nahi chalti. Chrome kholiye, ya neeche likhiye.';
+    return;
+  }
   setMic('on');
   showLive('');
   const waitingReply = !!(pending || ask);
-  listening = listenOnce({ lang: ui.lang, onInterim: showLive });
+  // Record alongside Chrome only if cloud hearing is on and this phone can share the mic.
+  const record = ai.stt && canRecord() && pref('bolo.recMode', 'parallel') === 'parallel';
+  const l = listenOnce({ lang: ui.lang, onInterim: showLive, record });
+  listening = l;
   try {
-    const l = listening;
     const text = await l;
+    const recording = await l.recording.catch(() => null);
     listening = null;
     setMic('off');
-    handleText(text, true, l.alternatives || []);
+    chromeMissedVoiced = 0;
+    handleText(text, true, l.alternatives || [], recording);
   } catch (err) {
+    const recording = await l.recording.catch(() => null);
     listening = null;
     setMic('off');
     if (err.code === 'aborted') return;
+    // Chrome failed, but the recording has speech in it: let the cloud hear it.
+    if (recording?.voiced && ['no-speech', 'network', 'audio-capture'].includes(err.code)) {
+      // Some phones can't give the mic to Chrome and the recorder at once. After it happens twice,
+      // stop recording in parallel on this phone (and ask to repeat instead when needed).
+      if (err.code === 'audio-capture' || ++chromeMissedVoiced >= 2) setPref('bolo.recMode', 'seq');
+      const ct = await cloudHear(recording);
+      if (ct) return handleText(ct, true, [], null, 'cloud');
+    }
+    if (err.code === 'audio-capture' && record) { setPref('bolo.recMode', 'seq'); $('#hint').textContent = 'Mic phir se dabaiye.'; return; }
     if (err.code === 'no-speech') {
       if (waitingReply) { $('#hint').textContent = 'Haan ya Nahi dabaiye, ya mic dabakar boliye.'; return; }
       failures++;
@@ -748,6 +1123,23 @@ async function startListening() {
       $('#hint').textContent = 'Mic chalu nahi hua. Phir se dabaiye.';
     }
   }
+}
+
+/** Listen with the recorder only and let the cloud transcribe (no Chrome recognition). */
+async function cloudListen() {
+  if (!cloudCreditLeft(localStorage, 'stt', CLOUD_STT_PER_DAY)) { $('#hint').textContent = 'Aaj ki cloud seema poori. Likh kar ya button se chalaiye.'; return; }
+  setMic('on');
+  showLive('');
+  const r = startRecorder({ autoStop: true, silenceMs: 1300, maxMs: 15000 });
+  listening = { stop: r.stop, abort: r.stop };
+  const recording = await r.done;
+  listening = null;
+  setMic('off');
+  if (!recording) { $('#hint').textContent = 'Mic ki permission nahi mili. Neeche likhiye ya button se likhiye.'; return; }
+  if (!recording.voiced) { $('#hint').textContent = 'Kuch sunai nahi diya. Mic dabakar phir boliye.'; return; }
+  const text = await cloudHear(recording);
+  if (!text) { failures++; return failures >= 2 ? (openPad(), say('Samajh nahi aaya. Button se likh dijiye.')) : say('Samajh nahi aaya. Phir se boliye.'); }
+  return handleText(text, true, [], null, 'cloud');
 }
 
 /* ------------------------------ rendering ------------------------------ */
@@ -774,7 +1166,7 @@ function renderConfirm() {
   let modes = '';
   if (e.splits?.length) {
     modes = `<div class="splits">${e.splits.map((s) => `<span class="chip on">${s.mode === 'upi' ? '📱 UPI' : '💵 Cash'} ₹${R(s.amount)}</span>`).join('')}</div>`;
-  } else if (e.intent !== 'credit_given') {
+  } else if (e.intent !== 'credit_given' && !GALLA_ONLY.includes(e.intent)) {
     modes = `<div class="modes"><button data-act="mode" data-mode="cash" class="chip ${e.mode === 'cash' ? 'on' : ''}">💵 Cash</button>` +
       `<button data-act="mode" data-mode="upi" class="chip ${e.mode === 'upi' ? 'on' : ''}">📱 UPI</button>` +
       `${e.modeDefaulted ? '<small class="muted">Nahi bola, isliye cash maana</small>' : ''}</div>`;
@@ -812,7 +1204,7 @@ function renderSummary() {
     const t = store.totals(from, Infinity, 'dukaan');
     const dues = store.dues();
     html = card('Aaj ki bikri', `₹${R(t.sale)}`, `Cash ₹${R(t.saleCash)} · UPI ₹${R(t.saleUpi)}`) +
-      card('Galle mein', `₹${R(store.galla())}`, gallaSub(from)) +
+      card('Galle mein', `₹${R(store.galla())}`, gallaSub(from), 'tap', 'opening-edit') +
       card('Kul baaki', `₹${R(dues.reduce((a, c) => a + c.balance, 0))}`, `${dues.length} log · ${dues.filter((d) => d.days >= 15).length} purane`, 'warn');
   } else {
     const t = store.totals(from, Infinity, 'ghar');
@@ -828,7 +1220,10 @@ function renderSummary() {
     if (!ck) return store.state.openingCash ? `subah ke ₹${R(store.state.openingCash)} milakar · gina nahi` : 'aaj ka cash · gina nahi';
     return ck.diff === 0 ? 'gina: ✓ barabar' : `gina: ₹${R(Math.abs(ck.diff))} ${ck.diff < 0 ? 'kam' : 'zyada'}`;
   }
-  function card(label, value, sub, cls = '') { return `<div class="stat ${cls}"><small>${label}</small><b>${value}</b><span>${sub}</span></div>`; }
+  function card(label, value, sub, cls = '', act = '') {
+    const a = act ? ` role="button" tabindex="0" data-act="${act}"` : '';
+    return `<div class="stat ${cls}"${a}><small>${label}${act ? ' ✏️' : ''}</small><b>${value}</b><span>${sub}</span></div>`;
+  }
 }
 
 function tabsFor(book) { return book === 'dukaan' ? [['khata', '📒 Khata'], ['entries', '🧾 Entries'], ['report', '📄 Record']] : [['entries', '🧾 Kharche'], ['cats', '📊 Categories']]; }
@@ -894,12 +1289,14 @@ function renderBook() {
   $('#shopName').textContent = ui.book === 'ghar' ? 'ghar ka kharcha' : store.state.shopName;
 }
 
-function renderAll() { renderBook(); renderSummary(); renderPanel(); renderExamples(); }
+function renderAll() { renderBook(); renderSummary(); renderPanel(); renderExamples(); renderBackupNote(); }
 
 let toastTimer;
-function toast(text, withUndo = false) {
+function toast(text, action = false) {
   const t = $('#toast');
-  t.innerHTML = `<span>${esc(text)}</span>${withUndo ? '<button data-act="undo">Undo</button>' : ''}`;
+  const btn = action === true ? '<button data-act="undo">Undo</button>'
+    : action ? `<button data-act="${action.act}" data-id="${esc(action.id || '')}">${esc(action.label)}</button>` : '';
+  t.innerHTML = `<span>${esc(text)}</span>${btn}`;
   t.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.add('hidden'), 5000);
@@ -920,7 +1317,7 @@ function renderPad() {
   const e = s.entry;
   let body = '';
   if (s.step === 'intent') {
-    const opts = ui.book === 'dukaan' ? ['sale', 'credit_given', 'payment_received', 'purchase', 'expense'] : ['expense', 'income', 'credit_given', 'payment_received'];
+    const opts = ui.book === 'dukaan' ? ['sale', 'credit_given', 'payment_received', 'purchase', 'expense', 'cash_out'] : ['expense', 'income', 'credit_given', 'payment_received'];
     body = `<h3>Kya likhna hai?</h3><div class="grid">${opts.map((k) => `<button class="big" data-pad="intent" data-v="${k}"><span>${ICON[k]}</span>${LABEL[k]}</button>`).join('')}</div>`;
   } else if (s.step === 'amount') {
     body = `<h3>${ICON[e.intent]} ${LABEL[e.intent]}: kitne rupaye?</h3><div class="display">₹${s.digits ? R(Number(s.digits)) : '0'}</div><div class="keys">` +
@@ -941,7 +1338,7 @@ function renderPad() {
 function padNext() {
   const s = padState, e = s.entry;
   if (s.step === 'intent') s.step = 'amount';
-  else if (s.step === 'amount') s.step = ['credit_given', 'payment_received'].includes(e.intent) ? 'person' : e.intent === 'expense' && ui.book === 'ghar' ? 'category' : e.intent === 'credit_given' ? 'done' : 'mode';
+  else if (s.step === 'amount') s.step = GALLA_ONLY.includes(e.intent) ? 'done' : ['credit_given', 'payment_received'].includes(e.intent) ? 'person' : e.intent === 'expense' && ui.book === 'ghar' ? 'category' : e.intent === 'credit_given' ? 'done' : 'mode';
   else if (s.step === 'person') s.step = e.intent === 'credit_given' ? 'done' : 'mode';
   else if (s.step === 'category') s.step = 'mode';
   else s.step = 'done';
@@ -1007,11 +1404,20 @@ function bind() {
       const c = store.customers()[Number(a.dataset.i)];
       ask.entry.person = { id: c.id, name: c.name };
       const entry = ask.entry; ask = null; route(entry);
-    } else if (act === 'brief-speak') { lastViaVoice = false; say(briefingText()); }
+    } else if (act === 'brief-speak') { lastViaVoice = false; say(briefingText(), { cloud: 'prefer' }); }
     else if (act === 'cust-new') openCustomerForm();
     else if (act === 'cust-open') openCustomer(a.dataset.id);
     else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
     else if (act === 'print') window.print();
+    else if (act === 'entry-open') openEntry(a.dataset.id);
+    else if (act === 'restore') { const r = store.restoreEntry(a.dataset.id); $('#toast').classList.add('hidden'); if (!r.error) { renderAll(); toast(`↩ Wapas aa gayi: ${describe(r.entry)}`); } }
+    else if (act === 'fix-open') { const id = pending?.entryId; cancelAll(); if (id) openEntry(id); }
+    else if (act === 'opening-edit') openingForm();
+    else if (act === 'backup-share') shareBackup();
+    else if (act === 'backup-file') downloadBackup();
+    else if (act === 'backup-csv') downloadCSV();
+    else if (act === 'backup-restore') $('#restoreFile').click();
+    else if (act === 'voice-log') downloadVoiceLog();
   });
   $('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
 
@@ -1020,6 +1426,8 @@ function bind() {
     if (!f) return;
     ev.preventDefault();
     if (f.dataset.form === 'cust') { if (cust) saveCustForm(f); return; }
+    if (f.dataset.form === 'entry') { if (ent) saveEntryForm(f); return; }
+    if (f.dataset.form === 'opening') { const a = readAmount(f.querySelector('input').value); if (a != null) doOpening(a); return; }
     const v = f.querySelector('input').value.trim();
     if (!v) return;
     stopSpeaking(); listening?.abort();
@@ -1053,11 +1461,19 @@ function bind() {
   window.addEventListener('offline', () => $('#netPill').classList.remove('hidden'));
   if (!navigator.onLine) $('#netPill').classList.remove('hidden');
   $('#cust').addEventListener('click', onCustClick);
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (cust) closeCust(); else { closePad(); cancelAll(); } } });
+  $('#entry').addEventListener('click', onEntryClick);
+  $('#restoreFile').addEventListener('change', restoreFromFile);
+  // Keyboard users: Enter/Space on tappable rows and cards.
+  document.addEventListener('keydown', (ev) => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); }
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (ent) closeEntry(); else if (cust) closeCust(); else { closePad(); cancelAll(); } } });
 }
 
 bind();
 renderAll();
+// Ask the browser not to clear Bolo's data when the phone runs low on space.
+navigator.storage?.persist?.().catch(() => {});
 checkAI();
 // Morning briefing: shown once a day when the app opens (browsers only allow speech after a tap, so 🔊 Suno plays it).
 {
