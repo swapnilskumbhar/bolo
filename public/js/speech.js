@@ -17,6 +17,11 @@ export const isIOS = () => IOS;
 /* Debug log: open the app with ?debug to see what the mic and voice are doing, on the phone itself. */
 const DEBUG = /[?&]debug\b/.test(globalThis.location?.search || '');
 const t0dbg = Date.now();
+// iPhone test switches: ?nospeak (no voice read-back at all), ?onerec (reuse one recognizer).
+const FLAG = (k) => new RegExp('[?&]' + k + '(=|&|$)').test(globalThis.location?.search || '');
+const NOSPEAK = FLAG('nospeak');
+const ONEREC = FLAG('onerec');
+let sharedRec = null;
 export function dbg(msg) {
   if (!DEBUG) return;
   const line = ((Date.now() - t0dbg) / 1000).toFixed(1) + 's ' + msg;
@@ -94,7 +99,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
   const recorder = record ? startRecorder({ maxMs: maxMs + 1000 }) : null;
   const promise = new Promise((resolve, reject) => {
     if (!Rec) { const e = new Error('Speech recognition not supported'); e.code = 'unsupported'; recorder?.stop(); reject(e); return; }
-    rec = new Rec();
+    rec = IOS && ONEREC ? (sharedRec ||= new Rec()) : new Rec();
     rec.lang = lang;
     rec.interimResults = true;
     // Keep listening through short pauses ("Aaj 4500 ki bikri… 3000 cash…"); we stop
@@ -160,6 +165,8 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       if (settled) return;
       settled = true;
       cleanup();
+      // iPhone can keep the mic open after onend, which mutes our voice and starves the next listen.
+      if (IOS && !ONEREC) { try { rec.abort(); } catch { /* already closed */ } }
       if (finalText.trim()) { promise.alternatives = alternatives(); resolve(finalText.replace(/\s+/g, ' ').trim()); }
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
     }
@@ -321,7 +328,7 @@ async function speakLocal(text, lang) {
   const s = globalThis.speechSynthesis;
   // Safari drops an utterance queued right after cancel(), and right after the mic closes the
   // iPhone is still switching from recording to playback. Give it a moment.
-  if (IOS) { if (s.speaking || s.pending) { s.cancel(); await pause(120); } await pause(250); loadVoices(); }
+  if (IOS) { if (s.speaking || s.pending) { s.cancel(); await pause(120); } await pause(500); loadVoices(); }
   else s.cancel();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
@@ -368,6 +375,7 @@ async function speakCloud(text, lang) {
  */
 export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {}) {
   if (!text) return;
+  if (NOSPEAK) { dbg('voice: skipped (?nospeak)'); return; }
   stopSpeaking();
   const useCloud = cloud.url && (mode === 'prefer' || (mode === 'auto' && !hasLocalVoice(lang)));
   if (useCloud) {

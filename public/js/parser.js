@@ -631,7 +631,17 @@ export function findPhone(text) {
   return null;
 }
 
+// iPhone dictation can glue a number word to digits: "Panch0", "पांच00". Read the word as its digit
+// and keep the digits after it: "Panch00" -> 500, "Panch0" -> 50.
+function fixMixedNumbers(text) {
+  return String(text || '').replace(/(^|\s)([\p{L}\p{M}]+)(\d+)(?=\s|$|[,.!?])/gu, (m, sp, word, digits) => {
+    const v = NUM.get(canon(transliterate(word)));
+    return Number.isInteger(v) && v >= 1 && v <= 9 ? `${sp}${v}${digits}` : m;
+  });
+}
+
 export function parse(text, ctx = {}) {
+  text = fixMixedNumbers(text);
   const book = ctx.mode === 'ghar' ? 'ghar' : 'dukaan';
   const customers = ctx.customers || [];
   const phoneHit = findPhone(text);

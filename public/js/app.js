@@ -1418,7 +1418,7 @@ function bind() {
   for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true });
   if (/[?&]debug\b/.test(location.search)) {
     document.body.insertAdjacentHTML('beforeend', '<pre id="dbg" style="position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;margin:0;padding:6px 8px;background:#111;color:#7f7;font:11px/1.35 monospace;z-index:9999;white-space:pre-wrap"></pre>');
-    dbg('debug on · ios=' + isIOS() + ' · ' + navigator.userAgent.slice(0, 90));
+    dbg('debug on · ios=' + isIOS() + ' · ' + location.search + ' · ' + navigator.userAgent.slice(0, 90));
   }
   if (isIOS()) {
     $('#mic').addEventListener('click', () => { dbg('tap: mic (listening=' + !!listening + ')'); if (listening) listening.stop(); else startListening(); });
