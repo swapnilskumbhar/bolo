@@ -13,6 +13,16 @@ export const canListen = () => !!Rec;
 const NAV = globalThis.navigator || {};
 const IOS = /iP(hone|ad|od)/.test(NAV.userAgent || '') || (NAV.platform === 'MacIntel' && NAV.maxTouchPoints > 1);
 export const isIOS = () => IOS;
+
+/* Debug log: open the app with ?debug to see what the mic and voice are doing, on the phone itself. */
+const DEBUG = /[?&]debug\b/.test(globalThis.location?.search || '');
+const t0dbg = Date.now();
+export function dbg(msg) {
+  if (!DEBUG) return;
+  const line = ((Date.now() - t0dbg) / 1000).toFixed(1) + 's ' + msg;
+  const box = globalThis.document?.getElementById('dbg');
+  if (box) { box.textContent = (line + '\n' + box.textContent).slice(0, 4000); }
+}
 export const canSpeak = () => 'speechSynthesis' in globalThis;
 export const canRecord = () => !!(globalThis.MediaRecorder && globalThis.navigator?.mediaDevices?.getUserMedia);
 
@@ -97,7 +107,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     let silence = null;
     let started = false, endGuard = null;
     // If the browser never says it ended (seen on iPhone), end it ourselves so the mic never stays stuck.
-    stopNow = () => { try { rec.stop(); } catch { /* stopped */ } if (!endGuard) endGuard = setTimeout(finish, 1200); };
+    stopNow = () => { try { rec.stop(); } catch { /* stopped */ } if (!endGuard) endGuard = setTimeout(() => finish(null), 1200); };
     abortNow = () => {
       try { rec.abort(); } catch { /* stopped */ }
       setTimeout(() => { if (settled) return; settled = true; cleanup(); const e = new Error('aborted'); e.code = 'aborted'; reject(e); }, 800);
@@ -106,11 +116,12 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     // Started but never came alive (mic busy, or Safari refused a start without a tap).
     const startGuard = setTimeout(() => {
       if (started || settled) return;
+      dbg('mic: never started (5s guard)');
       settled = true; cleanup();
       try { rec.abort(); } catch { /* stopped */ }
       const e = new Error('recognition did not start'); e.code = 'busy'; reject(e);
     }, 5000);
-    rec.onstart = () => { started = true; clearTimeout(startGuard); onStart(); };
+    rec.onstart = () => { started = true; clearTimeout(startGuard); dbg('mic: started'); onStart(); };
     rec.onresult = (ev) => {
       let interim = '';
       segments = [];
@@ -135,6 +146,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     };
     const cleanup = () => { clearTimeout(silence); clearTimeout(hardStop); clearTimeout(startGuard); clearTimeout(endGuard); recorder?.stop(); };
     rec.onerror = (ev) => {
+      dbg('mic: error ' + ev.error + (settled ? ' (ignored)' : ''));
       if (settled) return;
       if (ev.error === 'no-speech' && finalText.trim()) return; // we already have words; onend resolves
       settled = true;
@@ -143,7 +155,8 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       e.code = ev.error === 'service-not-allowed' ? 'not-allowed' : ev.error;
       reject(e);
     };
-    function finish() {
+    function finish(ev) {
+      dbg('mic: ' + (ev ? 'onend' : 'end forced by guard') + (settled ? ' (ignored)' : '') + ' text="' + finalText.trim() + '"');
       if (settled) return;
       settled = true;
       cleanup();
@@ -151,7 +164,8 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
     }
     rec.onend = finish;
-    try { rec.start(); } catch (err) { settled = true; cleanup(); err.code = 'busy'; reject(err); }
+    dbg('mic: start() lang=' + lang + ' continuous=' + rec.continuous);
+    try { rec.start(); } catch (err) { dbg('mic: start() threw ' + err.message); settled = true; cleanup(); err.code = 'busy'; reject(err); }
   });
   promise.recording = recorder ? recorder.done : Promise.resolve(null);
   promise.stop = () => stopNow();
@@ -282,10 +296,11 @@ export function setCloudVoice(url) { cloud.url = url || null; }
  * iPhone Safari stays silent unless the first speech starts inside a tap. Call this from the first
  * tap: it speaks nothing (volume 0) and plays a silent clip, which unlocks both voices for the page.
  */
-let unlocked = false;
-export function unlockAudio() {
-  if (unlocked) return;
-  unlocked = true;
+let voiceWorked = false, unlockTries = 0;
+export function unlockAudio(ev) {
+  if (voiceWorked || unlockTries >= 20) return;
+  unlockTries++;
+  dbg('voice: unlock on ' + (ev?.type || '?'));
   try {
     if (canSpeak()) {
       const u = new SpeechSynthesisUtterance(' ');
@@ -315,10 +330,13 @@ async function speakLocal(text, lang) {
     u.rate = 0.98;
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
-    u.onend = finish;
-    u.onerror = finish;
+    u.onstart = () => { voiceWorked = true; dbg('voice: playing'); };
+    u.onend = () => { dbg('voice: ended'); finish(); };
+    u.onerror = (e) => { dbg('voice: error ' + (e?.error || '')); finish(); };
     // Some browsers never fire onend; don't hang the voice loop.
-    setTimeout(finish, Math.min(15000, 1500 + text.length * 90));
+    setTimeout(() => { if (!done) dbg('voice: no end event, timed out'); finish(); }, Math.min(15000, 1500 + text.length * 90));
+    dbg('voice: speak "' + text.slice(0, 30) + '" voice=' + (v ? v.name : 'none') + ' voices=' + voices.length + ' speaking=' + s.speaking + ' paused=' + s.paused);
+    if (s.paused) s.resume(); // iPhone can leave the queue paused
     s.speak(u);
   });
 }
@@ -353,7 +371,7 @@ export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {})
   stopSpeaking();
   const useCloud = cloud.url && (mode === 'prefer' || (mode === 'auto' && !hasLocalVoice(lang)));
   if (useCloud) {
-    try { await speakCloud(text, lang); return; } catch { /* fall back to the phone voice */ }
+    try { dbg('voice: cloud "' + text.slice(0, 30) + '"'); await speakCloud(text, lang); dbg('voice: cloud done'); return; } catch (e) { dbg('voice: cloud failed ' + e.message); }
   }
   await speakLocal(text, lang);
 }
