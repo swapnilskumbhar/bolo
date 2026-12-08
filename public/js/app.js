@@ -1150,7 +1150,15 @@ async function startListening() {
   const waitingReply = !!(pending || ask);
   // Record alongside Chrome only if cloud hearing is on and this phone can share the mic.
   const record = ai.stt && canRecord() && pref('bolo.recMode', 'parallel') === 'parallel';
-  const l = listenOnce({ lang: ui.lang, onInterim: showLive, record });
+  // Waiting for "Sahi hai?": a clear "haan" (or a lone "nahi") needs no long pause before Bolo acts.
+  // A "nahi" followed by more words ("nahi, 600") still waits, since a correction may be coming.
+  const quickStop = waitingReply ? (t) => {
+    const yn = yesNo(t);
+    if (yn.answer === 'yes') return 350;
+    if (yn.answer === 'no' && !yn.rest) return 700;
+    return null;
+  } : null;
+  const l = listenOnce({ lang: ui.lang, onInterim: showLive, record, quickStop });
   listening = l;
   try {
     const text = await l;

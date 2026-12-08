@@ -43,7 +43,8 @@ export function transliterate(text) {
     if (d >= 0) { out += d; syl = 0; continue; }
     if (VOWELS[c] !== undefined) { out += VOWELS[c]; syl++; continue; }
     if (isCons(c)) {
-      let base = CONS[c];
+      // व joined to a consonant sounds "w": स्वप्निल -> Swapnil, अश्विनी -> Ashwini.
+      let base = c === 'व' && ch[i - 1] === VIRAMA ? 'w' : CONS[c];
       let j = i + 1;
       if (ch[j] === NUKTA) { base = NUKTA_CONS[c] ?? base; j++; }
       const nx = ch[j];

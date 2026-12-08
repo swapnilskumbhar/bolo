@@ -93,7 +93,9 @@ export function startRecorder({ autoStop = false, silenceMs = 1500, maxMs = 2000
  * Rejects with an Error whose .code is no-speech | not-allowed | network | aborted | audio-capture | unsupported.
  * With `record: true` the audio is recorded at the same time; `promise.recording` resolves with it.
  */
-export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () => {}, silenceMs = 1500, maxMs = 20000, record = false } = {}) {
+// quickStop(text) may return a shorter wait (ms) for what was heard so far: a plain "haan" needs no
+// 1.5 s of silence before Bolo acts. Without it, the usual silence rule applies.
+export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () => {}, silenceMs = 1500, maxMs = 20000, record = false, quickStop = null } = {}) {
   let rec;
   let stopNow = () => {}, abortNow = () => {};
   const recorder = record ? startRecorder({ maxMs: maxMs + 1000 }) : null;
@@ -107,6 +109,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     rec.continuous = !IOS; // Safari's continuous mode repeats words; one phrase at a time there
     rec.maxAlternatives = 4;
     let finalText = '';
+    let interimText = ''; // words already on screen that Chrome has not made final yet
     let segments = []; // final segments, each a list of alternative transcripts
     let settled = false;
     let silence = null;
@@ -138,9 +141,12 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
           segments.push(Array.from(r, (a) => a.transcript));
         } else interim += r[0].transcript;
       }
-      onInterim((finalText + ' ' + interim).trim());
+      interimText = interim;
+      const heard = (finalText + ' ' + interim).trim();
+      onInterim(heard);
       clearTimeout(silence);
-      silence = setTimeout(stopNow, interim ? silenceMs + 700 : silenceMs);
+      const quick = quickStop?.(heard);
+      silence = setTimeout(stopNow, quick ?? (interim ? silenceMs + 700 : silenceMs));
     };
     // Other readings of the sentence: swap one segment for each of its alternatives.
     const alternatives = () => {
@@ -153,7 +159,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     rec.onerror = (ev) => {
       dbg('mic: error ' + ev.error + (settled ? ' (ignored)' : ''));
       if (settled) return;
-      if (ev.error === 'no-speech' && finalText.trim()) return; // we already have words; onend resolves
+      if (ev.error === 'no-speech' && (finalText.trim() || interimText.trim())) return; // we already have words; onend resolves
       settled = true;
       cleanup();
       const e = new Error(ev.error || 'speech error');
@@ -167,6 +173,9 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       cleanup();
       // iPhone can keep the mic open after onend, which mutes our voice and starves the next listen.
       if (IOS && !ONEREC) { try { rec.abort(); } catch { /* already closed */ } }
+      // Stopped before Chrome made the last words final (a pause inside a phone number, or a quick
+      // "haan"): keep what was already on screen instead of saying "Kuch sunai nahi diya".
+      if (interimText.trim()) { finalText = `${finalText} ${interimText}`; segments.push([interimText]); }
       if (finalText.trim()) { promise.alternatives = alternatives(); resolve(finalText.replace(/\s+/g, ' ').trim()); }
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
     }
