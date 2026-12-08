@@ -70,7 +70,7 @@ export function transliterate(text) {
 /* ------------------------------------------------------------------ */
 export function canon(w) {
   let s = String(w).toLowerCase();
-  s = s.replace(/aa+/g, 'a').replace(/ee+/g, 'i').replace(/ii+/g, 'i').replace(/oo+/g, 'u').replace(/uu+/g, 'u')
+  s = s.replace(/aa+/g, 'a').replace(/eee+/g, 'ei').replace(/ee+/g, 'i').replace(/ii+/g, 'i').replace(/oo+/g, 'u').replace(/uu+/g, 'u')
     .replace(/w/g, 'v').replace(/z/g, 'j').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/chh/g, 'ch')
     .replace(/([bcdfghjklmnprstvy])\1+/g, '$1');
   // Devanagari verb endings -ए come out as "die/lie/kie/aae/chukaae"; spell them like "diye/liye/kiye/aaye/chukaye".
@@ -88,7 +88,8 @@ const L = (s) => new Set(s.split(/\s+/).filter(Boolean).map((w) => canon(transli
 const NUM_WORDS = {
   ek: 1, one: 1, do: 2, two: 2, teen: 3, tin: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5,
   chhe: 6, chhah: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10,
-  gyarah: 11, gyara: 11, eleven: 11, barah: 12, twelve: 12, terah: 13, chaudah: 14, pandrah: 15, fifteen: 15,
+  gyarah: 11, gyara: 11, eleven: 11, barah: 12, twelve: 12, terah: 13, thirteen: 13, chaudah: 14, fourteen: 14, pandrah: 15, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
   solah: 16, satrah: 17, atharah: 18, unnis: 19, bees: 20, twenty: 20, pachees: 25, pachis: 25, tees: 30, thirty: 30,
   chalis: 40, chaalis: 40, forty: 40, pachaas: 50, pachas: 50, fifty: 50, sixty: 60, sattar: 70, seventy: 70,
   assi: 80, eighty: 80, nabbe: 90, ninety: 90,
@@ -99,11 +100,11 @@ const HINDI_NUMS = [
   'एक', 'दो', 'तीन', 'चार', 'पांच पाँच', 'छह छः छे', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह पन्द्रह',
   'सोलह', 'सत्रह', 'अठारह अट्ठारह', 'उन्नीस', 'बीस', 'इक्कीस ikkis', 'बाईस bais', 'तेईस teis', 'चौबीस chaubis', 'पच्चीस pachchis',
   'छब्बीस chhabbis', 'सत्ताईस sattais', 'अट्ठाईस atthais', 'उनतीस untis', 'तीस', 'इकतीस ikattis iktis', 'बत्तीस battis', 'तैंतीस taintis tetis',
-  'चौंतीस chauntis', 'पैंतीस paintis', 'छत्तीस chhattis', 'सैंतीस saintis', 'अड़तीस artis', 'उनतालीस untalis', 'चालीस', 'इकतालीस iktalis',
-  'बयालीस bayalis', 'तैंतालीस taintalis', 'चवालीस chavalis', 'पैंतालीस paintalis', 'छियालीस chhiyalis', 'सैंतालीस saintalis', 'अड़तालीस artalis',
+  'चौंतीस chauntis', 'पैंतीस paintis', 'छत्तीस chhattis', 'सैंतीस saintis', 'अड़तीस artis adtis', 'उनतालीस untalis', 'चालीस', 'इकतालीस iktalis',
+  'बयालीस bayalis', 'तैंतालीस taintalis', 'चवालीस chavalis', 'पैंतालीस paintalis', 'छियालीस chhiyalis', 'सैंतालीस saintalis', 'अड़तालीस artalis adtalis',
   'उनचास unchas', 'पचास', 'इक्यावन ikyavan', 'बावन bavan', 'तिरेपन tirepan', 'चौवन chauvan', 'पचपन pachpan', 'छप्पन chhappan',
   'सत्तावन sattavan', 'अट्ठावन atthavan', 'उनसठ unsath', 'साठ saath', 'इकसठ iksath', 'बासठ basath', 'तिरसठ tirsath', 'चौंसठ chaunsath',
-  'पैंसठ painsath', 'छियासठ chhiyasath', 'सड़सठ sarsath', 'अड़सठ arsath', 'उनहत्तर unhattar', 'सत्तर', 'इकहत्तर ikhattar', 'बहत्तर bahattar',
+  'पैंसठ painsath', 'छियासठ chhiyasath', 'सड़सठ sarsath sadsath', 'अड़सठ arsath adsath', 'उनहत्तर unhattar', 'सत्तर', 'इकहत्तर ikhattar', 'बहत्तर bahattar',
   'तिहत्तर tihattar', 'चौहत्तर chauhattar', 'पचहत्तर pachhattar', 'छिहत्तर chhihattar', 'सतहत्तर sathattar', 'अठहत्तर athhattar', 'उन्यासी unyasi',
   'अस्सी', 'इक्यासी ikyasi', 'बयासी bayasi', 'तिरासी tirasi', 'चौरासी chaurasi', 'पचासी pachasi', 'छियासी chhiyasi', 'सत्तासी sattasi',
   'अट्ठासी atthasi', 'नवासी navasi', 'नब्बे', 'इक्यानवे ikyanve', 'बानवे banve', 'तिरानवे tiranve', 'चौरानवे chauranve', 'पचानवे pachanve',
@@ -112,11 +113,14 @@ const HINDI_NUMS = [
 // Marathi hundreds said as one word: दीडशे (150), अडीचशे (250), दोनशे (200)...
 const MARATHI_NUMS = { 'दीडशे didshe': 150, 'अडीचशे adichshe': 250, 'शंभर shambhar': 100, 'दोनशे donshe': 200, 'तीनशे tinshe': 300,
   'चारशे charshe': 400, 'पाचशे pachshe': 500, 'सहाशे sahashe': 600, 'सातशे satshe': 700, 'आठशे athshe': 800, 'नऊशे naushe': 900 };
+// Marathi words that differ from Hindi (दोन 2, पाच 5, सहा 6, दहा 10, वीस 20, पन्नास 50, ऐंशी 80, नव्वद 90).
+const MARATHI_SMALL = { 'दोन don': 2, 'पाच pach': 5, 'सहा saha': 6, 'नऊ': 9, 'दहा daha': 10, 'वीस vis': 20, 'चाळीस': 40, 'पन्नास pannas': 50, 'ऐंशी ainshi': 80, 'नव्वद navvad': 90 };
 const NUM = new Map(Object.entries(NUM_WORDS).map(([k, v]) => [canon(k), v]));
 HINDI_NUMS.forEach((words, i) => { for (const w of L(words)) if (!NUM.has(w)) NUM.set(w, i + 1); });
 for (const [words, v] of Object.entries(MARATHI_NUMS)) for (const w of L(words)) NUM.set(w, v);
+for (const [words, v] of Object.entries(MARATHI_SMALL)) for (const w of L(words)) if (!NUM.has(w)) NUM.set(w, v);
 // Words that are numbers only when followed by sau/hazaar/a unit ("likh do" is not 2).
-const NEEDS_CONTEXT = L('do ek one chhe saat aath sat saath did adich');
+const NEEDS_CONTEXT = L('do ek one chhe saat aath sat saath did adich don');
 // 'saw', 'sow', 'sao': how English recognition often writes 'sau'.
 const MULT = new Map([['sau', 100], ['so', 100], ['saw', 100], ['sow', 100], ['sao', 100], ['hundred', 100], ['hajar', 1000], ['hazar', 1000], ['hazaar', 1000], ['hajaar', 1000],
   ['thousand', 1000], ['k', 1000], ['lakh', 100000], ['lac', 100000], ['lakhs', 100000], ['crore', 1e7], ['karod', 1e7]]
@@ -126,8 +130,8 @@ const FRAC = new Map([['dedh', 1.5], ['derh', 1.5], ['dhai', 2.5], ['dhaai', 2.5
 const MOD = new Map([['sawa', 0.25], ['sava', 0.25], ['saade', 0.5], ['sade', 0.5], ['sarhe', 0.5], ['saadhe', 0.5], ['paune', -0.25], ['pone', -0.25]]
   .map(([k, v]) => [canon(k), v]));
 
-const UNITS = L('kilo kg kgs kilogram gram grams gm litre liter ltr crate crates karet packet packets paket pack dozen darjan darzan ' +
-  'piece pieces pcs pc plate plates box dabba dabbe bori bora peti carton cartoon bottle botal cup glass jodi pair bundle gaddi bag thaila tray ' +
+const UNITS = L('kilo kilos kg kgs kilogram gram grams gm litre litres liter liters ltr crate crates karet packet packets paket pack packs dozen darjan darzan ' +
+  'piece pieces pcs pc plate plates box boxes dabba dabbe bori bora peti carton cartons cartoon bottle bottles botal cup glass jodi pair bundle gaddi bag bags sack sacks thaila tray ' +
   'क्रेट किलो केजी ग्राम लीटर पैकेट दर्जन पेटी बोरी डिब्बा डब्बा बोतल कार्टन बंडल ट्रे पीस प्लेट बॉक्स');
 const WHOLESALE_UNITS = L('crate crates karet bori bora peti carton cartoon bundle gaddi tray क्रेट पेटी बोरी कार्टन');
 const CURRENCY = L('rs rupay rupaye rupaya rupaiya rupaiye rupye rupae rupees rupee rupiya rupiye rupya rupe');
@@ -136,82 +140,85 @@ const TIME_UNITS = L('din dino days day mahine mahina month months hafte hafta w
 const CASH = L('cash kesh kaish nakad nagad nakadi haath कैश केश नकद नगद');
 const UPI = L('upi paytm petiem petm paytem phonepe fonpe fonepe gpay googlepay bhim scan scanner qr online transfer neft imps ' +
   'यूपीआई पेटीएम फोनपे फ़ोनपे गूगलपे जीपे ऑनलाइन स्कैन');
-const UPI_PHRASES = ['google pay', 'google pe', 'gugal pe', 'gugal pay', 'phone pe', 'phone pay', 'fone pe', 'net banking'].map((p) => p.split(' ').map(canon).join(' '));
+const UPI_PHRASES = ['google pay', 'google pe', 'gugal pe', 'gugal pay', 'phone pe', 'phone pay', 'fone pe', 'fon pe', 'fon pay', 'net banking'].map((p) => p.split(' ').map(canon).join(' '));
 
 const CREDIT_STRONG = L('udhar udhaar udhari udhaari likh likho likhdo likhlo likhna khata khate khatey credit ' +
-  'chadha chadhao chadhado chadhana चढ़ा चढ़ाओ चढ़ाना चढ़ादो');
-const CREDIT_WEAK = L('baki baaki bakaya pending due');
+  'chadha chadhao chadhado chadhana चढ़ा चढ़ाओ चढ़ाना चढ़ादो account खात्यावर खात्यात लिहा लिहून लिही');
+const CREDIT_WEAK = L('baki baaki bakaya pending due dues owe owes owed बाकी');
 const PAY_IN = L('mile mila mili mil aaye aaya aayi aai aaee aye aagaye aagaya aagayi jama chukaya chukaye chukayi chuka chukta lautaye lautaya ' +
-  'wapas vapas received milale milali');
+  'wapas vapas lauta lautaa लौटा received receive recieved returned cleared got credited मिळाले मिळाली आले');
 const PAY_IN_PHRASES = ['aa gaye', 'aa gaya', 'aa gayi', 'aa gae', 'aa gai', 'aa gaya hai', 'de gaya', 'de gaye', 'de gayi', 'de gae']
   .map((p) => p.split(' ').map(canon).join(' '));
-const GIVE = L('diya diye di de dedo dediya dediye deke dena diyela dile dila dili');
-const SEND = L('bheja bheje bheji bhej bhejdiya bhejdiye pathavle');
+const GIVE = L('diya diye di de dedo dediya dediye deke dena diyela dile dila dili gave give given');
+const SEND = L('bheja bheje bheji bhej bhejdiya bhejdiye pathavle sent send transferred पाठवले');
 const DID = L('kiye kiya kar kardiye kardiya kiyela kele keli kela');
-const SALE = L('becha beche bechi bech bik bika bike biki bikri bikree sale sales sold sell vikle vikla vikli vikri dhandha सेल');
+const SALE = L('becha beche bechi bech bik bika bike biki bikri bikree sale sales sold sell vikle vikla vikli vikri dhandha dhanda धंदा सेल विक्री');
 const PURCHASE = L('kharida kharide kharidi kharid kharidna purchase bought mandi stock wholesale supplier ghetle maal ' +
   'distributor agency dealer company होलसेल सप्लायर डिस्ट्रीब्यूटर एजेंसी डीलर कंपनी');
 // "Parle wale ko 2400 diye": a "-wala" is someone the shop buys from, not a customer.
-const VENDOR_MARK = L('wala wale wali vala vale vali');
+const VENDOR_MARK = L('wala wale wali vala vale vali walya valya walyala वाल्या वाल्याला वाल्याकडून');
 // Money the shop takes as goods: "maal liya", "150 ki li".
 const TOOK = L('liya liye li lie lee mangaya mangaye mangvaya');
 const EXPENSE = L('kharch kharcha kharche kharchi kharcha khaya khaye khayi khai piya piye pi laga lage lagi gaye gaya gayi gai gae ' +
-  'spent spend bill kiraya rent bhada fees bhara bhare bhari paid');
+  'spent spend bill kiraya rent bhada fees bhara bhare bhari paid safai cleaning');
 // "saamaan gaya / maal nikla" = goods went out (sale); "maal aaya / maal liya" = stock came in (purchase).
 const GOODS = L('saman samaan saamaan maal stock');
 const GOODS_OUT = L('gaya gaye gayi gai gae gya nikla nikle nikli nikal nikala chala chale bika bike biki bik');
 const GOODS_IN = L('aaya aaye aayi aya aye aagaya aagaye liya liye li mangaya mangaye mangvaya mangwaya utra utara');
-const QUERY = L('kitna kitne kitni kiti kaun kon kiska kiske kiski kisne kiske batao bata dikhao how much what which kaunsa');
-const UNDO = L('hata hatao hatado hatana mita mitao mitado undo cancel delete remove');
-const REMIND = L('yaad reminder remind whatsapp tagada');
-const REPORT = L('report record statement loan pdf');
+const QUERY = L('kitna kitne kitni kiti kaun kon kiska kiske kiski kisne kiske kis batao bata dikhao how much what which who kaunsa कोण कोणाचे कोणाचा कोणाला कोणी');
+const UNDO = L('hata hatao hatado hatana mita mitao mitado undo cancel delete remove कैंसल टाका रद्द');
+const REMIND = L('yaad reminder reminders remind whatsapp tagada रिमाइंडर रिमाइन्डर आठवण');
+const REPORT = L('report record statement loan pdf रिपोर्ट रिकॉर्ड');
 const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
 // Household income (Ghar mode): "salary aayi 50000", "tankhwah mili".
 const SALARY = L('salary salari sailri sailree selri selary saileri tankhwah tankhwa tankha tanka pagar pagaar vetan सैलरी तनख्वाह पगार वेतन');
-const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest aamdani amdani')]);
+const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest aamdani amdani बोनस credited')]);
 // Managing customers by voice: "Naya grahak Raju, number 98...", "Imran ka number ...", "Raju ko hata do", "Sunita ka hisaab dikhao".
 const CUST = L('grahak graahak grahaak customer party');
-const ADD_WORDS = L('naya naye nayi new add jodo jod jodna banao');
+const ADD_WORDS = L('naya naye nayi new add jodo jod jodna banao नवीन navin');
 const PHONE_WORDS = L('number nambar numbar nanbar mobile mobail phone contact');
-const REMOVE = L('hata hatao hatado hatana mita mitao mitado delete remove nikalo band');
-const SHOW = L('dikhao dikha dikhado kholo khol open');
-const DETAIL = L('hisab hisaab khata details detail entries record');
+const REMOVE = L('hata hatao hatado hatana mita mitao mitado delete remove nikalo band टाका टाक');
+const SHOW = L('dikhao dikha dikhado kholo khol open show दाखवा दाखव');
+const DETAIL = L('hisab hisaab khata details detail entries record account हिशोब हिशेब');
 // End-of-day cash count ("galle mein 3150 hain") and the morning briefing ("aaj ka haal batao").
-const GALLA = L('galla galle gala gale gali galli drawer');
-const COUNT = L('gin gina gine gini ginti ginke ginliye count counting milan milao');
-const BRIEF = L('haal hal briefing summary saransh khabar');
+const GALLA = L('galla galle gala gale gali galli drawer till गल्ला गल्ल्यात गल्ल्यातून गल्ल्याला गल्ल्यामध्ये');
+const COUNT = L('gin gina gine gini ginti ginke ginliye count counted counting milan milao मोजले मोजली मोजून');
+const BRIEF = L('haal hal briefing summary saransh khabar समरी');
 // Cash taken out of / put into the drawer, and the morning float.
-const TAKE_OUT = L('nikale nikala nikali nikalo nikal nikaale nikaala uthaye uthaya nikle');
-const PUT_IN = L('dale dala dali daale daala dalo rakhe rakha rakhi jode joda');
-const BANK_HOME = L('bank ghar बैंक घर');
-const OPENING = L('subah shuru opening start savere');
+const TAKE_OUT = L('nikale nikala nikali nikalo nikal nikaale nikaala uthaye uthaya nikle took take taken out withdrew withdraw काढले काढली काढून');
+const PUT_IN = L('dale dala dali daale daala dalo rakhe rakha rakhi jode joda put added kept टाकले टाकली ठेवले ठेवली');
+const BANK_HOME = L('bank ghar home बैंक घर');
+const OPENING = L('subah shuru opening start started savere morning सकाळी');
 // Fixing an old entry: "Sunita wali entry 300 nahi 350 thi", "Imran ki entry hata do".
 const ENTRY = L('entry entri entries एंट्री इंट्री');
 const CHANGE = L('badlo badal badla badli badaldo change edit sudharo sudhar');
-const LAST = L('last pichli pichla pichhli pichhla aakhri akhri');
+const LAST = L('last pichli pichla pichhli pichhla aakhri akhri शेवटची शेवटचा शेवटचे मागची मागचा मागील');
 const BACKUP = L('backup bakup bekap बैकअप');
 
-const HONORIFIC = L('bhai ji bhaiya didi aunty uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
+const HONORIFIC = L('bhai ji bhaiya didi aunty aunti anti आंटी uncle sahab saheb seth bhabhi chacha kaka tai mausi dada madam sir');
 const STRONG_POST = L('ne ko');
-const WEAK_POST = L('ka ke ki se la na kade kadun chi che cha sathi');
+const WEAK_POST = L('ka ke ki se la na kade kadun chi che cha chya sathi s');
 
 // Category words for spends (also used to stop items being read as names).
 const CATEGORY_WORDS = {
-  'Food': 'momos momo momoj samosa chai coffee khana khane nashta lunch dinner breakfast pizza burger biryani thali dosa idli vada pav ' +
-    'bhaji chaat golgappe panipuri maggi chips icecream mithai sweets juice colddrink lassi paratha roti sandwich roll chowmein noodles',
+  'Food': 'food momos momo momoj samosa chai coffee khana khane nashta lunch dinner breakfast pizza burger biryani thali dosa idli vada pav ' +
+    'chaat golgappe panipuri maggi chips icecream mithai sweets juice colddrink lassi paratha roti sandwich roll chowmein noodles',
   'Food delivery': 'zomato jomato zomaito swiggy svigi',
-  'Travel': 'auto oto rickshaw riksha uber ola rapido cab taxi petrol diesel bus metro train ticket toll parking',
-  'Bills': 'bijli light electricity recharge mobile wifi internet kiraya rent gas cylinder pani water emi dth',
+  'Travel': 'fare auto oto rickshaw riksha uber ola rapido cab taxi petrol diesel bus metro train ticket toll parking',
+  'Bills': 'bijli light electricity recharge mobile wifi internet kiraya rent gas cylinder pani water emi dth bill bil ' +
+    'लाइट लाईट बिजली रिचार्ज किराया भाडे भाडं वीज',
   'Shopping': 'amazon flipkart myntra meesho kapde kapda shirt shoes jeans saree',
-  'Groceries': 'sabzi sabji ration kirana doodh milk blinkit zepto bigbasket atta chawal dal',
+  'Groceries': 'vegetable vegetables sabzi sabji bhaji bhajipala ration kirana doodh milk blinkit zepto bigbasket atta chawal dal भाजी किराणा दूध',
   'Health': 'dawai dawa davai medicine doctor doktar daktar dactor hospital aspatal haspatal chemist clinic test',
   'Education': 'school schul skul tuition tution coaching college kitab kitabe books uniform स्कूल ट्यूशन कोचिंग कॉलेज किताब',
   'Staff': 'helper helpar naukar ladka ladke larka larke chhotu staff worker karigar kamwali kaamwali maid driver watchman chaukidar ' +
-    'chowkidar mistri dhobi हेल्पर नौकर लड़का लड़के कामवाली ड्राइवर चौकीदार कारीगर',
+    'chowkidar mistri dhobi boy shopboy kamgar kamgara कामगार कामगारा हेल्पर नौकर लड़का लड़के कामवाली ड्राइवर चौकीदार कारीगर',
   'Family': 'mummy mummi mammi mumma mom papa pappa daddy beta beti bachche bachcho bachon behen bahen wife biwi patni husband ' +
-    'nani dadi नाना मम्मी पापा बेटा बेटी बच्चों बच्चे बहन बीवी पत्नी पति नानी दादी',
+    'nani dadi aai mata baba आई बाबा नाना मम्मी पापा बेटा बेटी बच्चों बच्चे बहन बीवी पत्नी पति नानी दादी',
 };
+// "Ordered food on Zomato" is food delivery; "mummy ki dawai" is health, not family.
+const pickCat = (list) => { const cs = list.filter(Boolean); return cs.find((c) => c === 'Food delivery') || cs.find((c) => c !== 'Family') || cs[0] || null; };
 const CATEGORY = new Map();
 for (const [cat, words] of Object.entries(CATEGORY_WORDS)) for (const w of L(words)) CATEGORY.set(w, cat);
 const ITEM_WORDS = L('tamatar pyaz pyaaz aloo gobhi bhindi mirchi adrak lehsun dhaniya cheeni chini sugar tel oil sabun soap biscuit bread ' +
@@ -224,24 +231,47 @@ const COMMON = L('aaj aj kal abhi maine mene mai main mein me mujhe mujhko humne
   'at by with my i it rs sab sabko sabka sabhi total please plz paisa paise paisay pesa payment raqam rakam usne usko unko unhone apne apna ' +
   'mera meri hamara hamari tera aapka aap tum kuch thoda jyada zyada kam upar niche ka ke ki ko ne se phir fir then plus ani tatha hisab ' +
   'hisaab last pichla pichli wala entry abhi abhi kitna kaise kya dilao dila bhejo bhej message msg hai kar karo karna diye gaye aaj ' +
-  'today yesterday is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar men mai mein me main ' +
+  'today yesterday this week is iss us uss ye saare sare bas sirf only and or ya pura pure poore poora full gaya ek baar men mai mein me main ' +
   'saman samaan saamaan maal cheez nikla nikle nikli nikal utra mangaya ' +
   'haan han haa hanji haanji hmm subah shaam sham raat dopahar savere tak baad baadme pement denge dega degi dungi dunga arre are ' +
-  'पेमेंट सुबह शाम रात दोपहर अरे');
+  'पेमेंट सुबह शाम रात दोपहर अरे झाला झाली झाले umm um uh hmmm okay ok so well acha accha achha theek thik goods worth ' +
+  'the day by from for into ki has money everyone everybody all galti galati suno suniye dekho dekhiye ऐका बरं bara baran achha achcha walon valon');
 
 const STOP = new Set([...COMMON, ...UNITS, ...CURRENCY, ...TIME_UNITS, ...CASH, ...UPI, ...CREDIT_STRONG, ...CREDIT_WEAK, ...PAY_IN,
   ...GIVE, ...SEND, ...DID, ...SALE, ...PURCHASE, ...EXPENSE, ...QUERY, ...UNDO, ...REMIND, ...REPORT, ...CORRECTION, ...NEG,
   ...HONORIFIC, ...STRONG_POST, ...WEAK_POST, ...NUM.keys(), ...MULT.keys(), ...FRAC.keys(), ...MOD.keys(),
   ...INCOME, ...CUST, ...ADD_WORDS, ...PHONE_WORDS, ...REMOVE, ...SHOW, ...VENDOR_MARK, ...TOOK, ...TAKE_OUT, ...PUT_IN, ...OPENING,
   ...ENTRY, ...CHANGE, ...LAST, ...BACKUP, ...L('dilao gae gai aa a naam')]);
-const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS]);
+const NOT_A_NAME = new Set([...STOP, ...CATEGORY.keys(), ...ITEM_WORDS, ...GALLA, ...COUNT, ...BRIEF, ...BANK_HOME, ...SHOW, ...DETAIL,
+  ...L('mahine mahina month mahinyat kal yesterday kaal hafte hafta week aathvadyat')]);
 
+const P_MONTH = L('mahine mahina month mahinyat महिन्यात महीने');
+const P_YESTERDAY = L('kal yesterday kaal काल कल');
+const P_WEEK = L('hafte hafta week aathvadyat आठवड्यात हफ्ते हफ़्ते');
 const CONJ = L('aur and plus phir fir then ani tatha');
 
 /* ------------------------------------------------------------------ */
 /* 4. Tokens                                                           */
 /* ------------------------------------------------------------------ */
+const DEV_SUFFIXES = ['कडून', 'कडे', 'च्या', 'साठी', 'ने', 'ला', 'चा', 'ची', 'चे'];
+function splitDevSuffix(text) {
+  return String(text || '').split(/(\s+)/).map((w) => {
+    if (!/[ऀ-ॿ]/.test(w)) return w;
+    const whole = canon(transliterate(w));
+    if (NOT_A_NAME.has(whole) || GALLA.has(whole) || VENDOR_MARK.has(whole) || NUM.has(whole)) return w;
+    for (const suf of DEV_SUFFIXES) {
+      if (!w.endsWith(suf)) continue;
+      const stem = w.slice(0, -suf.length);
+      const sc = canon(transliterate(stem));
+      if (sc.length < 3 && !CATEGORY.has(sc)) continue;
+      return `${stem} ${suf}`;
+    }
+    return w;
+  }).join('');
+}
+
 export function normalize(text) {
+  text = splitDevSuffix(text);
   // Words that were spoken/written in Devanagari, so new names can be spelled the usual way ("राहुल" -> "Rahul", not "Raahul").
   const dev = new Set(String(text || '').split(/\s+/).filter((w) => /[ऀ-ॿ]/.test(w))
     .map((w) => transliterate(w).toLowerCase().replace(/[^a-z]/g, '')).filter(Boolean));
@@ -252,7 +282,9 @@ export function normalize(text) {
   do { prev = s; s = s.replace(/(\d),(\d{2,3})(?!\d)/, '$1$2'); } while (s !== prev);
   s = s.replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2');
   s = s.replace(/(^|[^\d])\.|\.(?!\d)/g, '$1 , ').replace(/[,;!?|:]/g, ' , ').replace(/[^a-z0-9.\s,]/g, ' ');
-  const tokens = s.split(/\s+/).filter(Boolean).map((raw) => (raw === ',' ? { type: 'sep', raw, c: ',' } : { type: 'word', raw: dev.has(raw) ? plainSpelling(raw) : raw, c: canon(raw) }));
+  const tokens = s.split(/\s+/).filter(Boolean).map((raw) => (raw === ',' ? { type: 'sep', raw, c: ',' } : { type: 'word', raw: dev.has(raw) ? plainSpelling(raw) : raw, c: canon(raw), dev: dev.has(raw) }));
+  // Marathi "आईला" (to mother) is not "aai" (came).
+  tokens.forEach((t, i) => { if (t.c === 'ai' && t.dev && POST_MAP[tokens[i + 1]?.c]) t.c = 'mata'; });
   // "google pay", "phone pe" -> one UPI word
   for (let i = 0; i < tokens.length - 1; i++) {
     if (UPI_PHRASES.includes(`${tokens[i].c} ${tokens[i + 1].c}`)) {
@@ -273,6 +305,8 @@ function plainValue(t) {
   if (FRAC.has(t.c)) return FRAC.get(t.c);
   return null;
 }
+// English units only ("sixty seven"); Hindi "bees do" is not 22.
+const NUM_HINDI_UNIT = L('do ek teen tin char chaar paanch panch chhe saat aath nau');
 function hasNumContext(toks, j) {
   const n = toks[j + 1];
   return !!n && n.type === 'word' && (MULT.has(n.c) || UNITS.has(n.c) || CURRENCY.has(n.c) || n.c === 'rs');
@@ -289,11 +323,18 @@ function readNumber(toks, i) {
     if (t.type !== 'word') break;
     const v = plainValue(t);
     if (v !== null) {
+      // English "sixty seven": a tens word followed by a unit word.
+      if (lastPlain && cur >= 20 && cur < 100 && cur % 10 === 0 && v < 10 && Number.isInteger(v) && /^[a-z]+$/.test(t.c) && !NUM_HINDI_UNIT.has(t.c)) { cur += v; j++; continue; }
       if (lastPlain) break;
-      if (NEEDS_CONTEXT.has(t.c) && !hasNumContext(toks, j)) break;
+      // "char sau saath": once sau/hazaar has been said, "saath" is 60, not "with".
+      const kaAfter = ['ka', 'ki', 'ke'].includes(toks[j + 1]?.c) && !['ke', 'ki'].includes(toks[j - 1]?.c) && v >= 6;
+      if (NEEDS_CONTEXT.has(t.c) && !hasNumContext(toks, j) && !kaAfter && !(lastMult < Infinity && cur === null && v < lastMult && v >= 10)) break;
       if (consumed && cur === null && v >= lastMult) break;
       cur = v; lastPlain = true; consumed = true; j++; continue;
     }
+    // English "seven hundred and fifty".
+    if (t.c === 'and' && consumed && cur === null && lastMult < Infinity && plainValue(toks[j + 1]) !== null && plainValue(toks[j + 1]) < lastMult &&
+      !MULT.has(toks[j + 2]?.c)) { j++; continue; }
     const m = MULT.get(t.c);
     if (m && (consumed || hasMod || !['so', 'k', 'sav', 'sov', 'sao'] // canonical forms of so, k, saw, sow, sao
       .includes(t.c))) {
@@ -325,11 +366,17 @@ function numberize(tokens) {
 // "Ramesh ko 500, sorry 600" -> drop 500. Returns index in the new list where the correction starts.
 function applyCorrection(toks) {
   let marker = -1;
+  const nameLike = (x) => x?.type === 'word' && /^[a-z]+$/.test(x.c) && x.c.length >= 2 && !NOT_A_NAME.has(x.c);
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (t.type !== 'word') continue;
+    let n = i + 1;
+    while (toks[n]?.type === 'sep') n++;
+    let p = i - 1;
+    while (toks[p]?.type === 'word' && HONORIFIC.has(toks[p].c)) p--;
     if (CORRECTION.has(t.c)) marker = i;
-    else if (NEG.has(t.c) && (toks[i + 1]?.type === 'num' || (NEG.has(toks[i + 1]?.c) && i + 1 < toks.length))) marker = i;
+    else if (NEG.has(t.c) && (toks[n]?.type === 'num' || (NEG.has(toks[n]?.c) && toks.slice(n + 1).some((x) => x.type === 'num')))) marker = i;
+    else if (NEG.has(t.c) && i > 0 && nameLike(toks[p]) && toks.slice(n).some(nameLike)) marker = i;
     // "Sunita ko nahi, Imran ko 300": the person is being corrected.
     else if (NEG.has(t.c) && i > 1 && ['ko', 'ne', 'ka', 'ke', 'ki', 'se', 'la'].includes(toks[i - 1]?.c) && toks[i - 2]?.type === 'word' &&
       toks.slice(i + 1).some((x) => x.type === 'word' && !NEG.has(x.c))) marker = i;
@@ -367,7 +414,7 @@ function classifyNums(toks) {
 /* 5. Names                                                            */
 /* ------------------------------------------------------------------ */
 export function nameKey(w) {
-  const s = canon(w).replace(/sh/g, 's').replace(/th/g, 't').replace(/dh/g, 'd').replace(/bh/g, 'b').replace(/kh/g, 'k')
+  const s = canon(w).replace(/x/g, 'ks').replace(/sh/g, 's').replace(/th/g, 't').replace(/dh/g, 'd').replace(/bh/g, 'b').replace(/kh/g, 'k')
     .replace(/gh/g, 'g').replace(/jh/g, 'j').replace(/ch/g, 'c');
   return s[0] + s.slice(1).replace(/[aeiou]/g, '');
 }
@@ -382,27 +429,42 @@ function lev(a, b) {
 function similar(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
-  return Math.min(a.length, b.length) >= 4 && lev(a, b) <= 1;
+  return Math.min(a.length, b.length) >= 4 && a[0] === b[0] && lev(a, b) <= 1;
 }
-const SUFFIX_POST = [['kadun', 'se'], ['kdun', 'se'], ['kade', 'ka'], ['kde', 'ka'], ['sathi', 'ko'], ['ne', 'ne'], ['la', 'ko'], ['na', 'ko'], ['ko', 'ko'],
+const SUFFIX_POST = [['kadun', 'se'], ['kdun', 'se'], ['kade', 'ka'], ['kde', 'ka'], ['chya', 'ka'], ['sathi', 'ko'], ['ne', 'ne'], ['la', 'ko'], ['na', 'ko'], ['ko', 'ko'],
   ['che', 'ka'], ['chi', 'ka'], ['cha', 'ka'], ['ka', 'ka'], ['ke', 'ka'], ['ki', 'ka'], ['ji', null]];
 const titleCase = (s) => s.replace(/\b[a-z]/g, (m) => m.toUpperCase());
 
 function customerParts(c) {
-  const parts = c.name.trim().split(/\s+/);
+  let parts = c.name.trim().split(/\s+/);
+  const real = parts.filter((p) => !HONORIFIC.has(canon(p)));
+  if (real.length) parts = real;
   return { first: nameKey(parts[0]), last: parts.length > 1 ? nameKey(parts[parts.length - 1]) : null };
 }
 
+const POST_MAP = { la: 'ko', sathi: 'ko', kadun: 'se', kdun: 'se', kade: 'ka', kde: 'ka', chya: 'ka', cha: 'ka', chi: 'ka', che: 'ka' };
 function postAfter(toks, k) {
   while (toks[k]?.type === 'word' && HONORIFIC.has(toks[k].c)) k++;
   const t = toks[k];
-  return t?.type === 'word' ? t.c : null;
+  return t?.type === 'word' ? POST_MAP[t.c] || t.c : null;
+}
+// A Marathi ending fused onto a typed name: "Rahulla", "Rahulkadun", "Patilchya".
+const LATIN_SUFFIX = [['kadun', 'se'], ['kdun', 'se'], ['kade', 'ka'], ['chya', 'ka'], ['sathi', 'ko'], ['la', 'ko'], ['ne', 'ne']];
+function stripLatinSuffix(raw) {
+  for (const [suf, post] of LATIN_SUFFIX) {
+    if (raw.endsWith(suf) && raw.length - suf.length >= (suf === 'ne' ? 4 : 3)) {
+      const stem = raw.slice(0, -suf.length);
+      if (!NOT_A_NAME.has(canon(stem))) return { stem, post };
+    }
+  }
+  return null;
 }
 
 function matchKnown(toks, i, customers) {
   const t = toks[i];
   const tryStem = (stem) => {
     const k = nameKey(stem);
+    if (k.length < 2) return { firstHits: [], lastHits: [] };
     const firstHits = customers.filter((c) => similar(k, customerParts(c).first));
     const lastHits = customers.filter((c) => customerParts(c).last && similar(k, customerParts(c).last));
     return { firstHits, lastHits };
@@ -415,12 +477,17 @@ function matchKnown(toks, i, customers) {
         const stem = t.c.slice(0, -suf.length);
         let r = tryStem(stem);
         // "imraanne" is spelled "imrane" once doubled letters merge, so also try giving the letter back.
-        if (!r.firstHits.length && !r.lastHits.length) r = tryStem(stem + suf[0]);
+        if (!r.firstHits.length && !r.lastHits.length && t.raw.replace(/aa/g, 'a').endsWith(suf[0] + suf)) r = tryStem(stem + suf[0]);
         if (r.firstHits.length || r.lastHits.length) { ({ firstHits, lastHits } = r); suffixPost = post; break; }
       }
     }
   }
   if (!firstHits.length && !lastHits.length) return null;
+  if (STOP.has(t.c)) {
+    const exact = (c) => c.name.split(/\s+/).some((p) => canon(p) === t.c);
+    firstHits = firstHits.filter(exact); lastHits = lastHits.filter(exact);
+    if (!firstHits.length && !lastHits.length) return null;
+  }
   // "imraanne" (Marathi: Imran + ne) sounds like "Imran" already; still read the "ne".
   if (!suffixPost && firstHits.length) {
     const first = canon(firstHits[0].name.split(/\s+/)[0]);
@@ -430,9 +497,18 @@ function matchKnown(toks, i, customers) {
   }
   const next = toks[i + 1];
   if (firstHits.length && next?.type === 'word') {
-    const nk = nameKey(next.c);
-    const full = firstHits.filter((c) => customerParts(c).last && similar(nk, customerParts(c).last));
-    if (full.length) return { idx: i, span: 2, matches: full, post: postAfter(toks, i + 2), known: true };
+    const lastOk = (c, w) => customerParts(c).last && similar(nameKey(w), customerParts(c).last);
+    let full = firstHits.filter((c) => lastOk(c, next.c));
+    let post2 = null;
+    if (!full.length) {
+      for (const [suf, post] of SUFFIX_POST) {
+        if (!post || !next.c.endsWith(suf) || next.c.length - suf.length < 3) continue;
+        const stem = next.c.slice(0, -suf.length);
+        full = firstHits.filter((c) => lastOk(c, stem) || (next.raw.endsWith(suf[0] + suf) && lastOk(c, stem + suf[0])));
+        if (full.length) { post2 = post; break; }
+      }
+    }
+    if (full.length) return { idx: i, span: 2, matches: full, post: post2 ?? postAfter(toks, i + 2), known: true };
   }
   const matches = firstHits.length ? firstHits : lastHits;
   return { idx: i, span: 1, matches, post: suffixPost ?? postAfter(toks, i + 1), known: true };
@@ -446,6 +522,27 @@ function findPersons(toks, customers) {
     const hit = customers.length ? matchKnown(toks, i, customers) : null;
     if (hit && !(STOP.has(t.c) && hit.matches.length > 1)) { out.push(hit); i += hit.span - 1; continue; }
     if (NOT_A_NAME.has(t.c)) continue;
+    const prevUsed0 = out.length && out[out.length - 1].idx + out[out.length - 1].span > i - 1;
+    const prevName = (k) => {
+      const p = toks[k];
+      return p?.type === 'word' && /^[a-z]+$/.test(p.c) && p.c.length >= 2 && !NOT_A_NAME.has(p.c) && !prevUsed0 ? p : null;
+    };
+    const fused = stripLatinSuffix(t.raw);
+    if (fused && /^[a-z]+$/.test(fused.stem)) {
+      const p = prevName(i - 1);
+      out.push({ idx: p ? i - 1 : i, span: p ? 2 : 1, matches: [], newName: titleCase(p ? `${p.raw} ${fused.stem}` : fused.stem), post: fused.post, known: false, weak: !STRONG_POST.has(fused.post) });
+      continue;
+    }
+    // English: "Got 800 from Vijay Kumar", "Add 500 to Geeta's account".
+    const before = toks[i - 1];
+    const post0 = postAfter(toks, i + 1);
+    if (before?.type === 'word' && !before.dev && ['from', 'to', 'for'].includes(before.c) && !STRONG_POST.has(post0)) {
+      const nx2 = toks[i + 1];
+      const two = nx2?.type === 'word' && /^[a-z]+$/.test(nx2.c) && nx2.c.length >= 2 && !NOT_A_NAME.has(nx2.c);
+      out.push({ idx: i, span: two ? 2 : 1, matches: [], newName: titleCase(two ? `${t.raw} ${nx2.raw}` : t.raw), post: before.c === 'from' ? 'se' : 'ko', known: false, weak: true });
+      if (two) i++;
+      continue;
+    }
     const nx = toks[i + 1];
     const honor = nx?.type === 'word' && HONORIFIC.has(nx.c);
     const post = postAfter(toks, i + 1);
@@ -456,10 +553,41 @@ function findPersons(toks, customers) {
       if (prev?.type === 'word' && /^[a-z]+$/.test(prev.c) && !NOT_A_NAME.has(prev.c) && !prevUsed) { raw = `${prev.raw} ${t.raw}`; idx = i - 1; }
       out.push({ idx, span: i - idx + 1, matches: [], newName: titleCase(raw), post, known: false });
     } else if (post && WEAK_POST.has(post)) {
-      out.push({ idx: i, span: 1, matches: [], newName: titleCase(t.raw), post, known: false, weak: true });
+      const p = prevName(i - 1);
+      out.push({ idx: p ? i - 1 : i, span: p ? 2 : 1, matches: [], newName: titleCase(p ? `${p.raw} ${t.raw}` : t.raw), post, known: false, weak: true });
     }
   }
   return out;
+}
+
+const PAY_LATER = L('denge dega degi dunga dungi denga देंगे देगा देगी');
+const PAY_EN = L('paid gave sent returned cleared transferred');
+const LEAD_OK = new Set([...PAY_EN, ...CREDIT_STRONG, ...GIVE, ...TAKE_OUT, ...CASH, ...UPI, ...PAY_IN, ...SEND, ...DID, ...L('on by in lo do karo')]);
+/**
+ * A name said with no postposition: "Salma 850", "Vijay Kumar paid 500", "likh lo Farhan 750",
+ * "Gave Farhan goods worth 560 on credit". One or two unknown words right before an amount or an English pay verb,
+ * or right after a credit / give verb.
+ */
+function leadingName(toks) {
+  const ok = (x) => x?.type === 'word' && /^[a-z]+$/.test(x.c) && x.c.length >= 3 && !NOT_A_NAME.has(x.c);
+  const content = toks.map((t, i) => [t, i]).filter(([t]) => t.type === 'num' || (t.type === 'word' && !COMMON.has(t.c) && !HONORIFIC.has(t.c) && !CURRENCY.has(t.c)));
+  const unknown = content.filter(([t]) => ok(t));
+  if (!unknown.length || unknown.length > 2) return null;
+  const other = content.filter(([t]) => t.type === 'word' && !ok(t));
+  if (!other.every(([t]) => LEAD_OK.has(t.c))) return null;
+  const [first, firstIdx] = unknown[0];
+  const two = unknown.length === 2 && unknown[1][1] === firstIdx + 1;
+  if (unknown.length === 2 && !two) return null;
+  const endIdx = firstIdx + (two ? 1 : 0);
+  let k = endIdx + 1;
+  while (toks[k]?.type === 'word' && HONORIFIC.has(toks[k].c)) k++;
+  const nx = toks[k];
+  const pv = toks[firstIdx - 1];
+  const afterVerb = pv?.type === 'word' && (CREDIT_STRONG.has(pv.c) || GIVE.has(pv.c) || ['lo', 'do', 'karo'].includes(pv.c) && CREDIT_STRONG.has(toks[firstIdx - 2]?.c));
+  if (!(nx?.type === 'num' || (nx?.type === 'word' && (PAY_EN.has(nx.c) || TAKE_OUT.has(nx.c))) || afterVerb)) return null;
+  const raw = two ? `${first.raw} ${toks[endIdx].raw}` : first.raw;
+  const post = nx?.type === 'word' && PAY_EN.has(nx.c) ? 'ne' : null;
+  return { idx: firstIdx, span: endIdx - firstIdx + 1, matches: [], newName: titleCase(raw), post, known: false, weak: false, bare: true };
 }
 
 /** Map a free-text name (from the AI or a typed answer) to a customer list. */
@@ -534,6 +662,10 @@ export function parse(text, ctx = {}) {
     if (corr.corrAt >= 0) { const after = list.filter((m) => m.idx >= corr.corrAt); if (after.length) return after[0]; }
     return list[0];
   };
+  if (!mentions.length) {
+    const lead = leadingName(toks);
+    if (lead) mentions.push(lead);
+  }
   let mention = pickFrom(mentions.filter((m) => !m.weak));
   const weakMention = pickFrom(mentions.filter((m) => m.weak));
   const personTokenIdx = new Set();
@@ -555,7 +687,7 @@ export function parse(text, ctx = {}) {
   /* ---------- fixing an old entry ---------- */
   const removeWord = has(UNDO) || has(REMOVE);
   const fixDelete = removeWord && (has(ENTRY) ? !!anyMention || rawAmounts.length > 0 : rawAmounts.length > 0 && (!!anyMention || has(VENDOR_MARK)));
-  const fixChange = !removeWord && (has(ENTRY) || has(CHANGE)) && rawAmounts.length > 0 && !has(ADD_WORDS);
+  const fixChange = !removeWord && (has(ENTRY) || (has(CHANGE) && !has(GALLA))) && rawAmounts.length > 0 && !has(ADD_WORDS);
   if (fixDelete || fixChange) {
     result.intent = 'fix';
     if (anyMention) usePerson(anyMention);
@@ -587,17 +719,20 @@ export function parse(text, ctx = {}) {
   }
 
   /* ---------- end-of-day cash count ---------- */
-  const moneyVerb = has(SALE) || has(PURCHASE) || has(EXPENSE) || has(GIVE) || has(SEND) || has(PAY_IN) || has(CREDIT_STRONG) || has(GOODS_OUT);
+  const moneyVerb = has(SALE) || has(PURCHASE) || has(EXPENSE) || has(GIVE) || has(SEND) || (has(PAY_IN) && !has(COUNT)) || has(CREDIT_STRONG) || (has(GOODS_OUT) && !has(COUNT));
   const takenOut = !has(COUNT) && words.some((t) => ['se', 'nikale', 'nikala', 'nikali', 'nikalo', 'nikal', 'liye', 'liya', 'diye', 'dale', 'dala', 'daale'].includes(t.c));
-  const inDrawer = words.some((t) => ['mein', 'men', 'me', 'main', 'hai', 'hain', 'he'].includes(t.c));
-  if (amountsAll.length === 1 && !anyMention && has(GALLA) && !has(QUERY) && !has(COUNT)) {
+  const inDrawer = words.some((t) => ['mein', 'men', 'me', 'main', 'hai', 'hain', 'he', 'in', 'is', 'has', 'have', 'ahet', 'ahe', 'aahet', 'aahe'].includes(t.c)) ||
+    words.some((t) => ['galyat', 'galyamadhye'].includes(t.c));
+  const openingCash = has(OPENING) && has(CASH) && !moneyVerb;
+  if (amountsAll.length === 1 && !anyMention && (has(GALLA) || openingCash) && !has(QUERY) && !has(COUNT)) {
     const galla = (intent) => { result.intent = intent; result.amount = amountsAll[0].value; result.confidence = 0.9; return result; };
     // "Galle se 500 nikale", "bank mein 10000 jama kiye galle se": cash leaves the drawer without a sale or a spend.
-    if (has(TAKE_OUT) || (has(BANK_HOME) && !has(SALE))) return galla('cash_out');
+    if (has(TAKE_OUT) || (words.some((t) => t.c === 'se') && !moneyVerb && !has(PUT_IN) && !has(OPENING))) return galla('cash_out');
     // "Subah galle mein 2000 the": the morning float.
     if (has(OPENING) && !has(SALE)) return galla('opening');
-    // "Galle mein 1000 chhutte dale": cash put in.
+    // "Galle mein 1000 chhutte dale", "ghar se laake galle mein daale": cash put in.
     if (has(PUT_IN)) return galla('cash_in');
+    if (has(BANK_HOME) && !has(SALE)) return galla('cash_out');
   }
   if (amountsAll.length === 1 && !anyMention && !moneyVerb && !takenOut && !has(QUERY) && ((has(GALLA) && (inDrawer || has(COUNT))) || (has(COUNT) && has(CASH)))) {
     result.intent = 'cash_count';
@@ -611,7 +746,7 @@ export function parse(text, ctx = {}) {
   if (has(REMIND)) {
     result.intent = 'remind';
     usePerson(mention || weakMention);
-    result.query = { all: words.some((t) => ['sab', 'sabko', 'sabhi', 'sare', 'sabka'].includes(t.c)) || !(mention || weakMention) };
+    result.query = { all: words.some((t) => ['sab', 'sabko', 'sabhi', 'sare', 'sabka', 'everyone', 'everybody', 'al'].includes(t.c)) || !(mention || weakMention) };
     result.confidence = 0.9;
     return result;
   }
@@ -619,15 +754,13 @@ export function parse(text, ctx = {}) {
   if (queryish) {
     result.intent = 'query';
     const days = nums.find((t) => t.kind === 'days');
-    const period = words.some((t) => ['mahine', 'mahina', 'month', 'mahinyat'].includes(t.c)) ? 'month'
-      : words.some((t) => ['kal', 'yesterday'].includes(t.c)) ? 'yesterday'
-        : words.some((t) => ['hafte', 'hafta', 'week'].includes(t.c)) ? 'week' : 'today';
+    const period = has(P_MONTH) ? 'month' : has(P_YESTERDAY) ? 'yesterday' : has(P_WEEK) ? 'week' : 'today';
     let type;
     const cat = words.map((t) => CATEGORY.get(t.c)).find(Boolean) ||
       (words.some((t) => ['khane', 'khana', 'food', 'khaane'].includes(t.c)) ? 'Food' : null);
     if (has(BRIEF)) type = 'brief';
     else if (has(REPORT)) type = 'report';
-    else if (words.some((t) => ['galla', 'gala', 'gale', 'gali', 'cash', 'nakad', 'nagad', 'drawer'].includes(t.c))) type = 'cash';
+    else if (has(GALLA) || words.some((t) => ['cash', 'nakad', 'nagad'].includes(t.c))) type = 'cash';
     else if (hasUpi) type = 'upi';
     else if (mention || weakMention) { type = 'person_balance'; usePerson(mention || weakMention); }
     else if (has(CREDIT_WEAK) || has(CREDIT_STRONG) || words.some((t) => ['kiska', 'kiske', 'kiski', 'kaun', 'kon', 'kisne'].includes(t.c))) type = 'dues';
@@ -648,21 +781,31 @@ export function parse(text, ctx = {}) {
   // "customer ne 340 ka saman liya": a customer buying is a sale.
   const customerBought = !anyMention && has(CUST) && (has(TOOK) || has(GOODS) || has(PURCHASE));
   // English word order: "Imran paid 500", "Sunita gave 200".
-  const paidAt = words.findIndex((t) => ['paid', 'gave', 'sent', 'transferred'].includes(t.c));
+  const paidAt = words.findIndex((t) => PAY_EN.has(t.c) || ['got'].includes(t.c));
   const englishPaid = mention && paidAt >= 0 && toks.indexOf(words[paidAt]) > mention.idx && toks[mention.idx - 1]?.c !== 'to';
   // "Parle wale ko 2400 diye", "distributor ko payment kiya": paying someone the shop buys from.
   const vendorAt = words.findIndex((t, k) => VENDOR_MARK.has(t.c) && k > 0 && !COMMON.has(words[k - 1].c));
   const vendorThing = vendorAt > 0 ? words[vendorAt - 1] : null;
-  const vendor = !anyMention && (vendorAt > 0 || has(PURCHASE)) && (has(GIVE) || has(SEND) || has(DID) || words.some((t) => ['pement', 'payment', 'paid'].includes(t.c)));
+  const vendor = !anyMention && (vendorAt > 0 || has(PURCHASE)) && (has(GIVE) || has(SEND) || has(DID) || words.some((t) => ['pement', 'payment', 'paid'].includes(t.c)) ||
+    (vendorAt > 0 && !has(SALE) && !has(PAY_IN) && !has(EXPENSE)));
   const staffOrFamily = words.some((t) => ['Staff', 'Family'].includes(CATEGORY.get(t.c)));
-  if (has(CREDIT_STRONG)) intent = 'credit_given';
+  // "gas cylinder 1100 ka aaya", "bijli ka bill aaya": a bill arriving is a spend, not money coming in.
+  const billCat = has(INCOME) ? null : pickCat(words.map((t) => CATEGORY.get(t.c)).filter((c) => c !== 'Family'));
+  // "maal diya, paise baad mein denge": goods now, money later.
+  const payLater = words.some((t) => t.c === 'bad' || t.c === 'baad') && has(PAY_LATER);
+  if (has(CREDIT_STRONG) || (payLater && anyMention)) intent = 'credit_given';
   else if (personVerbNe || englishPaid) intent = 'payment_received';
   else if (customerBought) intent = 'sale';
   else if (vendor) {
     const cat = vendorThing && CATEGORY.get(vendorThing.c);
-    intent = book === 'ghar' || ['Travel', 'Bills', 'Health', 'Food delivery', 'Staff', 'Education', 'Family'].includes(cat) ? 'expense' : 'purchase';
+    intent = book === 'ghar' || EXPENSE.has(vendorThing?.c) || ['Travel', 'Bills', 'Health', 'Food delivery', 'Staff', 'Education', 'Family'].includes(cat) ? 'expense' : 'purchase';
   } else if (goodsMove) intent = goodsMove;
+  else if ((has(PAY_IN) || phrase(PAY_IN_PHRASES)) && !(mention || weakMention) && billCat) intent = book === 'ghar' || billCat !== 'Groceries' ? 'expense' : 'purchase';
   else if (has(PAY_IN) || phrase(PAY_IN_PHRASES)) intent = (mention || weakMention) ? 'payment_received' : 'sale';
+  // "Sent 500 to Sunita", "Gave 200 to Imran": money given to a customer.
+  else if (mention && toks[mention.idx - 1]?.c === 'to' && !toks[mention.idx - 1]?.dev && (has(GIVE) || has(SEND))) intent = 'credit_given';
+  else if (!mention && weakMention?.post === 'se' && !has(GIVE) && !has(SEND) && !has(SALE) && !has(PURCHASE) && !has(EXPENSE) && !has(TOOK) && !has(CREDIT_WEAK))
+    intent = 'payment_received';
   else if ((mention || weakMention) && (post === 'ko' || weakMention?.post === 'la') && (has(GIVE) || has(SEND))) intent = 'credit_given';
   else if (has(SALE)) intent = 'sale';
   else if (has(PURCHASE)) intent = 'purchase';
@@ -671,6 +814,7 @@ export function parse(text, ctx = {}) {
   else if (book === 'dukaan' && !anyMention && has(TOOK)) intent = 'purchase';
   else if (words.some((t) => CATEGORY.has(t.c)) && !mention) intent = 'expense';
   // At home there are no sales: money coming in (salary, bonus, "paise aaye") is income.
+  if (book === 'ghar' && intent === 'purchase') intent = 'expense';
   if (book === 'ghar' && !(mention || weakMention)) {
     if (has(INCOME) && !staffOrFamily && !has(GIVE) && !has(SEND) && (has(PAY_IN) || phrase(PAY_IN_PHRASES) || !has(EXPENSE))) intent = 'income';
     else if (intent === 'sale') intent = 'income';
@@ -744,7 +888,7 @@ export function parse(text, ctx = {}) {
     if (!words2.length) { words2 = itemWordsIn(forward ? prevAmt + 1 : i + 1, forward ? i - 1 : nextAmt - 1); qty = qty || qtyIn(prevAmt + 1, nextAmt - 1); }
     return { words: words2, qty };
   };
-  const catOf = (ws) => { const cs = ws.map((t) => CATEGORY.get(t.c)).filter(Boolean); return cs.find((c) => c !== 'Family') || cs[0] || null; };
+  const catOf = (ws) => pickCat(ws.map((t) => CATEGORY.get(t.c)));
   const makeItem = (ws, qty, amount) => ({
     name: ws.length ? titleCase(ws.map((t) => t.raw).join(' ')) : null,
     qty: qty ? qty.value : null, unit: qty ? qty.unit : null, amount, category: catOf(ws),
@@ -799,7 +943,8 @@ export function parse(text, ctx = {}) {
   if (intent === 'income') { result.items = []; result.category = has(SALARY) ? 'Salary' : 'Aamdani'; }
   if (intent === 'expense' || intent === 'purchase') {
     const big = [...result.items].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
-    result.category = big?.category || (intent === 'expense' ? (book === 'ghar' ? 'Other' : 'Dukaan kharcha') : 'Stock');
+    const anyCat = pickCat(words.map((t) => CATEGORY.get(t.c)));
+    result.category = big?.category || anyCat || (intent === 'expense' ? (book === 'ghar' ? 'Other' : 'Dukaan kharcha') : 'Stock');
   }
 
   result.intent = intent || 'unclear';

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bolo · Voice parser LLD</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; color: #1d2621; font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2px; color: #0f5132; }
+  .sub { color: #5b6b62; margin: 0 0 14px; font-size: 10.5pt; }
+  h2 { font-size: 13.5pt; color: #0f5132; border-bottom: 2px solid #d6e9dd; padding-bottom: 3px; margin: 20px 0 8px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 5px; color: #1d2621; break-after: avoid; }
+  p { margin: 5px 0; }
+  ul { margin: 4px 0 6px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, "Nirmala UI", monospace; background: #eef5f0; padding: 0 3px; border-radius: 3px; font-size: 9.2pt; }
+  pre { font-family: Consolas, "Nirmala UI", monospace; font-size: 8.7pt; background: #f4f8f5; border: 1px solid #d6e9dd; border-radius: 6px;
+        padding: 8px 10px; white-space: pre-wrap; line-height: 1.38; margin: 6px 0; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9.4pt; break-inside: avoid; }
+  th, td { border: 1px solid #d6e9dd; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #e5f2ea; }
+  .box { background: #fff8e6; border: 1px solid #f0d58a; border-radius: 6px; padding: 8px 10px; margin: 8px 0; break-inside: avoid; }
+  .kpis { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .kpi { flex: 1; border: 1px solid #d6e9dd; border-radius: 8px; padding: 7px 9px; background: #f7fbf8; }
+  .kpi b { display: block; font-size: 15pt; color: #0f5132; }
+  .kpi span { font-size: 8.6pt; color: #5b6b62; }
+  .pb { break-before: page; }
+  .foot { margin-top: 18px; color: #7b8a82; font-size: 8.5pt; border-top: 1px solid #e3ece6; padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Bolo · Voice parser: low-level design</h1>
+<p class="sub">How one spoken sentence becomes a money entry, offline, in about 1 ms, with no AI model in the loop.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>99.3%</b><span>right on 408 hand-checked sentences</span></div>
+  <div class="kpi"><b>67,289</b><span>test sentences, 4 languages</span></div>
+  <div class="kpi"><b>~1 ms</b><span>per sentence, no network</span></div>
+  <div class="kpi"><b>0 ₹</b><span>per sentence the parser handles</span></div>
+</div>
+
+<h2>1. Contract</h2>
+<pre>parse(text, { mode: 'dukaan' | 'ghar', customers: [{ id, name }] })  →  Result</pre>
+<ul>
+  <li>Pure functions with no state, so the same file runs in the browser and in the Node tests.</li>
+  <li>Everything it knows about language lives in word lists (lexicons). There is no model and no network call.</li>
+</ul>
+<pre>Result {
+  intent      sale | purchase | credit_given | payment_received | expense | income |
+              cash_out | cash_in | opening | cash_count | query | fix | customer |
+              undo | remind | backup | unclear
+  amount, person {id, name, isNew} | candidates[],
+  items[{ name, qty, unit, amount, category }], mode: cash | upi | split, splits[], category,
+  query { type, period, category, days },  fix { op, oldAmount, newAmount, last },
+  customer { op, phone },  question { type, text, options },  confidence,  corrected
+}</pre>
+
+<h2>2. Pipeline</h2>
+<pre>text
+ │  0. findPhone ────────── pull out a 10-digit mobile number (+91 / 0 prefixes stripped)
+ │  1. splitDevSuffix ───── "राहुलला" → "राहुल ला",  "शबनमच्या" → "शबनम च्या"
+ │  2. transliterate ────── Devanagari → Latin, with schwa deletion (बिकरी → bikri)
+ │  3. normalize ────────── tokens { raw, c = canon(raw), dev }
+ │  4. numberize ────────── number words → { type: 'num', value }
+ │  5. applyCorrection ──── "500 nahi 600",  "Sunita nahi, Pinky ne…"
+ │  6. classifyNums ─────── each number: amount | qty (unit after it) | days
+ │  7. findPersons ──────── known customers, new names, Marathi endings
+ │  8. intent cascade ───── first rule that matches wins
+ │  9. amounts/items/mode ─ splits, item claims, cash / UPI
+ │ 10. follow-up question + confidence
+ ▼
+Result</pre>
+
+<h2>3. Stages in detail</h2>
+
+<h3>3.1 Spelling folding: <code>canon(word)</code></h3>
+<p>Every spelling of a word folds to one key, so each lexicon stores a word once.</p>
+<ul>
+  <li><b>Vowels:</b> <code>aa→a</code>, <code>ee→i</code>, <code>oo→u</code>. Exception: <code>eee→ei</code>, so तेईस (23) stays different from तीस (30).</li>
+  <li><b>Consonants:</b> <code>w→v</code>, <code>z→j</code>, <code>ph→f</code>, <code>q→k</code>, <code>chh→ch</code>; doubled consonants collapse.</li>
+  <li><b>Endings:</b> Devanagari verb endings <code>-ie→-iye</code>, <code>-ae→-aye</code>; a final <code>y→i</code>.</li>
+  <li>Lexicon words go through the same <code>canon(transliterate(w))</code>, so lists can mix Latin and Devanagari freely.</li>
+</ul>
+
+<h3>3.2 Tokens: <code>normalize</code></h3>
+<ul>
+  <li><code>₹</code>, <code>rs.</code> and <code>inr</code> become <code>rs</code>. Indian digit grouping is joined (<code>7,500 → 7500</code>), and digits stuck to letters are split (<code>500rs</code>).</li>
+  <li>Punctuation becomes a separator token <code>sep</code>, used later for item segments and corrections.</li>
+  <li>Two-word UPI phrases merge into one token <code>upi</code>: "google pay", "phone pe", "फ़ोन पे".</li>
+  <li>Each token keeps a <code>dev</code> flag. It tells Hindi "तो" (a filler) apart from English "to" (to someone).</li>
+</ul>
+
+<h3>3.3 Numbers: <code>readNumber</code></h3>
+<p>Reads one number phrase from left to right:</p>
+<pre>[MOD: sawa / saade / paune]  →  ( PLAIN [MULT] )*        MULT must keep falling: lakh &gt; hazaar &gt; sau</pre>
+<ul>
+  <li><b>PLAIN</b>: English, every Hindi word for 1–99 (Devanagari and Latin), Marathi (दोन, पाच, दीडशे…), and fractions (dedh, dhai, दीड, अडीच).</li>
+  <li><b>MULT</b>: sau, hazaar, lakh, crore, k, hundred, thousand. "saw / sow / so" count only after a number has started.</li>
+  <li><b>Context words</b> (do, ek, saat, saath, chhe) are numbers only when a multiplier or unit follows ("do sau"), when a multiplier was already said ("char sau <b>saath</b>" = 460), or when "ka/ki/ke" follows ("saath ka maal").</li>
+  <li><b>English</b>: tens plus a unit ("sixty seven hundred" = 6700) and "and" inside a number ("seven hundred and fifty").</li>
+  <li>The phrase stops at two plain numbers in a row, or when a multiplier is not smaller than the last one.</li>
+</ul>
+
+<h3>3.4 Corrections: <code>applyCorrection</code></h3>
+<p><b>Correction markers</b> (the last one in the sentence wins):</p>
+<ul>
+  <li>a correction word: sorry, matlab, galat, actually, balki;</li>
+  <li>"nahi / no / नहीं" followed by a number, skipping commas; "nahi nahi" followed by a number;</li>
+  <li><code>name + ko/ne/ka… + nahi</code>: the person is being corrected;</li>
+  <li><code>name (+ji) + nahi + another name</code>: "Sunita nahi, Pinky ne…".</li>
+</ul>
+<p><b>At the marker:</b> if a number follows it, the last number before it is dropped. <code>corrAt</code> is set, so the person step prefers names said after the marker.</p>
+
+<h3>3.5 People: <code>findPersons</code></h3>
+<p><b>Known customers (<code>matchKnown</code>)</b></p>
+<ul>
+  <li><b>Name key:</b> <code>nameKey(w)</code> keeps the first letter plus the consonant skeleton (<code>sh→s</code>, <code>x→ks</code>, aspirates lose their h, vowels removed). Sunita, Suneeta and सुनीता all become <code>snt</code>.</li>
+  <li><b>Match:</b> equal keys, or edit distance ≤ 1 when both keys have 4+ letters <b>and the first letters agree</b>.</li>
+  <li><b>Honorific parts are ignored</b>: the "Ji" of "Gupta Ji" never matches alone (this was the "haan ji" bug).</li>
+  <li><b>Common words</b> from any lexicon match a customer only when spelled exactly like the name, so "sent" is never Sunita.</li>
+  <li><b>Marathi endings</b> fused onto a name (<code>-la -ne -kadun -chya</code>…) are split off and mapped to Hindi (<code>la→ko</code>, <code>kadun→se</code>, <code>chya→ka</code>), on the surname too ("Ramesh Patilla").</li>
+  <li><b>Two-word names:</b> first name plus matching surname gives one exact customer. A first name shared by several customers makes Bolo ask which one.</li>
+</ul>
+<p><b>New names</b>, in order of strength:</p>
+<ol>
+  <li><b>Strong:</b> a word not in any list (<code>NOT_A_NAME</code>) followed by <code>ne/ko</code> or an honorific. The word before it joins, for two-word names.</li>
+  <li><b>Weak:</b> the same, followed by <code>ka / se / la / kadun…</code>.</li>
+  <li><b>Fused Latin ending:</b> "Rahulla", "Manojne".</li>
+  <li><b>English preposition:</b> "from / to / for X".</li>
+  <li><b><code>leadingName</code></b>, only when nothing above matched: one or two unknown words, when every other word is a pay / credit / mode word or filler. "Salma 850", "Manoj paid 500", "likh lo Farhan 750".</li>
+</ol>
+<p><b>Picking the person:</b> strong beats weak; after a correction, the first name said after the marker wins.</p>
+
+<h3 class="pb">3.6 Intent cascade (order matters; the first match returns)</h3>
+<pre>1  backup        BACKUP word, no amount
+2  fix           remove-word + (entry + person | amount)
+                 entry/change word + amount  (not "change" when a drawer word is present)
+3  customer op   phone + name → add / phone;  naya + grahak → add;
+                 name + remove → delete;  name + show + hisaab → show
+4  galla         one amount, no person, drawer word (or "opening cash"):
+                   take-out / "se" → cash_out;  opening → opening;
+                   put-in → cash_in;  bank / home → cash_out
+                 drawer + "hai / in / has / aahet", or a count word → cash_count
+5  undo / remind
+6  query         question word / report / brief / "?" with no amount
+                   period: month &gt; yesterday &gt; week &gt; today
+                   type: brief | report | cash | upi | person_balance | dues | today | spend
+7  money entry   first rule that matches:
+                   credit word, or "baad mein denge" + person        → credit_given
+                   person + ne + give/did, English "X paid/returned" → payment_received
+                   "customer ne liya"                                → sale
+                   vendor ("Parle wale ko…")                         → purchase (expense for bills/staff)
+                   goods moving (maal aaya / gaya)                   → purchase / sale
+                   came-word: + bill category → expense; + person → payment_received; else sale
+                   "X se 500" (no verb)                              → payment_received
+                   person + ko + give/send, "sent to X"              → credit_given
+                   sale / purchase / dues word / spend / give with no person / category word …
+                 Ghar mode: purchase → expense;  money coming in → income</pre>
+
+<h3>3.7 Amounts, items, payment mode</h3>
+<ol>
+  <li><b>Segments:</b> split at separators and at aur / and / phir.</li>
+  <li><b>Stated total:</b> with 3+ amounts, one equal to the sum of the rest is the total and is dropped ("4500 ki bikri, 3000 cash 1500 PhonePe").</li>
+  <li><b>Split payment:</b> when each amount has a different nearest cash/UPI word.</li>
+  <li><b>Several items:</b> each amount claims its words, the ones after it if "ka/ke/ki" follows, else the ones before ("chai 20 aur samosa 30").</li>
+  <li><b>Quantities:</b> a small number before an item word, with a bigger amount also present, is a quantity ("2 doodh 60").</li>
+  <li><b>Category:</b> from item words, else any category word. Food delivery beats Food; anything beats Family. Fallback: Dukaan kharcha / Stock in Dukaan, Other in Ghar.</li>
+</ol>
+
+<h3>3.8 No verb, follow-up question, confidence</h3>
+<table>
+  <tr><th>No verb said, and…</th><th>Result</th></tr>
+  <tr><td>a person was named</td><td>ask the direction: "diye ya mile?"</td></tr>
+  <tr><td>Ghar book</td><td>expense (guess)</td></tr>
+  <tr><td>wholesale unit (crate, bori…)</td><td>purchase (guess)</td></tr>
+  <tr><td>a category word</td><td>expense (guess)</td></tr>
+  <tr><td>anything else</td><td>sale (guess)</td></tr>
+</table>
+<p><b>At most one question</b>, in this order: direction → which customer → who → how much.</p>
+<p><b>Confidence:</b> 0.92 complete · 0.65 guessed · 0.55 question pending · 0.5 / 0.2 unclear.</p>
+
+<h2>4. Around the parser</h2>
+<pre>voice ─► Chrome speech (top 3 guesses) ─► parse each, keep the best score()
+          │ needsCloud(r)? ── yes ─► same audio ─► cloud STT ─► parse again
+          │ needsAI(r)?    ── yes, and today's limit not used ─► LLM fallback
+          ▼
+        decide ─► read back ─► yesNo / readAmount / matchOption / readDirection ─► store</pre>
+<ul>
+  <li><b><code>score</code></b> = confidence + bonus for a known person or candidates − penalty when unclear.</li>
+  <li><b><code>needsCloud</code></b>: nothing understood; a number said but no amount came out; or a "new" name that sounds like an existing customer.</li>
+  <li><b><code>needsAI</code></b>: only when the parser cannot build an entry or answer alone. Never for one-word input or for direction / which-customer questions.</li>
+  <li><b>Confirm loop</b> helpers from the same file: "haan", "nahi 600" (no plus a fix), an amount, a customer choice, a direction.</li>
+</ul>
+
+<h2>5. Data, cost, tests</h2>
+<ul>
+  <li><b>Lexicons:</b> about 40 Sets of canonical keys (SALE, PAY_IN, CREDIT_STRONG, GALLA…). <code>STOP</code> is their union; <code>NOT_A_NAME</code> is STOP plus item and category words.</li>
+  <li><b>Cost:</b> O(T × C), tokens times customers. Edit distance runs only on short name keys, so 500 customers stay well under 5 ms.</li>
+  <li><b>Tests:</b> 56 unit tests (one locks in every benchmark bug), the 118-case eval and the 32-case held-out set, 408 gold sentences with a test that fails below 98%, and the 67,289-sentence benchmark (<code>npm run bench</code>, about 10 s).</li>
+</ul>
+
+<table>
+  <tr><th>Set</th><th>Before fixes</th><th>Now</th></tr>
+  <tr><td><b>Gold (hand-checked, 408)</b></td><td>94.1%</td><td><b>99.3%</b> (100% on clean sentences)</td></tr>
+  <tr><td>Generated, clean (58,768)</td><td>83.3%</td><td>100%</td></tr>
+  <tr><td>Generated, with recognition mistakes (8,113)</td><td>82.3%</td><td>97.8%</td></tr>
+  <tr><td>Held-out eval (32)</td><td>32/32</td><td>32/32</td></tr>
+</table>
+
+<div class="box"><b>Design idea.</b> The parser never guesses silently. When a sentence is unsure (no direction, two Rameshes, no amount), it asks one free question instead of calling a paid model. That is why the LLM is rarely needed, and why Bolo works offline.</div>
+
+<p class="foot">Bolo · bol ke hisaab · source: public/js/parser.js, public/js/hybrid.js · December 2026</p>
+</body>
+</html>

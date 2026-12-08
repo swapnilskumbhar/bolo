@@ -8,6 +8,11 @@
 const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
 export const canListen = () => !!Rec;
+// iPhone/iPad Safari: recognition is less reliable (continuous mode repeats words, and after a stop
+// or abort it sometimes never fires onend). We guard against both below.
+const NAV = globalThis.navigator || {};
+const IOS = /iP(hone|ad|od)/.test(NAV.userAgent || '') || (NAV.platform === 'MacIntel' && NAV.maxTouchPoints > 1);
+export const isIOS = () => IOS;
 export const canSpeak = () => 'speechSynthesis' in globalThis;
 export const canRecord = () => !!(globalThis.MediaRecorder && globalThis.navigator?.mediaDevices?.getUserMedia);
 
@@ -75,6 +80,7 @@ export function startRecorder({ autoStop = false, silenceMs = 1500, maxMs = 2000
  */
 export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () => {}, silenceMs = 1500, maxMs = 20000, record = false } = {}) {
   let rec;
+  let stopNow = () => {}, abortNow = () => {};
   const recorder = record ? startRecorder({ maxMs: maxMs + 1000 }) : null;
   const promise = new Promise((resolve, reject) => {
     if (!Rec) { const e = new Error('Speech recognition not supported'); e.code = 'unsupported'; recorder?.stop(); reject(e); return; }
@@ -83,14 +89,28 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     rec.interimResults = true;
     // Keep listening through short pauses ("Aaj 4500 ki bikri… 3000 cash…"); we stop
     // ourselves after `silenceMs` of quiet once something has been heard.
-    rec.continuous = true;
+    rec.continuous = !IOS; // Safari's continuous mode repeats words; one phrase at a time there
     rec.maxAlternatives = 4;
     let finalText = '';
     let segments = []; // final segments, each a list of alternative transcripts
     let settled = false;
     let silence = null;
-    const hardStop = setTimeout(() => { try { rec.stop(); } catch { /* stopped */ } }, maxMs);
-    rec.onstart = onStart;
+    let started = false, endGuard = null;
+    // If the browser never says it ended (seen on iPhone), end it ourselves so the mic never stays stuck.
+    stopNow = () => { try { rec.stop(); } catch { /* stopped */ } if (!endGuard) endGuard = setTimeout(finish, 1200); };
+    abortNow = () => {
+      try { rec.abort(); } catch { /* stopped */ }
+      setTimeout(() => { if (settled) return; settled = true; cleanup(); const e = new Error('aborted'); e.code = 'aborted'; reject(e); }, 800);
+    };
+    const hardStop = setTimeout(stopNow, maxMs);
+    // Started but never came alive (mic busy, or Safari refused a start without a tap).
+    const startGuard = setTimeout(() => {
+      if (started || settled) return;
+      settled = true; cleanup();
+      try { rec.abort(); } catch { /* stopped */ }
+      const e = new Error('recognition did not start'); e.code = 'busy'; reject(e);
+    }, 5000);
+    rec.onstart = () => { started = true; clearTimeout(startGuard); onStart(); };
     rec.onresult = (ev) => {
       let interim = '';
       segments = [];
@@ -104,7 +124,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       }
       onInterim((finalText + ' ' + interim).trim());
       clearTimeout(silence);
-      silence = setTimeout(() => { try { rec.stop(); } catch { /* stopped */ } }, interim ? silenceMs + 700 : silenceMs);
+      silence = setTimeout(stopNow, interim ? silenceMs + 700 : silenceMs);
     };
     // Other readings of the sentence: swap one segment for each of its alternatives.
     const alternatives = () => {
@@ -113,7 +133,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       segments.forEach((s, i) => s.slice(1).forEach((alt) => out.push(top.map((t, j) => (j === i ? alt : t)).join(' '))));
       return [...new Set(out.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 8);
     };
-    const cleanup = () => { clearTimeout(silence); clearTimeout(hardStop); recorder?.stop(); };
+    const cleanup = () => { clearTimeout(silence); clearTimeout(hardStop); clearTimeout(startGuard); clearTimeout(endGuard); recorder?.stop(); };
     rec.onerror = (ev) => {
       if (settled) return;
       if (ev.error === 'no-speech' && finalText.trim()) return; // we already have words; onend resolves
@@ -123,18 +143,19 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       e.code = ev.error === 'service-not-allowed' ? 'not-allowed' : ev.error;
       reject(e);
     };
-    rec.onend = () => {
+    function finish() {
       if (settled) return;
       settled = true;
       cleanup();
       if (finalText.trim()) { promise.alternatives = alternatives(); resolve(finalText.replace(/\s+/g, ' ').trim()); }
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
-    };
+    }
+    rec.onend = finish;
     try { rec.start(); } catch (err) { settled = true; cleanup(); err.code = 'busy'; reject(err); }
   });
   promise.recording = recorder ? recorder.done : Promise.resolve(null);
-  promise.stop = () => { try { rec?.stop(); } catch { /* already stopped */ } };
-  promise.abort = () => { try { rec?.abort(); } catch { /* already stopped */ } recorder?.stop(); };
+  promise.stop = () => stopNow();
+  promise.abort = () => { abortNow(); recorder?.stop(); };
   return promise;
 }
 
@@ -257,11 +278,37 @@ const cloud = { url: null, audio: null, clips: new Map() };
 /** Point speaking at the server's /api/tts (null turns the cloud voice off). */
 export function setCloudVoice(url) { cloud.url = url || null; }
 
-function speakLocal(text, lang) {
+/**
+ * iPhone Safari stays silent unless the first speech starts inside a tap. Call this from the first
+ * tap: it speaks nothing (volume 0) and plays a silent clip, which unlocks both voices for the page.
+ */
+let unlocked = false;
+export function unlockAudio() {
+  if (unlocked) return;
+  unlocked = true;
+  try {
+    if (canSpeak()) {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      globalThis.speechSynthesis.speak(u);
+    }
+  } catch { /* ignore */ }
+  try {
+    const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');
+    a.play().catch(() => {});
+  } catch { /* ignore */ }
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function speakLocal(text, lang) {
+  if (!canSpeak() || !text) return;
+  const s = globalThis.speechSynthesis;
+  // Safari drops an utterance queued right after cancel(), and right after the mic closes the
+  // iPhone is still switching from recording to playback. Give it a moment.
+  if (IOS) { if (s.speaking || s.pending) { s.cancel(); await pause(120); } await pause(250); loadVoices(); }
+  else s.cancel();
   return new Promise((resolve) => {
-    if (!canSpeak() || !text) { resolve(); return; }
-    const s = globalThis.speechSynthesis;
-    s.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice(lang);
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;

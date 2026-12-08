@@ -241,3 +241,45 @@ test('Devanagari -ए verbs and yes-words do not become item names', () => {
   assert.notEqual(d.intent, 'credit_given');
   assert.equal(d.person, null);
 });
+
+// Bugs found by the 67k-sentence benchmark (dataset/improve-report.md).
+test('benchmark bugs stay fixed', () => {
+  const cs = [{ id: 'c1', name: 'Ramesh Patil' }, { id: 'c2', name: 'Ramesh Sharma' }, { id: 'c3', name: 'Sunita' },
+    { id: 'c4', name: 'Imran' }, { id: 'c5', name: 'Pinky' }, { id: 'c6', name: 'Gupta Ji' }, { id: 'c7', name: 'Lakshmi' }];
+  const Q = (t, mode = 'dukaan') => parse(t, { mode, customers: cs });
+  // "ji" / "haan ji" is never the customer Gupta Ji
+  assert.equal(Q('Haan ji last wala hata do').intent, 'undo');
+  assert.equal(Q('haan ji Pinky ko 6000 udhaar diya').person.name, 'Pinky');
+  assert.equal(Q('आज 2000 चा धंदा झाला').intent, 'sale');
+  assert.equal(Q('Gupta ji ko 500 udhaar').person.name, 'Gupta Ji');
+  // numbers
+  assert.equal(Q('ramesh sharma ko char sau saath udhaar diya').amount, 460);
+  assert.equal(Q('गीता का तेईस उधार लिखो').amount, 23);
+  assert.equal(Q('Counted the drawer, sixty seven hundred rupees').amount, 6700);
+  assert.equal(Q('सीमा जोशीच्या खात्यावर पाच हजार पाचशे लिहा').amount, 5500);
+  assert.equal(Q('दीपकला आठ हजार चे सामान उधार दिले').amount, 8000);
+  // "sent" is not Sunita
+  assert.equal(Q('Sent 3000 to papa', 'ghar').intent, 'expense');
+  // drawer in English and Marathi
+  assert.equal(Q('Took 2000 out of the drawer').intent, 'cash_out');
+  assert.equal(Q('गल्ल्यातून 1000 काढले').intent, 'cash_out');
+  assert.equal(Q('गल्ल्यात 4800 आहेत').intent, 'cash_count');
+  assert.equal(Q('Put 500 change in the drawer').intent, 'cash_in');
+  assert.equal(Q('ghar se laake galle mein 900 daale').intent, 'cash_in');
+  assert.equal(Q('opening cash 1500').intent, 'opening');
+  // Marathi endings on names
+  let r = Q('राहुलला 4700 उधारी दिली');
+  assert.equal(r.intent, 'credit_given'); assert.equal(r.person.name, 'Rahul');
+  assert.equal(Q('रमेश शर्माला दीडशे उधार दिले').person.name, 'Ramesh Sharma');
+  assert.equal(Q('Rahulkadun 900 milale').intent, 'payment_received');
+  // corrections
+  r = Q('Sunita nahi, Pinky ne 100 diye');
+  assert.equal(r.intent, 'payment_received'); assert.equal(r.person.name, 'Pinky');
+  assert.equal(Q('Lakshmi ko 1000 nahi, 1500 udhaar diya').amount, 1500);
+  assert.equal(Q('Imran paid 380, no, 15').amount, 15);
+  // a new name with no postposition asks which way
+  assert.equal(Q('Rahul 500').question.type, 'direction');
+  // English periods
+  assert.equal(Q('How much did I sell yesterday').query.period, 'yesterday');
+  assert.equal(Q('How much came on UPI this week').query.period, 'week');
+});

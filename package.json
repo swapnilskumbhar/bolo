@@ -7,8 +7,11 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/parser.test.js test/store.test.js test/eval.test.js test/hybrid.test.js",
-    "eval": "node scripts/eval.js"
+    "test": "node --test test/parser.test.js test/store.test.js test/eval.test.js test/hybrid.test.js test/gold.test.js",
+    "eval": "node scripts/eval.js",
+    "dataset": "node dataset/generate.js",
+    "bench": "node scripts/benchmark.js",
+    "improve": "node scripts/improve.js"
   },
   "engines": {
     "node": ">=20"

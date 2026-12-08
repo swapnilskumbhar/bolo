@@ -1,0 +1,62 @@
+[
+ {
+  "date": "2026-12-06",
+  "at": "2026-12-06T17:13:29.526Z",
+  "commit": "39ca9a1",
+  "parserChanged": false,
+  "gold": 94.1,
+  "goldN": 408,
+  "generated": 83.2,
+  "generatedN": 66881,
+  "clean": 83.3,
+  "noise": 82.3,
+  "realVoice": null,
+  "realVoiceN": 0,
+  "file": "bolo-dataset.jsonl"
+ },
+ {
+  "date": "2026-12-06",
+  "at": "2026-12-06T19:53:03.699Z",
+  "commit": "39ca9a1",
+  "parserChanged": true,
+  "gold": 98.8,
+  "goldN": 408,
+  "generated": 99.7,
+  "generatedN": 66881,
+  "clean": 100,
+  "noise": 97.8,
+  "realVoice": null,
+  "realVoiceN": 0,
+  "file": "bolo-dataset.jsonl"
+ },
+ {
+  "date": "2026-12-06",
+  "at": "2026-12-06T19:54:30.497Z",
+  "commit": "39ca9a1",
+  "parserChanged": true,
+  "gold": 99.3,
+  "goldN": 408,
+  "generated": 99.7,
+  "generatedN": 66881,
+  "clean": 100,
+  "noise": 97.8,
+  "realVoice": null,
+  "realVoiceN": 0,
+  "file": "bolo-dataset.jsonl"
+ },
+ {
+  "date": "2026-12-06",
+  "at": "2026-12-06T19:54:54.919Z",
+  "commit": "39ca9a1",
+  "parserChanged": true,
+  "gold": 99.3,
+  "goldN": 408,
+  "generated": 99.7,
+  "generatedN": 66881,
+  "clean": 100,
+  "noise": 97.8,
+  "realVoice": null,
+  "realVoiceN": 0,
+  "file": "bolo-dataset.jsonl"
+ }
+]

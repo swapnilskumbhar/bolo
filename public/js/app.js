@@ -2,7 +2,7 @@
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, formatINR as R } from './parser.js';
 import { createStore, partsOf } from './store.js';
-import { listenOnce, speak, stopSpeaking, canListen, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
+import { listenOnce, speak, stopSpeaking, canListen, isIOS, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
@@ -56,7 +56,8 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
   // Phone voice by default (free). Cloud voice only for the briefing, or if the phone has no Hindi voice.
   await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
-  if (listen && lastViaVoice && canListen() && navigator.onLine) startListening();
+  // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
+  if (listen && lastViaVoice && canListen() && navigator.onLine && !isIOS()) startListening();
 }
 
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
@@ -758,7 +759,7 @@ function answerQuery(r) {
       extra = `<button class="btn ghost" data-act="cust-open" data-id="${p.id}">📒 ${esc(p.name)} ka poora hisaab</button>`;
     }
   } else if (q.type === 'spend') {
-    const t = store.totals(from, to, 'ghar');
+    const t = store.totals(from, to, ui.book); // in Dukaan, "kharcha" means the shop's own spends
     if (q.category) {
       big = t.byCategory[q.category] || 0;
       text = `${periodWord} ${CAT_WORD[q.category] || q.category} pe ${R(big)} rupaye gaye.`;
@@ -1412,6 +1413,8 @@ function padNext() {
 function bind() {
   // Tap to talk (stops by itself on silence), or press and hold: Bolo stops listening the moment you let go.
   let downAt = 0, held = false;
+  // iPhone: the page may only make sound after a tap, so unlock speech on the first one.
+  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlockAudio, { once: true, capture: true });
   $('#mic').addEventListener('pointerdown', () => { downAt = Date.now(); held = false; if (!listening) startListening(); else downAt = 0; });
   $('#mic').addEventListener('pointerup', () => { if (downAt && Date.now() - downAt > 450 && listening) { held = true; listening.stop(); } });
   $('#mic').addEventListener('click', (ev) => {
