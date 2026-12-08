@@ -82,9 +82,90 @@ export function seedState(now = Date.now()) {
 
 const INTENTS = ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'];
 
-export function createStore(storage = globalThis.localStorage) {
+/* ------------------------------ shops (several khatas on one phone) ------------------------------ */
+
+const SHOPS_KEY = 'bolo.shops';
+const MAX_SHOPS = 20;
+export const shopKey = (id) => (id === 'main' ? KEY : `${KEY}.shop.${id}`);
+const emptyBook = (name, now = Date.now()) => ({ version: 1, shopName: name, openingCash: 0,
+  customers: [], entries: [], cashChecks: [], trash: [], createdAt: now });
+const cleanShopName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/**
+ * The list of shops on this phone. Each shop has its own khata under its own storage key; the
+ * first one ('main') keeps the old key, so a phone that used Bolo before keeps its data.
+ * Errors come back as { error: 'empty' | 'exists' | 'last' | 'missing' | 'full' }.
+ */
+export function createShops(storage = globalThis.localStorage) {
+  const read = (k) => { try { return JSON.parse(storage?.getItem(k) || 'null'); } catch { return null; } };
+  const write = (k, v) => { try { storage?.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  let idx = read(SHOPS_KEY);
+  if (!idx || !Array.isArray(idx.list) || !idx.list.length) {
+    const old = read(KEY);
+    idx = { active: 'main', list: [{ id: 'main', name: cleanShopName(old?.shopName) || 'Sharma Kirana', createdAt: old?.createdAt || Date.now() }] };
+    write(SHOPS_KEY, idx);
+  }
+  if (!idx.list.some((s) => s.id === idx.active)) idx.active = idx.list[0].id;
+  const save = () => write(SHOPS_KEY, idx);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const setBookName = (id, name) => { const st = read(shopKey(id)); if (st) { st.shopName = name; write(shopKey(id), st); } };
+
+  return {
+    list() { return idx.list.map((s) => ({ ...s, active: s.id === idx.active })); },
+    active() { return idx.active; },
+    activeShop() { return idx.list.find((s) => s.id === idx.active); },
+    keyOf: shopKey,
+    /** Counts for the list: customers and entries in that shop's khata. */
+    stats(id) {
+      const st = read(shopKey(id));
+      return { customers: st?.customers?.filter((c) => !c.archived).length || 0, entries: st?.entries?.length || 0 };
+    },
+    add(name, now = Date.now()) {
+      const n = cleanShopName(name);
+      if (!n) return { error: 'empty' };
+      if (idx.list.some((s) => same(s.name, n))) return { error: 'exists' };
+      if (idx.list.length >= MAX_SHOPS) return { error: 'full' };
+      let id;
+      do { id = uid(); } while (idx.list.some((s) => s.id === id));
+      if (!write(shopKey(id), emptyBook(n, now))) return { error: 'full' };
+      const shop = { id, name: n, createdAt: now };
+      idx.list.push(shop);
+      save();
+      return { shop };
+    },
+    rename(id, name) {
+      const n = cleanShopName(name);
+      const s = idx.list.find((x) => x.id === id);
+      if (!s) return { error: 'missing' };
+      if (!n) return { error: 'empty' };
+      if (idx.list.some((x) => x.id !== id && same(x.name, n))) return { error: 'exists' };
+      s.name = n;
+      save();
+      setBookName(id, n);
+      return { shop: { ...s } };
+    },
+    /** Delete a shop and its khata. The last shop can't be deleted. */
+    remove(id) {
+      if (!idx.list.some((x) => x.id === id)) return { error: 'missing' };
+      if (idx.list.length === 1) return { error: 'last' };
+      idx.list = idx.list.filter((x) => x.id !== id);
+      if (idx.active === id) idx.active = idx.list[0].id;
+      save();
+      try { storage?.removeItem(shopKey(id)); } catch { /* ignore */ }
+      return { ok: true, active: idx.active };
+    },
+    switchTo(id) {
+      if (!idx.list.some((x) => x.id === id)) return { error: 'missing' };
+      idx.active = id;
+      save();
+      return { ok: true };
+    },
+  };
+}
+
+export function createStore(storage = globalThis.localStorage, key = KEY) {
   let state;
-  try { state = JSON.parse(storage?.getItem(KEY) || 'null'); } catch { state = null; }
+  try { state = JSON.parse(storage?.getItem(key) || 'null'); } catch { state = null; }
   if (!state || state.version !== 1) state = seedState();
   state.cashChecks ||= [];
   state.trash ||= [];
@@ -95,16 +176,17 @@ export function createStore(storage = globalThis.localStorage) {
       state.customers = state.customers.filter((c) => !(c.id === e.personId && c.fromEntry === e.id));
     }
   };
-  const save = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
+  const save = () => { try { storage?.setItem(key, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
 
   const api = {
     get state() { return state; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
-    reset() { state = seedState(); save(); },
+    /** Demo data again. A named shop keeps its own name. */
+    reset() { const name = key === KEY ? null : state.shopName; state = seedState(); if (name) state.shopName = name; save(); },
+    setShopName(name) { const n = cleanShopName(name); if (n) { state.shopName = n; save(); } },
     /** Start with an empty book: no customers, entries or cash counts. */
     clearAll() {
-      state = { version: 1, shopName: 'Meri Dukaan', openingCash: 0,
-        customers: [], entries: [], cashChecks: [], trash: [], createdAt: Date.now() };
+      state = emptyBook(cleanShopName(state.shopName) || 'Meri Dukaan');
       save();
     },
     customer(id) { return state.customers.find((c) => c.id === id) || null; },

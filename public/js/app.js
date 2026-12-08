@@ -1,7 +1,7 @@
 // Bolo app: the voice loop (speak -> read back -> "Sahi hai?" -> haan/nahi),
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, formatINR as R } from './parser.js';
-import { createStore, partsOf } from './store.js';
+import { createStore, createShops, partsOf } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, isIOS, unlockAudio, dbg, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
@@ -17,7 +17,9 @@ const opt = { short: () => pref('bolo.short', '1') === '1', auto: () => pref('bo
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const store = createStore();
+// Several shops can live on one phone; each has its own khata.
+const shops = createShops(globalThis.localStorage);
+const store = createStore(globalThis.localStorage, shops.keyOf(shops.active()));
 const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
@@ -978,7 +980,7 @@ function openingForm() {
 }
 
 /* ------------------------------ backup ------------------------------ */
-const BACKUP_KEY = 'bolo.lastBackup';
+const BACKUP_KEY = shops.active() === 'main' ? 'bolo.lastBackup' : `bolo.lastBackup.${shops.active()}`;
 const today8 = () => new Date().toISOString().slice(0, 10);
 
 function backupBlob() { return new Blob([JSON.stringify(store.exportData())], { type: 'application/json' }); }
@@ -1021,9 +1023,11 @@ async function restoreFromFile(ev) {
   const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   if (!confirm(`Backup${when ? ` (${when})` : ''}: ${st.entries.length} entries, ${st.customers.filter((c) => !c.archived).length} grahak.\nAbhi ka khata isse badal jayega. Pakka?`)) return;
   // Keep the current khata once, in case the wrong file was picked.
-  try { localStorage.setItem('bolo.v1.beforeRestore', JSON.stringify(store.exportData())); } catch { /* storage full */ }
+  try { localStorage.setItem(`${shops.keyOf(shops.active())}.beforeRestore`, JSON.stringify(store.exportData())); } catch { /* storage full */ }
   const r = store.importData(obj);
   if (r.error) { showInfo('⚠️', 'Backup file kharab hai ya adhoori hai. Kuch nahi badla.'); return; }
+  // The open shop keeps its name in the list; the file's name is used only if it's free.
+  if (shops.rename(shops.active(), store.state.shopName).error) store.setShopName(shops.activeShop().name);
   cancelAll(); closeCust(); closeEntry(); renderAll();
   window.scrollTo(0, 0);
   showInfo('✓', `Backup se wapas aa gaya: ${r.entries} entries, ${r.customers} grahak.`);
@@ -1409,6 +1413,92 @@ function padNext() {
   } else renderPad();
 }
 
+/* ------------------------------ shops ------------------------------ */
+let shopUI = null; // { mode: 'list' | 'add' | 'rename' | 'confirmDelete', id, error }
+const SHOP_ERR = { empty: 'Dukaan ka naam likhiye.', exists: 'Is naam ki dukaan pehle se hai.', full: 'Is phone mein aur dukaan nahi jud sakti (20 tak).', last: 'Aakhri dukaan nahi hata sakte.', missing: 'Yeh dukaan ab nahi hai.' };
+function openShops(mode = 'list', id = null) { shopUI = { mode, id }; renderShops(); $('#shops').classList.remove('hidden'); if (mode !== 'list') setTimeout(() => $('#shops input[name="name"]')?.focus(), 50); }
+function closeShops() { $('#shops').classList.add('hidden'); shopUI = null; }
+function renderShops() {
+  const s = shopUI;
+  if (!s) return;
+  const list = shops.list();
+  const shop = s.id ? list.find((x) => x.id === s.id) : null;
+  let title = '🏪 Meri dukaanein';
+  let body = '';
+  const back = '<button type="button" class="btn no" data-sh="list">Rehne do</button>';
+  if (s.mode === 'add' || s.mode === 'rename') {
+    title = s.mode === 'add' ? '➕ Nayi dukaan' : `✏️ ${esc(shop?.name)}`;
+    body = '<form class="cform" data-form="shop" novalidate>' +
+      `<label>Dukaan ka naam<input name="name" value="${esc(s.mode === 'rename' ? shop?.name : '')}" maxlength="40" autocomplete="off" placeholder="Jaise: Gupta General Store"></label>` +
+      (s.mode === 'add' ? '<p class="muted">Nayi dukaan ka khata khaali shuru hoga. Purani dukaan ka data waisa hi rahega.</p>' : '') +
+      (s.error ? `<p class="warn">${esc(s.error)}</p>` : '') +
+      `<div class="actions"><button class="btn yes">✓ Save</button>${back}</div></form>`;
+  } else if (s.mode === 'confirmDelete' && shop) {
+    const st = shops.stats(shop.id);
+    title = `🗑️ ${esc(shop.name)}`;
+    body = `<p class="q">"${esc(shop.name)}" aur uska poora khata mita dein?</p>` +
+      `<p class="warn">${st.entries} entries aur ${st.customers} grahak hamesha ke liye hat jayenge. Yeh wapas nahi aayega.${shop.active ? ' Pehle backup bhej lijiye.' : ''}</p>` +
+      `<div class="actions"><button class="btn yes danger" data-sh="do-delete" data-id="${shop.id}">🗑️ Haan, mitao</button>${back}</div>`;
+  } else {
+    body = list.map((x) => {
+      const st = shops.stats(x.id);
+      return `<div class="row shoprow${x.active ? ' on' : ''}">` +
+        `<span role="button" tabindex="0" class="tap" data-sh="open" data-id="${x.id}">${x.active ? '✅' : '🏪'} <b>${esc(x.name)}</b><small>${x.active ? 'Abhi khuli hai · ' : ''}${st.customers} grahak · ${st.entries} entries</small></span>` +
+        `<button class="btn sm opt" data-sh="rename" data-id="${x.id}" aria-label="${esc(x.name)} ka naam badlo">✏️</button>` +
+        (list.length > 1 ? `<button class="btn sm opt" data-sh="delete" data-id="${x.id}" aria-label="${esc(x.name)} mitao">🗑️</button>` : '') + '</div>';
+    }).join('') +
+      (s.error ? `<p class="warn">${esc(s.error)}</p>` : '') +
+      '<div class="actions one"><button class="btn yes" data-sh="add">➕ Nayi dukaan jodo</button></div>' +
+      '<p class="muted">Har dukaan ka khata alag rehta hai. Dukaan par tap karke kholiye.</p>';
+  }
+  $('#shops').innerHTML = `<div class="sheet-in"><div class="card-head"><b>${title}</b><button class="x" data-sh="close" aria-label="Band karo">✕</button></div>${body}</div>`;
+}
+function switchShop(id) {
+  if (id === shops.active()) { closeShops(); return; }
+  stopSpeaking(); listening?.abort();
+  if (shops.switchTo(id).error) { shopUI.error = SHOP_ERR.missing; renderShops(); return; }
+  location.reload(); // simplest way to load the other khata everywhere at once
+}
+function onShopsClick(ev) {
+  if (ev.target === ev.currentTarget) return closeShops(); // tap outside the sheet
+  const b = ev.target.closest('[data-sh]');
+  if (!b) return;
+  const id = b.dataset.id;
+  switch (b.dataset.sh) {
+    case 'close': return closeShops();
+    case 'list': return openShops('list');
+    case 'add': return openShops('add');
+    case 'rename': return openShops('rename', id);
+    case 'delete': return openShops('confirmDelete', id);
+    case 'open': return switchShop(id);
+    case 'do-delete': {
+      const wasActive = id === shops.active();
+      const r = shops.remove(id);
+      if (r.error) { shopUI = { mode: 'list', error: SHOP_ERR[r.error] }; return renderShops(); }
+      if (wasActive) { location.reload(); return; }
+      toast('✓ Dukaan hata di');
+      return openShops('list');
+    }
+    default:
+  }
+}
+function onShopsSubmit(ev) {
+  if (ev.target.dataset.form !== 'shop') return;
+  ev.preventDefault();
+  const name = ev.target.elements.name.value;
+  const s = shopUI;
+  const r = s.mode === 'add' ? shops.add(name) : shops.rename(s.id, name);
+  if (r.error) { s.error = SHOP_ERR[r.error]; renderShops(); return; }
+  if (s.mode === 'rename') {
+    if (s.id === shops.active()) { store.setShopName(r.shop.name); renderAll(); }
+    toast('✓ Naam badal diya');
+    return openShops('list');
+  }
+  // A new shop opens right away, empty, ready for its first entry.
+  shops.switchTo(r.shop.id);
+  location.reload();
+}
+
 /* ------------------------------ events ------------------------------ */
 function bind() {
   // Tap to talk (stops by itself on silence), or press and hold: Bolo stops listening the moment you let go.
@@ -1541,6 +1631,10 @@ function bind() {
   window.addEventListener('offline', () => $('#netPill').classList.remove('hidden'));
   if (!navigator.onLine) $('#netPill').classList.remove('hidden');
   $('#cust').addEventListener('click', onCustClick);
+  $('#shops').addEventListener('click', onShopsClick);
+  $('#shops').addEventListener('submit', onShopsSubmit);
+  $('#shopBtn').addEventListener('click', () => openShops());
+  $('#shopsOpen').addEventListener('click', () => openShops());
   $('#entry').addEventListener('click', onEntryClick);
   $('#restoreFile').addEventListener('change', restoreFromFile);
   // Keyboard users: Enter/Space on tappable rows and cards.

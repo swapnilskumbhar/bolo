@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore } from '../public/js/store.js';
+import { createStore, createShops, shopKey } from '../public/js/store.js';
 
-const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), _m: m }; };
 
 test('seed balances and dues', () => {
   const s = createStore(memory());
@@ -114,7 +114,7 @@ test('clearAll empties everything', () => {
   assert.equal(s.customers().length, 0);
   assert.equal(s.state.entries.length, 0);
   assert.equal(s.galla(), 0);
-  assert.equal(s.state.shopName, 'Meri Dukaan');
+  assert.equal(s.state.shopName, 'Sharma Kirana'); // the shop keeps its name; only the khata is emptied
 });
 
 test('edit an old entry: amount, person, type; balances follow', () => {
@@ -185,4 +185,39 @@ test('backup: export, import into a fresh phone, bad files change nothing', () =
   assert.ok(csv.includes('Sunita'));
   a.add({ book: 'dukaan', intent: 'sale', amount: 10, text: '=HYPERLINK("x")' });
   assert.ok(a.entriesCSV().includes(`"'=HYPERLINK(""x"")"`)); // not run as a formula
+});
+
+test('shops: old data becomes the first shop, then add, rename, switch, delete', () => {
+  const mem = memory();
+  const old = createStore(mem); // a phone that used Bolo before shops existed
+  old.add({ book: 'dukaan', intent: 'sale', amount: 77 });
+  const shops = createShops(mem);
+  assert.deepEqual(shops.list().map((s) => [s.id, s.name, s.active]), [['main', 'Sharma Kirana', true]]);
+  assert.equal(shops.keyOf('main'), 'bolo.v1'); // same key: old entries are still there
+  assert.ok(createStore(mem, shopKey('main')).state.entries.some((e) => e.amount === 77));
+
+  const a = shops.add('  Gupta   General Store ');
+  assert.equal(a.shop.name, 'Gupta General Store');
+  assert.equal(shops.add('gupta general store').error, 'exists');
+  assert.equal(shops.add('   ').error, 'empty');
+  const g = createStore(mem, shops.keyOf(a.shop.id));
+  assert.equal(g.state.shopName, 'Gupta General Store');
+  assert.equal(g.state.entries.length, 0); // a new shop starts empty, no demo data
+  g.add({ book: 'dukaan', intent: 'sale', amount: 31337 });
+  assert.equal(shops.stats(a.shop.id).entries, 1);
+  assert.ok(!createStore(mem, shopKey('main')).state.entries.some((e) => e.amount === 31337)); // books stay apart
+
+  assert.equal(shops.rename(a.shop.id, 'Sharma Kirana').error, 'exists');
+  assert.equal(shops.rename(a.shop.id, 'Gupta Stores').shop.name, 'Gupta Stores');
+  assert.equal(createStore(mem, shopKey(a.shop.id)).state.shopName, 'Gupta Stores');
+
+  shops.switchTo(a.shop.id);
+  assert.equal(createShops(mem).active(), a.shop.id); // remembered after a reload
+  assert.equal(shops.switchTo('nope').error, 'missing');
+
+  const r = shops.remove(a.shop.id);
+  assert.equal(r.active, 'main'); // deleting the open shop opens another
+  assert.equal(mem.getItem(shopKey(a.shop.id)), null);
+  assert.equal(shops.remove('main').error, 'last');
+  assert.equal(shops.list().length, 1);
 });
