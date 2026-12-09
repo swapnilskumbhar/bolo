@@ -1,0 +1,3901 @@
+{
+ "runAt": "2026-12-09T17:27:32.998Z",
+ "commit": "2024e8d",
+ "parserChanged": true,
+ "file": "stress.jsonl",
+ "seconds": 89.728,
+ "scores": {
+  "all": {
+   "n": 170871,
+   "ok": 154497,
+   "pct": 90.4,
+   "core": 91,
+   "response": 97.7
+  },
+  "hand": {
+   "n": 1531,
+   "ok": 1415,
+   "pct": 92.4,
+   "core": 93.1,
+   "response": 96.9
+  },
+  "generated": {
+   "n": 169340,
+   "ok": 153082,
+   "pct": 90.4,
+   "core": 91,
+   "response": 97.7
+  },
+  "clean": {
+   "n": 79134,
+   "ok": 73607,
+   "pct": 93,
+   "core": 93.7,
+   "response": 98.1
+  },
+  "misheard": {
+   "n": 91737,
+   "ok": 80890,
+   "pct": 88.2,
+   "core": 88.8,
+   "response": 97.4
+  },
+  "dukaan": {
+   "n": 128432,
+   "ok": 115466,
+   "pct": 89.9,
+   "core": 90.2,
+   "response": 97.5
+  },
+  "ghar": {
+   "n": 42439,
+   "ok": 39031,
+   "pct": 92,
+   "core": 93.5,
+   "response": 98.4
+  }
+ },
+ "duplicates": {
+  "cases": 170871,
+  "distinctSentences": 170852,
+  "repeatedSentences": 19,
+  "skeletons": 142252,
+  "sameSkeleton": 28619,
+  "sameSkeletonPct": 16.7,
+  "amountOnly": 172,
+  "amountOnlyPct": 0.1
+ },
+ "breakdowns": {
+  "byGroup": {
+   "ghar_spend": {
+    "n": 23368,
+    "ok": 21396,
+    "pct": 91.6,
+    "core": 93.9,
+    "response": 98.6
+   },
+   "credit": {
+    "n": 21062,
+    "ok": 19404,
+    "pct": 92.1,
+    "core": 92.1,
+    "response": 97.3
+   },
+   "payment": {
+    "n": 19650,
+    "ok": 17699,
+    "pct": 90.1,
+    "core": 90.1,
+    "response": 99.3
+   },
+   "sale": {
+    "n": 10531,
+    "ok": 9796,
+    "pct": 93,
+    "core": 93,
+    "response": 99.5
+   },
+   "ghar_multi": {
+    "n": 6566,
+    "ok": 6250,
+    "pct": 95.2,
+    "core": 95.2,
+    "response": 99.9
+   },
+   "correction_amount": {
+    "n": 6555,
+    "ok": 5484,
+    "pct": 83.7,
+    "core": 83.7,
+    "response": 99.4
+   },
+   "purchase": {
+    "n": 5167,
+    "ok": 4633,
+    "pct": 89.7,
+    "core": 89.7,
+    "response": 99.6
+   },
+   "customer_add": {
+    "n": 4818,
+    "ok": 4530,
+    "pct": 94,
+    "core": 94,
+    "response": 99.8
+   },
+   "supplier": {
+    "n": 4282,
+    "ok": 3541,
+    "pct": 82.7,
+    "core": 82.7,
+    "response": 99.8
+   },
+   "shop_expense": {
+    "n": 4214,
+    "ok": 3399,
+    "pct": 80.7,
+    "core": 80.7,
+    "response": 99.6
+   },
+   "ghar_income": {
+    "n": 3910,
+    "ok": 3748,
+    "pct": 95.9,
+    "core": 95.9,
+    "response": 99.6
+   },
+   "sale_split": {
+    "n": 3523,
+    "ok": 3369,
+    "pct": 95.6,
+    "core": 97,
+    "response": 100
+   },
+   "ghar_udhaar": {
+    "n": 3305,
+    "ok": 2866,
+    "pct": 86.7,
+    "core": 86.7,
+    "response": 96.1
+   },
+   "number_near_amount": {
+    "n": 3139,
+    "ok": 2676,
+    "pct": 85.3,
+    "core": 85.3,
+    "response": 99.2
+   },
+   "multi_item": {
+    "n": 3022,
+    "ok": 2827,
+    "pct": 93.5,
+    "core": 93.5,
+    "response": 96.8
+   },
+   "ask_amount": {
+    "n": 3007,
+    "ok": 2908,
+    "pct": 96.7,
+    "core": 97,
+    "response": 97
+   },
+   "fix_change": {
+    "n": 2999,
+    "ok": 2725,
+    "pct": 90.9,
+    "core": 95.4,
+    "response": 97.6
+   },
+   "query_spend": {
+    "n": 2960,
+    "ok": 2830,
+    "pct": 95.6,
+    "core": 98.9,
+    "response": 100
+   },
+   "correction_person": {
+    "n": 2883,
+    "ok": 2470,
+    "pct": 85.7,
+    "core": 85.7,
+    "response": 97.4
+   },
+   "cash_out": {
+    "n": 2703,
+    "ok": 2173,
+    "pct": 80.4,
+    "core": 80.4,
+    "response": 96.6
+   },
+   "trap_number": {
+    "n": 2636,
+    "ok": 2064,
+    "pct": 78.3,
+    "core": 78.3,
+    "response": 82.6
+   },
+   "customer_phone": {
+    "n": 2632,
+    "ok": 2486,
+    "pct": 94.5,
+    "core": 94.5,
+    "response": 99.2
+   },
+   "ask_direction": {
+    "n": 2629,
+    "ok": 2291,
+    "pct": 87.1,
+    "core": 87.3,
+    "response": 87.3
+   },
+   "fix_delete": {
+    "n": 2619,
+    "ok": 2294,
+    "pct": 87.6,
+    "core": 87.8,
+    "response": 96.2
+   },
+   "query_person": {
+    "n": 2451,
+    "ok": 2293,
+    "pct": 93.6,
+    "core": 93.6,
+    "response": 99.9
+   },
+   "staff_pay": {
+    "n": 2430,
+    "ok": 2335,
+    "pct": 96.1,
+    "core": 96.1,
+    "response": 99.8
+   },
+   "qty_no_price": {
+    "n": 1967,
+    "ok": 1865,
+    "pct": 94.8,
+    "core": 94.8,
+    "response": 94.8
+   },
+   "cash_in": {
+    "n": 1587,
+    "ok": 1230,
+    "pct": 77.5,
+    "core": 77.5,
+    "response": 81
+   },
+   "payment_split": {
+    "n": 1536,
+    "ok": 1388,
+    "pct": 90.4,
+    "core": 92.9,
+    "response": 99.6
+   },
+   "remind": {
+    "n": 1535,
+    "ok": 1390,
+    "pct": 90.6,
+    "core": 90.6,
+    "response": 94.6
+   },
+   "query_sales": {
+    "n": 1534,
+    "ok": 1521,
+    "pct": 99.2,
+    "core": 99.2,
+    "response": 100
+   },
+   "galla_count": {
+    "n": 1340,
+    "ok": 1247,
+    "pct": 93.1,
+    "core": 93.1,
+    "response": 95.7
+   },
+   "customer_show": {
+    "n": 1306,
+    "ok": 1134,
+    "pct": 86.8,
+    "core": 86.8,
+    "response": 88.1
+   },
+   "customer_delete": {
+    "n": 1303,
+    "ok": 1205,
+    "pct": 92.5,
+    "core": 92.5,
+    "response": 92.2
+   },
+   "opening": {
+    "n": 1013,
+    "ok": 771,
+    "pct": 76.1,
+    "core": 76.1,
+    "response": 79.3
+   },
+   "ask_person": {
+    "n": 865,
+    "ok": 710,
+    "pct": 82.1,
+    "core": 99.3,
+    "response": 99.3
+   },
+   "query_dues": {
+    "n": 787,
+    "ok": 676,
+    "pct": 85.9,
+    "core": 86.7,
+    "response": 91.2
+   },
+   "query_upi": {
+    "n": 748,
+    "ok": 664,
+    "pct": 88.8,
+    "core": 88.8,
+    "response": 100
+   },
+   "range_amount": {
+    "n": 680,
+    "ok": 614,
+    "pct": 90.3,
+    "core": 90.3,
+    "response": 90.3
+   },
+   "undo": {
+    "n": 441,
+    "ok": 438,
+    "pct": 99.3,
+    "core": 99.3,
+    "response": 99.3
+   },
+   "query_cash": {
+    "n": 308,
+    "ok": 304,
+    "pct": 98.7,
+    "core": 98.7,
+    "response": 100
+   },
+   "query_brief": {
+    "n": 285,
+    "ok": 285,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "query_report": {
+    "n": 277,
+    "ok": 276,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 100
+   },
+   "backup": {
+    "n": 184,
+    "ok": 184,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "not_understood": {
+    "n": 73,
+    "ok": 67,
+    "pct": 91.8,
+    "core": 91.8,
+    "response": 91.8
+   },
+   "stray_reply": {
+    "n": 33,
+    "ok": 33,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "customer_rename": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   }
+  },
+  "byLang": {
+   "hinglish": {
+    "n": 63214,
+    "ok": 57995,
+    "pct": 91.7,
+    "core": 92.1,
+    "response": 97.9
+   },
+   "hindi": {
+    "n": 41757,
+    "ok": 39654,
+    "pct": 95,
+    "core": 95,
+    "response": 98.8
+   },
+   "english": {
+    "n": 26914,
+    "ok": 22791,
+    "pct": 84.7,
+    "core": 85.5,
+    "response": 95.3
+   },
+   "marathi": {
+    "n": 20636,
+    "ok": 16836,
+    "pct": 81.6,
+    "core": 84.1,
+    "response": 97.6
+   },
+   "mixed": {
+    "n": 18350,
+    "ok": 17221,
+    "pct": 93.8,
+    "core": 94,
+    "response": 98.4
+   }
+  },
+  "byNoise": {
+   "clean": {
+    "n": 79134,
+    "ok": 73607,
+    "pct": 93,
+    "core": 93.7,
+    "response": 98.1
+   },
+   "repeat_sentence": {
+    "n": 4777,
+    "ok": 4409,
+    "pct": 92.3,
+    "core": 93.3,
+    "response": 97.6
+   },
+   "repeat_word": {
+    "n": 4775,
+    "ok": 4412,
+    "pct": 92.4,
+    "core": 93.3,
+    "response": 97.6
+   },
+   "repeat_phrase": {
+    "n": 4759,
+    "ok": 4364,
+    "pct": 91.7,
+    "core": 92.5,
+    "response": 96.7
+   },
+   "cumulative_prefix": {
+    "n": 4748,
+    "ok": 4402,
+    "pct": 92.7,
+    "core": 93.6,
+    "response": 97.9
+   },
+   "glued_word": {
+    "n": 4748,
+    "ok": 4460,
+    "pct": 93.9,
+    "core": 94.5,
+    "response": 98.7
+   },
+   "filler": {
+    "n": 4742,
+    "ok": 4327,
+    "pct": 91.2,
+    "core": 92.1,
+    "response": 96.8
+   },
+   "trailing_chatter": {
+    "n": 4740,
+    "ok": 4146,
+    "pct": 87.5,
+    "core": 88.3,
+    "response": 95
+   },
+   "punctuation": {
+    "n": 4738,
+    "ok": 4089,
+    "pct": 86.3,
+    "core": 87.6,
+    "response": 93.8
+   },
+   "wrong_script": {
+    "n": 4694,
+    "ok": 4477,
+    "pct": 95.4,
+    "core": 95.6,
+    "response": 98.4
+   },
+   "name_misspell": {
+    "n": 4485,
+    "ok": 4124,
+    "pct": 92,
+    "core": 92.5,
+    "response": 97.9
+   },
+   "name_split": {
+    "n": 4482,
+    "ok": 3393,
+    "pct": 75.7,
+    "core": 76.2,
+    "response": 94.4
+   },
+   "mid_correction": {
+    "n": 3470,
+    "ok": 2963,
+    "pct": 85.4,
+    "core": 85.6,
+    "response": 97.1
+   },
+   "digit_by_digit": {
+    "n": 3438,
+    "ok": 3195,
+    "pct": 92.9,
+    "core": 93.2,
+    "response": 98.6
+   },
+   "homophone": {
+    "n": 3299,
+    "ok": 2929,
+    "pct": 88.8,
+    "core": 89.2,
+    "response": 98.9
+   },
+   "dropped_amount": {
+    "n": 3248,
+    "ok": 3080,
+    "pct": 94.8,
+    "core": 94.8,
+    "response": 94.8
+   },
+   "dropped_verb": {
+    "n": 3003,
+    "ok": 2778,
+    "pct": 92.5,
+    "core": 92.5,
+    "response": 99.3
+   },
+   "split_number_echo": {
+    "n": 2588,
+    "ok": 2413,
+    "pct": 93.2,
+    "core": 93.7,
+    "response": 97.8
+   },
+   "dev_digits": {
+    "n": 2586,
+    "ok": 2457,
+    "pct": 95,
+    "core": 95.8,
+    "response": 99.1
+   },
+   "repeat_number": {
+    "n": 2584,
+    "ok": 2379,
+    "pct": 92.1,
+    "core": 92.8,
+    "response": 98.5
+   },
+   "space_in_number": {
+    "n": 2584,
+    "ok": 2402,
+    "pct": 93,
+    "core": 93.4,
+    "response": 98
+   },
+   "digits_glued": {
+    "n": 2584,
+    "ok": 2426,
+    "pct": 93.9,
+    "core": 94.6,
+    "response": 99.7
+   },
+   "glued_number_echo": {
+    "n": 2581,
+    "ok": 0,
+    "pct": 0,
+    "core": 0,
+    "response": 98.5
+   },
+   "accent_english": {
+    "n": 2564,
+    "ok": 2214,
+    "pct": 86.3,
+    "core": 87.1,
+    "response": 95.4
+   },
+   "dropped_post": {
+    "n": 2361,
+    "ok": 2093,
+    "pct": 88.6,
+    "core": 88.7,
+    "response": 100
+   },
+   "glued_hundreds": {
+    "n": 1640,
+    "ok": 1481,
+    "pct": 90.3,
+    "core": 90.3,
+    "response": 98
+   },
+   "phone_spoken": {
+    "n": 778,
+    "ok": 754,
+    "pct": 96.9,
+    "core": 96.9,
+    "response": 99.1
+   },
+   "phone_pauses": {
+    "n": 740,
+    "ok": 722,
+    "pct": 97.6,
+    "core": 97.6,
+    "response": 98.9
+   },
+   "dropped_word": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   }
+  },
+  "byBook": {
+   "dukaan": {
+    "n": 128432,
+    "ok": 115466,
+    "pct": 89.9,
+    "core": 90.2,
+    "response": 97.5
+   },
+   "ghar": {
+    "n": 42439,
+    "ok": 39031,
+    "pct": 92,
+    "core": 93.5,
+    "response": 98.4
+   }
+  },
+  "bySource": {
+   "stress-gen": {
+    "n": 169340,
+    "ok": 153082,
+    "pct": 90.4,
+    "core": 91,
+    "response": 97.7
+   },
+   "stress-hand": {
+    "n": 1531,
+    "ok": 1415,
+    "pct": 92.4,
+    "core": 93.1,
+    "response": 96.9
+   }
+  },
+  "byScript": {
+   "latin": {
+    "n": 111249,
+    "ok": 99928,
+    "pct": 89.8,
+    "core": 90.4,
+    "response": 97.4
+   },
+   "dev": {
+    "n": 54927,
+    "ok": 50091,
+    "pct": 91.2,
+    "core": 92,
+    "response": 98.4
+   },
+   "mixed": {
+    "n": 4695,
+    "ok": 4478,
+    "pct": 95.4,
+    "core": 95.6,
+    "response": 98.4
+   }
+  },
+  "byIntent": {
+   "expense": {
+    "n": 38378,
+    "ok": 34962,
+    "pct": 91.1,
+    "core": 92.5,
+    "response": 98.9
+   },
+   "credit_given": {
+    "n": 31438,
+    "ok": 28744,
+    "pct": 91.4,
+    "core": 91.4,
+    "response": 97.3
+   },
+   "payment_received": {
+    "n": 29165,
+    "ok": 25742,
+    "pct": 88.3,
+    "core": 89,
+    "response": 99.2
+   },
+   "sale": {
+    "n": 18009,
+    "ok": 16815,
+    "pct": 93.4,
+    "core": 93.6,
+    "response": 98.9
+   },
+   "customer": {
+    "n": 10055,
+    "ok": 9351,
+    "pct": 93,
+    "core": 93,
+    "response": 97.1
+   },
+   "purchase": {
+    "n": 9739,
+    "ok": 8455,
+    "pct": 86.8,
+    "core": 86.8,
+    "response": 99.6
+   },
+   "query": {
+    "n": 9347,
+    "ok": 8846,
+    "pct": 94.6,
+    "core": 95.8,
+    "response": 99.2
+   },
+   "unclear": {
+    "n": 5659,
+    "ok": 4738,
+    "pct": 83.7,
+    "core": 83.8,
+    "response": 85.8
+   },
+   "fix": {
+    "n": 5616,
+    "ok": 5017,
+    "pct": 89.3,
+    "core": 91.9,
+    "response": 96.9
+   },
+   "income": {
+    "n": 4196,
+    "ok": 4000,
+    "pct": 95.3,
+    "core": 95.4,
+    "response": 99.6
+   },
+   "cash_out": {
+    "n": 2889,
+    "ok": 2320,
+    "pct": 80.3,
+    "core": 80.3,
+    "response": 96.8
+   },
+   "cash_in": {
+    "n": 1587,
+    "ok": 1230,
+    "pct": 77.5,
+    "core": 77.5,
+    "response": 81
+   },
+   "remind": {
+    "n": 1534,
+    "ok": 1389,
+    "pct": 90.5,
+    "core": 90.6,
+    "response": 94.6
+   },
+   "cash_count": {
+    "n": 1529,
+    "ok": 1408,
+    "pct": 92.1,
+    "core": 92.1,
+    "response": 94.6
+   },
+   "opening": {
+    "n": 1105,
+    "ok": 858,
+    "pct": 77.6,
+    "core": 77.6,
+    "response": 80.9
+   },
+   "undo": {
+    "n": 441,
+    "ok": 438,
+    "pct": 99.3,
+    "core": 99.3,
+    "response": 99.3
+   },
+   "backup": {
+    "n": 184,
+    "ok": 184,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   }
+  },
+  "byAmountForm": {
+   "digits": {
+    "n": 54480,
+    "ok": 48028,
+    "pct": 88.2,
+    "core": 88.9,
+    "response": 98.4
+   },
+   "no amount / hand": {
+    "n": 32198,
+    "ok": 29869,
+    "pct": 92.8,
+    "core": 93.1,
+    "response": 96.1
+   },
+   "hi_words": {
+    "n": 27138,
+    "ok": 25013,
+    "pct": 92.2,
+    "core": 92.4,
+    "response": 98.5
+   },
+   "rupee": {
+    "n": 13871,
+    "ok": 12839,
+    "pct": 92.6,
+    "core": 93.1,
+    "response": 97.6
+   },
+   "en_words": {
+    "n": 12479,
+    "ok": 11124,
+    "pct": 89.1,
+    "core": 89.8,
+    "response": 97.3
+   },
+   "mixed_number": {
+    "n": 12022,
+    "ok": 11179,
+    "pct": 93,
+    "core": 93.5,
+    "response": 98.6
+   },
+   "commas": {
+    "n": 5945,
+    "ok": 5495,
+    "pct": 92.4,
+    "core": 93.1,
+    "response": 98
+   },
+   "mr_words": {
+    "n": 5046,
+    "ok": 4083,
+    "pct": 80.9,
+    "core": 84.2,
+    "response": 98
+   },
+   "fraction": {
+    "n": 3583,
+    "ok": 3327,
+    "pct": 92.9,
+    "core": 93.1,
+    "response": 98.1
+   },
+   "dev_digits": {
+    "n": 2501,
+    "ok": 2328,
+    "pct": 93.1,
+    "core": 93.8,
+    "response": 98.7
+   },
+   "k": {
+    "n": 799,
+    "ok": 747,
+    "pct": 93.5,
+    "core": 93.5,
+    "response": 98.9
+   },
+   "mr_fraction": {
+    "n": 603,
+    "ok": 273,
+    "pct": 45.3,
+    "core": 48.1,
+    "response": 76.1
+   },
+   "decimal": {
+    "n": 206,
+    "ok": 192,
+    "pct": 93.2,
+    "core": 93.7,
+    "response": 99
+   }
+  },
+  "byNameKind": {
+   "none": {
+    "n": 90036,
+    "ok": 81533,
+    "pct": 90.6,
+    "core": 91.5,
+    "response": 97.9
+   },
+   "known": {
+    "n": 29862,
+    "ok": 27757,
+    "pct": 93,
+    "core": 93.4,
+    "response": 98.3
+   },
+   "new": {
+    "n": 20964,
+    "ok": 17925,
+    "pct": 85.5,
+    "core": 85.6,
+    "response": 95.8
+   },
+   "ambiguous": {
+    "n": 6889,
+    "ok": 6850,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.4
+   },
+   "known_honorific": {
+    "n": 6067,
+    "ok": 5581,
+    "pct": 92,
+    "core": 92.4,
+    "response": 97
+   },
+   "new_honorific": {
+    "n": 5687,
+    "ok": 5389,
+    "pct": 94.8,
+    "core": 94.8,
+    "response": 98.9
+   },
+   "known_fused": {
+    "n": 5095,
+    "ok": 4066,
+    "pct": 79.8,
+    "core": 80.3,
+    "response": 96.6
+   },
+   "new_fused": {
+    "n": 3403,
+    "ok": 2940,
+    "pct": 86.4,
+    "core": 86.4,
+    "response": 98.8
+   },
+   "correction": {
+    "n": 2868,
+    "ok": 2456,
+    "pct": 85.6,
+    "core": 85.6,
+    "response": 97.4
+   }
+  }
+ },
+ "topFailures": [
+  {
+   "group": "ghar_spend",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "expense",
+   "count": 547,
+   "langs": {
+    "hinglish": 200,
+    "hindi": 121,
+    "marathi": 99,
+    "english": 80,
+    "mixed": 47
+   },
+   "examples": [
+    {
+     "sentence": "dekho 9950 ke momos khaye note kar lo",
+     "lang": "hinglish",
+     "expected": "expense · ₹950 · Food",
+     "got": "expense · ₹9,950 · Food",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "haan toh bahar khana khaya 3325 ka please",
+     "lang": "hinglish",
+     "expected": "expense · ₹325 · Food",
+     "got": "expense · ₹3,325 · Food",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "subah chai nashta 22513",
+     "lang": "hinglish",
+     "expected": "expense · ₹2,513 · Food",
+     "got": "expense · ₹22,513 · Food",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 559
+  },
+  {
+   "group": "credit",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "credit_given",
+   "count": 436,
+   "langs": {
+    "hinglish": 163,
+    "hindi": 102,
+    "marathi": 75,
+    "english": 50,
+    "mixed": 46
+   },
+   "examples": [
+    {
+     "sentence": "Abhi Tukaram ko 11550 udhaar diya",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹1,550 · Tukaram",
+     "got": "credit_given · ₹11,550 · Tukaram",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Ramesh Sharma ko 494900 ka udhaar",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹4,900 · Ramesh Sharma",
+     "got": "credit_given · ₹4,94,900 · Ramesh Sharma",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Ramesh Patil ji ka 66600 udhaar me likh do haan",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹6,600 · Ramesh Patil",
+     "got": "credit_given · ₹66,600 · Ramesh Patil",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 457
+  },
+  {
+   "group": "payment",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "payment_received",
+   "count": 398,
+   "langs": {
+    "hinglish": 142,
+    "hindi": 89,
+    "marathi": 73,
+    "english": 53,
+    "mixed": 41
+   },
+   "examples": [
+    {
+     "sentence": "Sneha Kulkarni ne 696983 diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹6,983 · Sneha Kulkarni",
+     "got": "payment_received · ₹6,96,983 · Sneha Kulkarni",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Achha Pinky ne 414100 de diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹4,100 · Pinky",
+     "got": "payment_received · ₹4,14,100 · Pinky",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Raju se 929200 aaye yaad rakhna",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹9,200 · Raju",
+     "got": "payment_received · ₹9,29,200 · Raju",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 426
+  },
+  {
+   "group": "ghar_spend",
+   "noise": "clean",
+   "field": "category",
+   "got": "expense",
+   "count": 274,
+   "langs": {
+    "marathi": 231,
+    "english": 43
+   },
+   "examples": [
+    {
+     "sentence": "आत्ता 69 चे मोमोज खाल्ले",
+     "lang": "marathi",
+     "expected": "expense · ₹69 · Food",
+     "got": "expense · ₹69 · Groceries",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "आत्ता वडापाव अठरा चा नोंद करा",
+     "lang": "marathi",
+     "expected": "expense · ₹18 · Food",
+     "got": "expense · ₹18 · Groceries",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "आत्ता चहा नाश्ता 1 हजार 861",
+     "lang": "marathi",
+     "expected": "expense · ₹1,861 · Food",
+     "got": "expense · ₹1,861 · Groceries",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 10858
+  },
+  {
+   "group": "sale",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "sale",
+   "count": 236,
+   "langs": {
+    "hinglish": 105,
+    "hindi": 38,
+    "marathi": 28,
+    "english": 40,
+    "mixed": 25
+   },
+   "examples": [
+    {
+     "sentence": "aaj 44425 ki bikri",
+     "lang": "hinglish",
+     "expected": "sale · ₹4,425",
+     "got": "sale · ₹44,425",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Note karo, aaj 66300 ki bikri hui",
+     "lang": "hinglish",
+     "expected": "sale · ₹6,300",
+     "got": "sale · ₹66,300",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Achha 55700 ka maal bik gaya theek hai",
+     "lang": "hinglish",
+     "expected": "sale · ₹5,700",
+     "got": "sale · ₹55,700",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 242
+  },
+  {
+   "group": "shop_expense",
+   "noise": "clean",
+   "field": "intent",
+   "got": "purchase",
+   "count": 205,
+   "langs": {
+    "hinglish": 122,
+    "hindi": 83
+   },
+   "examples": [
+    {
+     "sentence": "chai wale ko 62 rupaye diye",
+     "lang": "hinglish",
+     "expected": "expense · ₹62",
+     "got": "purchase · ₹62 · Food",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "haan toh auto ka 5100 laga maal lane me",
+     "lang": "hinglish",
+     "expected": "expense · ₹5,100",
+     "got": "purchase · ₹5,100 · Travel",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "अभी चाय वाले को 3 हजार 250 दिए भाई",
+     "lang": "hindi",
+     "expected": "expense · ₹3,250",
+     "got": "purchase · ₹3,250 · Food",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1962
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "intent",
+   "got": "credit_given",
+   "count": 191,
+   "langs": {
+    "hinglish": 107,
+    "marathi": 84
+   },
+   "examples": [
+    {
+     "sentence": "Lakshmi ne udhaar me se 400 kam karwaye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹400 · Lakshmi",
+     "got": "credit_given · ₹400 · Lakshmi",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Gupta bhai ne apne khate me 52 jama kiye bas",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹52 · Gupta Ji",
+     "got": "credit_given · ₹52 · Gupta Ji",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "सकाळी पिंकीने उधारीचे 4500 फेडले",
+     "lang": "marathi",
+     "expected": "payment_received · ₹4,500 · Pinky",
+     "got": "credit_given · ₹4,500 · Pinky",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "correction_amount",
+   "noise": "clean",
+   "field": "amount",
+   "got": "credit_given",
+   "count": 159,
+   "langs": {
+    "hinglish": 43,
+    "marathi": 80,
+    "english": 29,
+    "hindi": 1,
+    "mixed": 6
+   },
+   "examples": [
+    {
+     "sentence": "Sunita ko 500 nahi bhai 600 udhaar",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹600 · Sunita",
+     "got": "credit_given · ₹500 · Sunita",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Thoda dhyan do, Gupta uncle ko iktees sau nahi bhai seventy five udhaar diya",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹75 · Gupta Ji",
+     "got": "credit_given · ₹3,100 · Gupta Ji",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Ramesh Sharma ka terah hazar nau sau, nahi bhai, nau hajaar paanch sau likho",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹9,500 · Ramesh Sharma",
+     "got": "credit_given · ₹13,900 · Ramesh Sharma",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 3050
+  },
+  {
+   "group": "cash_out",
+   "noise": "clean",
+   "field": "type",
+   "got": "sale",
+   "count": 143,
+   "langs": {
+    "marathi": 14,
+    "english": 68,
+    "mixed": 61
+   },
+   "examples": [
+    {
+     "sentence": "आत्ताच गल्ल्यातून पस्तीस हजार चारशे पाच काढले नोंद करा",
+     "lang": "marathi",
+     "expected": "cash_out · ₹35,405",
+     "got": "sale · ₹35,400 · cash",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "bagha galyatun 5 hajar pachshe char kadhle",
+     "lang": "marathi",
+     "expected": "cash_out · ₹5,504",
+     "got": "sale · ₹5,500 · cash",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Took 9,050 from the drawer to deposit in the bank",
+     "lang": "english",
+     "expected": "cash_out · ₹9,050",
+     "got": "sale · ₹9,050 · cash",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1257
+  },
+  {
+   "group": "credit",
+   "noise": "clean",
+   "field": "type",
+   "got": "ask person",
+   "count": 131,
+   "langs": {
+    "hinglish": 8,
+    "hindi": 16,
+    "english": 107
+   },
+   "examples": [
+    {
+     "sentence": "Thoda dhyan do, udhaar likho Padma 6500",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹6,500 · Padma",
+     "got": "ask person · credit_given · ₹6,500",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "thoda dhyan do, Prakash Jadhav 46 sau rupay udhaar",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹4,600 · Prakash Jadhav",
+     "got": "ask person · credit_given · ₹4,600",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "उधार लिखो नवाज़ छः हजार चार सौ नोट कर लो",
+     "lang": "hindi",
+     "expected": "credit_given · ₹6,400 · Nawaz",
+     "got": "ask person · credit_given · ₹6,400",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9760
+  },
+  {
+   "group": "correction_amount",
+   "noise": "clean",
+   "field": "amount",
+   "got": "payment_received",
+   "count": 131,
+   "langs": {
+    "hinglish": 29,
+    "hindi": 2,
+    "marathi": 36,
+    "english": 64
+   },
+   "examples": [
+    {
+     "sentence": "Sunita ne 8600 nahi bhai panch hazar panch sau diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹5,500 · Sunita",
+     "got": "payment_received · ₹8,600 · Sunita",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "abhi abhi sharmaji se unnis hazar nau sau nahi bhai paanch sau pachpan mile",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹555 · Ramesh Sharma",
+     "got": "payment_received · ₹19,900 · Ramesh Sharma",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "पिंकी ने बासठ सौ नहीं नहीं छह हज़ार सात सौ चौवालीस दिए",
+     "lang": "hindi",
+     "expected": "payment_received · ₹6,744 · Pinky",
+     "got": "payment_received · ₹6,700 · Pinky",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 3050
+  },
+  {
+   "group": "ghar_multi",
+   "noise": "clean",
+   "field": "amount",
+   "got": "expense",
+   "count": 130,
+   "langs": {
+    "hinglish": 41,
+    "hindi": 6,
+    "marathi": 67,
+    "english": 1,
+    "mixed": 15
+   },
+   "examples": [
+    {
+     "sentence": "sabzi dedh sau aur doodh saath",
+     "lang": "hinglish",
+     "expected": "expense · ₹210",
+     "got": "expense · ₹150 · Groceries",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "dawai do hazaar pachas aur recharge ek hazar dus",
+     "lang": "hinglish",
+     "expected": "expense · ₹3,060",
+     "got": "expense · ₹3,050 · Health",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Parking ke chaar sau chaurasi, dawai ke pentis",
+     "lang": "hinglish",
+     "expected": "expense · ₹519",
+     "got": "expense · ₹484 · Travel",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 3018
+  },
+  {
+   "group": "ghar_spend",
+   "noise": "clean",
+   "field": "amount",
+   "got": "expense",
+   "count": 124,
+   "langs": {
+    "hinglish": 21,
+    "hindi": 9,
+    "marathi": 82,
+    "mixed": 12
+   },
+   "examples": [
+    {
+     "sentence": "Thoda dhyan do, do sau pachas ke momos khaye abhi",
+     "lang": "hinglish",
+     "expected": "expense · ₹250 · Food",
+     "got": "expense · ₹150 · Food",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "chai nashta pachees sau beyalis rupees samjhe",
+     "lang": "hinglish",
+     "expected": "expense · ₹2,542 · Food",
+     "got": "expense · ₹2,500 · Food",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "vada pav 1 hajar ath bas",
+     "lang": "hinglish",
+     "expected": "expense · ₹1,008 · Food",
+     "got": "expense · ₹1,000 · Food",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 10858
+  },
+  {
+   "group": "purchase",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "purchase",
+   "count": 124,
+   "langs": {
+    "hinglish": 65,
+    "hindi": 19,
+    "marathi": 17,
+    "english": 17,
+    "mixed": 6
+   },
+   "examples": [
+    {
+     "sentence": "abhi mandi se 95950 ka maal laya note kar lo",
+     "lang": "hinglish",
+     "expected": "purchase · ₹950",
+     "got": "purchase · ₹95,950 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Bhaiya wholesale se 33150 ka saman liya bas",
+     "lang": "hinglish",
+     "expected": "purchase · ₹3,150",
+     "got": "purchase · ₹33,150 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Subah 11 packet Maggi 87878 me kharida",
+     "lang": "hinglish",
+     "expected": "purchase · ₹878",
+     "got": "purchase · ₹87,878 · Food",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 127
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "intent",
+   "got": "expense",
+   "count": 122,
+   "langs": {
+    "english": 118,
+    "mixed": 4
+   },
+   "examples": [
+    {
+     "sentence": "Hey Bolo Anjali paid twenty one thousand",
+     "lang": "english",
+     "expected": "payment_received · ₹21,000 · Anjali",
+     "got": "expense · ₹21,000 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Ankit paid back 3700",
+     "lang": "english",
+     "expected": "payment_received · ₹3,700 · Ankit",
+     "got": "expense · ₹3,700 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Just now Mangesh gave me 24 thousand rupees",
+     "lang": "english",
+     "expected": "payment_received · ₹24,000 · Mangesh",
+     "got": "expense · ₹24,000 · Dukaan kharcha",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "trap_number",
+   "noise": "clean",
+   "field": "type",
+   "got": "expense",
+   "count": 119,
+   "langs": {
+    "hinglish": 40,
+    "hindi": 15,
+    "english": 64
+   },
+   "examples": [
+    {
+     "sentence": "bus number 45 kab aayegi",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "expense · ₹45 · Travel",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Bhaiya bus number 11 kab aayegi",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "expense · ₹11 · Travel",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Flat number 506 me jaana hai",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "expense · ₹506 · Other",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1250
+  },
+  {
+   "group": "ghar_income",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "income",
+   "count": 114,
+   "langs": {
+    "hinglish": 51,
+    "hindi": 21,
+    "marathi": 18,
+    "english": 15,
+    "mixed": 9
+   },
+   "examples": [
+    {
+     "sentence": "salary 330000 aa gayi haan",
+     "lang": "hinglish",
+     "expected": "income · ₹30,000",
+     "got": "income · ₹3,30,000 · Salary",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Bhaiya is mahine ki tankhwah 88950 aayi bas",
+     "lang": "hinglish",
+     "expected": "income · ₹8,950",
+     "got": "income · ₹88,950 · Salary",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "note karo, bonus 2525000 mila",
+     "lang": "hinglish",
+     "expected": "income · ₹25,000",
+     "got": "income · ₹25,25,000 · Aamdani",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 114
+  },
+  {
+   "group": "purchase",
+   "noise": "clean",
+   "field": "intent",
+   "got": "sale",
+   "count": 112,
+   "langs": {
+    "hinglish": 13,
+    "hindi": 99
+   },
+   "examples": [
+    {
+     "sentence": "Thoda dhyan do, besan ki do kilo pone sau me li",
+     "lang": "hinglish",
+     "expected": "purchase · ₹75",
+     "got": "sale · ₹75",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "दो हजार सात सौ रुपए का स्टॉक आया बस",
+     "lang": "hindi",
+     "expected": "purchase · ₹2,700",
+     "got": "sale · ₹2,700",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 2400
+  },
+  {
+   "group": "ghar_spend",
+   "noise": "clean",
+   "field": "type",
+   "got": "ask direction",
+   "count": 111,
+   "langs": {
+    "mixed": 2,
+    "hinglish": 79,
+    "hindi": 16,
+    "marathi": 14
+   },
+   "examples": [
+    {
+     "sentence": "netflix 649",
+     "lang": "mixed",
+     "expected": "expense · ₹649",
+     "got": "ask direction · Netflix · ₹649",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "dekho swiggy pe 1000 ka order bhai",
+     "lang": "hinglish",
+     "expected": "expense · ₹1,000 · Food delivery",
+     "got": "ask direction · Order · ₹1,000",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "bolo petrol 45 ka dalwaya bhai",
+     "lang": "hinglish",
+     "expected": "expense · ₹45 · Travel",
+     "got": "ask direction · Dalwaya · ₹45",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 10858
+  },
+  {
+   "group": "customer_add",
+   "noise": "clean",
+   "field": "person",
+   "got": "customer add",
+   "count": 109,
+   "langs": {
+    "hindi": 12,
+    "marathi": 79,
+    "english": 18
+   },
+   "examples": [
+    {
+     "sentence": "नया ग्राहक गुरप्रीत सिंह मोबाइल 94170 12345",
+     "lang": "hindi",
+     "expected": "customer add · Gurpreet Singh · 9417012345",
+     "got": "customer add · Gurapreet Sinh · 9417012345",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "भैया नया ग्राहक गुरप्रीत सिंह",
+     "lang": "hindi",
+     "expected": "customer add · Gurpreet Singh",
+     "got": "customer add · Guraprit Sinh",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "नया खाता खोलो गुरप्रीत सिंह",
+     "lang": "hindi",
+     "expected": "customer add · Gurpreet Singh",
+     "got": "customer add · Guraprit Sinh",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 2237
+  },
+  {
+   "group": "customer_phone",
+   "noise": "name_split",
+   "field": "op",
+   "got": "customer add",
+   "count": 108,
+   "langs": {
+    "hinglish": 26,
+    "hindi": 26,
+    "marathi": 38,
+    "english": 5,
+    "mixed": 13
+   },
+   "examples": [
+    {
+     "sentence": "Shar ma ji ka number +91 73423 66939 hai",
+     "lang": "hinglish",
+     "expected": "customer phone · Ramesh Sharma · 7342366939",
+     "got": "customer add · Shar · 7342366939",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Shar ma uncle ka mobile +917349759938",
+     "lang": "hinglish",
+     "expected": "customer phone · Ramesh Sharma · 7349759938",
+     "got": "customer add · Shar · 7349759938",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pa til saheb ka naya number 774 979 2469",
+     "lang": "hinglish",
+     "expected": "customer phone · Ramesh Patil · 7749792469",
+     "got": "customer add · Pa · 7749792469",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 347
+  },
+  {
+   "group": "number_near_amount",
+   "noise": "clean",
+   "field": "intent",
+   "got": "expense",
+   "count": 107,
+   "langs": {
+    "english": 107
+   },
+   "examples": [
+    {
+     "sentence": "Listen Selvi paid 6500 on the 28th",
+     "lang": "english",
+     "expected": "payment_received · ₹6,500 · Selvi",
+     "got": "expense · ₹6,500 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Srinivas paid ninety three hundred at 11 o clock",
+     "lang": "english",
+     "expected": "payment_received · ₹9,300 · Srinivas",
+     "got": "expense · ₹9,300 · Dukaan kharcha",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1446
+  },
+  {
+   "group": "supplier",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "purchase",
+   "count": 105,
+   "langs": {
+    "hinglish": 50,
+    "hindi": 18,
+    "marathi": 13,
+    "english": 13,
+    "mixed": 11
+   },
+   "examples": [
+    {
+     "sentence": "entry karo, Coca Cola wale ko 525200 diye",
+     "lang": "hinglish",
+     "expected": "purchase · ₹5,200",
+     "got": "purchase · ₹5,25,200 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Note karo, Patanjali agency ko 990000 ka payment kiya",
+     "lang": "hinglish",
+     "expected": "purchase · ₹90,000",
+     "got": "purchase · ₹9,90,000 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "subah supplier ka 669000 chuka diya",
+     "lang": "hinglish",
+     "expected": "purchase · ₹69,000",
+     "got": "purchase · ₹6,69,000 · Stock",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 122
+  },
+  {
+   "group": "sale",
+   "noise": "clean",
+   "field": "intent",
+   "got": "purchase",
+   "count": 103,
+   "langs": {
+    "hinglish": 30,
+    "hindi": 23,
+    "marathi": 48,
+    "mixed": 2
+   },
+   "examples": [
+    {
+     "sentence": "3 Maggi 14 wali di customer ko",
+     "lang": "hinglish",
+     "expected": "sale · ₹42",
+     "got": "purchase · ₹14 · Food",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "subah 325 ka maal bik gaya note kar lo",
+     "lang": "hinglish",
+     "expected": "sale · ₹325",
+     "got": "purchase · ₹325 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Bolo ek grahak ne tirepan sau trepan ka saaman kharida abhi",
+     "lang": "hinglish",
+     "expected": "sale · ₹5,353",
+     "got": "purchase · ₹5,300 · Stock",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 4866
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "amount",
+   "got": "payment_received",
+   "count": 103,
+   "langs": {
+    "hinglish": 47,
+    "hindi": 11,
+    "marathi": 33,
+    "english": 1,
+    "mixed": 11
+   },
+   "examples": [
+    {
+     "sentence": "chalo imran ne 9 hazaar teen sau pensath diye haan",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹9,365 · Imran",
+     "got": "payment_received · ₹9,300 · Imran",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Gupta bhai ne saat hazaar ek sau pensath de diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹7,165 · Gupta Ji",
+     "got": "payment_received · ₹7,100 · Gupta Ji",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pinky se chhabbis hazar aath sau aath aaye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹26,808 · Pinky",
+     "got": "payment_received · ₹26,800 · Pinky",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "supplier",
+   "noise": "clean",
+   "field": "intent",
+   "got": "credit_given",
+   "count": 102,
+   "langs": {
+    "hinglish": 101,
+    "marathi": 1
+   },
+   "examples": [
+    {
+     "sentence": "Haldiram ke salesman ko 1500 diye",
+     "lang": "hinglish",
+     "expected": "purchase · ₹1,500",
+     "got": "credit_given · ₹1,500 · Salesman",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "abhi haldiram ke salesman ko 2750 diye yaad rakhna",
+     "lang": "hinglish",
+     "expected": "purchase · ₹2,750",
+     "got": "credit_given · ₹2,750 · Salesman",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1969
+  },
+  {
+   "group": "supplier",
+   "noise": "clean",
+   "field": "intent",
+   "got": "expense",
+   "count": 101,
+   "langs": {
+    "english": 101
+   },
+   "examples": [
+    {
+     "sentence": "okay gave twenty four thousand to the haldiram salesman note it",
+     "lang": "english",
+     "expected": "purchase · ₹24,000",
+     "got": "expense · ₹24,000 · Dukaan kharcha",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1969
+  },
+  {
+   "group": "credit",
+   "noise": "clean",
+   "field": "intent",
+   "got": "sale",
+   "count": 94,
+   "langs": {
+    "english": 94
+   },
+   "examples": [
+    {
+     "sentence": "This morning Put Rs 3,465 on Nawaz's tab thanks",
+     "lang": "english",
+     "expected": "credit_given · ₹3,465 · Nawaz",
+     "got": "sale · ₹3,465",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Listen Salma owes 4800 more",
+     "lang": "english",
+     "expected": "credit_given · ₹4,800 · Salma",
+     "got": "sale · ₹4,800",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9760
+  },
+  {
+   "group": "fix_delete",
+   "noise": "clean",
+   "field": "op",
+   "got": "fix change",
+   "count": 90,
+   "langs": {
+    "marathi": 90
+   },
+   "examples": [
+    {
+     "sentence": "इमरानची 500 ची एंट्री काढा",
+     "lang": "marathi",
+     "expected": "fix delete · Imran · old 500",
+     "got": "fix change · Imran · new 500",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "इमरानची 3 हजार 227 ची एंट्री काढा लगेच",
+     "lang": "marathi",
+     "expected": "fix delete · Imran · old 3,227",
+     "got": "fix change · Imran · new 3,227",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Sunitachi ek hajar aathshe athra chi entry kadha jara",
+     "lang": "marathi",
+     "expected": "fix delete · Sunita · old 1,818",
+     "got": "fix change · Sunita · new 1,818",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1209
+  },
+  {
+   "group": "ask_direction",
+   "noise": "clean",
+   "field": "type",
+   "got": "sale",
+   "count": 90,
+   "langs": {
+    "hinglish": 78,
+    "marathi": 1,
+    "english": 11
+   },
+   "examples": [
+    {
+     "sentence": "Bhaiya Padma ka 275 hisaab",
+     "lang": "hinglish",
+     "expected": "ask direction · Padma · ₹275",
+     "got": "sale · ₹275",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Kavya ke saath do hazaar ek sau nawasi ka len den",
+     "lang": "hinglish",
+     "expected": "ask direction · Kavya · ₹2,189",
+     "got": "sale · ₹2,189",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ऐका तपन घोष साडेआठ हजार",
+     "lang": "marathi",
+     "expected": "ask direction · Tapan Ghosh · ₹8,500",
+     "got": "sale · ₹1,000",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1221
+  },
+  {
+   "group": "fix_change",
+   "noise": "name_split",
+   "field": "person",
+   "got": "fix change",
+   "count": 89,
+   "langs": {
+    "hinglish": 17,
+    "hindi": 18,
+    "marathi": 35,
+    "english": 8,
+    "mixed": 11
+   },
+   "examples": [
+    {
+     "sentence": "in Ram seth wali entry 650 nahi do hajar ek sau rupees thi",
+     "lang": "hinglish",
+     "expected": "fix change · Imran · old 650 · new 2,100",
+     "got": "fix change · Ram · old 650 · new 2,100",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Bolo Shar ma uncle ki entry me 7 hazar 359 ki jagah athawan sau karo",
+     "lang": "hinglish",
+     "expected": "fix change · Ramesh Sharma · old 7,359 · new 5,800",
+     "got": "fix change · old 7,359 · new 5,800",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pa til ji ki eight thousand seven hundred eighty three wali entry nau sau kar do",
+     "lang": "hinglish",
+     "expected": "fix change · Ramesh Patil · old 8,783 · new 900",
+     "got": "fix change · old 8,783 · new 900",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 345
+  },
+  {
+   "group": "credit",
+   "noise": "clean",
+   "field": "amount",
+   "got": "credit_given",
+   "count": 87,
+   "langs": {
+    "marathi": 41,
+    "english": 8,
+    "hinglish": 25,
+    "hindi": 5,
+    "mixed": 8
+   },
+   "examples": [
+    {
+     "sentence": "पिंकीला साडेतीन हजार उधार दिले",
+     "lang": "marathi",
+     "expected": "credit_given · ₹3,500 · Pinky",
+     "got": "credit_given · ₹1,000 · Pinky",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "bhaiya Sharma uncle ko 9 hazaar trepan ka udhaar abhi",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹9,053 · Ramesh Sharma",
+     "got": "credit_given · ₹9,000 · Ramesh Sharma",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pinky ji ka beyalis sau rupay udhaar me likh do",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹4,200 · Pinky",
+     "got": "credit_given · ₹100 · Pinky",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9760
+  },
+  {
+   "group": "shop_expense",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "expense",
+   "count": 86,
+   "langs": {
+    "hinglish": 33,
+    "hindi": 13,
+    "marathi": 17,
+    "english": 13,
+    "mixed": 10
+   },
+   "examples": [
+    {
+     "sentence": "Thoda dhyan do, dukaan ka bijli ka bill 3300 bhara",
+     "lang": "hinglish",
+     "expected": "expense · ₹300",
+     "got": "expense · ₹3,300 · Bills",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "dopahar ko dukaan ka bhada 111000 diya jaldi",
+     "lang": "hinglish",
+     "expected": "expense · ₹11,000",
+     "got": "expense · ₹1,11,000 · Bills",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "haan toh dukaan ka kiraya 505000 bhara note kar lo",
+     "lang": "hinglish",
+     "expected": "expense · ₹5,000",
+     "got": "expense · ₹5,05,000 · Bills",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 102
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "person",
+   "got": "payment_received",
+   "count": 82,
+   "langs": {
+    "hindi": 13,
+    "marathi": 23,
+    "english": 30,
+    "mixed": 16
+   },
+   "examples": [
+    {
+     "sentence": "देखो गुरप्रीत सिंह ने 3800 दिए",
+     "lang": "hindi",
+     "expected": "payment_received · ₹3,800 · Gurpreet Singh",
+     "got": "payment_received · ₹3,800 · Guraprit Sinh",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "गुरप्रीत सिंह ने 89 सौ लौटाए",
+     "lang": "hindi",
+     "expected": "payment_received · ₹8,900 · Gurpreet Singh",
+     "got": "payment_received · ₹8,900 · Guraprit Sinh",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "गुरप्रीत सिंह से दो हज़ार आठ सौ आए",
+     "lang": "hindi",
+     "expected": "payment_received · ₹2,800 · Gurpreet Singh",
+     "got": "payment_received · ₹2,800 · Guraprit Sinh",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "credit",
+   "noise": "clean",
+   "field": "person",
+   "got": "credit_given",
+   "count": 81,
+   "langs": {
+    "hinglish": 5,
+    "hindi": 23,
+    "marathi": 28,
+    "english": 2,
+    "mixed": 23
+   },
+   "examples": [
+    {
+     "sentence": "Murugan anna ko 400 udhaar",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹400 · Murugan",
+     "got": "credit_given · ₹400 · Murugan Anna",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "गुरप्रीत सिंह को २५० उधार दिया प्लीज़",
+     "lang": "hindi",
+     "expected": "credit_given · ₹250 · Gurpreet Singh",
+     "got": "credit_given · ₹250 · Guraprit Sinh",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "अच्छा गुरप्रीत सिंह को 10000 का उधार",
+     "lang": "hindi",
+     "expected": "credit_given · ₹10,000 · Gurpreet Singh",
+     "got": "credit_given · ₹10,000 · Guraprit Sinh",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9760
+  },
+  {
+   "group": "ask_person",
+   "noise": "clean",
+   "field": "intent",
+   "got": "ask person",
+   "count": 81,
+   "langs": {
+    "hinglish": 81
+   },
+   "examples": [
+    {
+     "sentence": "udhaar ke 300 wapas aaye",
+     "lang": "hinglish",
+     "expected": "ask person · payment_received · ₹300",
+     "got": "ask person · credit_given · ₹300",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Udhaar ke chaar sau pachaas wapas mile",
+     "lang": "hinglish",
+     "expected": "ask person · payment_received · ₹450",
+     "got": "ask person · credit_given · ₹450",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Ek kaam karo, chhah hazaar saat sau bais udhaar ke aaye please",
+     "lang": "hinglish",
+     "expected": "ask person · payment_received · ₹6,722",
+     "got": "ask person · credit_given · ₹6,722",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 399
+  },
+  {
+   "group": "ghar_spend",
+   "noise": "clean",
+   "field": "intent",
+   "got": "credit_given",
+   "count": 80,
+   "langs": {
+    "marathi": 80
+   },
+   "examples": [
+    {
+     "sentence": "आत्ता दूधवाल्याला 200 दिले",
+     "lang": "marathi",
+     "expected": "expense · ₹200 · Groceries",
+     "got": "credit_given · ₹200 · Dudhvalya",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ड्रायव्हरला 9950 दिले",
+     "lang": "marathi",
+     "expected": "expense · ₹9,950 · Staff",
+     "got": "credit_given · ₹9,950 · Drayavhar",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 10858
+  },
+  {
+   "group": "credit",
+   "noise": "clean",
+   "field": "type",
+   "got": "ask direction",
+   "count": 76,
+   "langs": {
+    "hinglish": 1,
+    "english": 75
+   },
+   "examples": [
+    {
+     "sentence": "Sunita didi ka hisaab me 75 jod do",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹75 · Sunita",
+     "got": "ask direction · Sunita · ₹75",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Put one thousand two hundred forty-two on Deepak sir's tab",
+     "lang": "english",
+     "expected": "credit_given · ₹1,242 · Deepak",
+     "got": "ask direction · Deepak · ₹1,242",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9760
+  },
+  {
+   "group": "cash_in",
+   "noise": "clean",
+   "field": "type",
+   "got": "cash_count",
+   "count": 73,
+   "langs": {
+    "mixed": 73
+   },
+   "examples": [
+    {
+     "sentence": "galle me 55 change add kiya ok",
+     "lang": "mixed",
+     "expected": "cash_in · ₹55",
+     "got": "cash_count · ₹55",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 736
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "intent",
+   "got": "sale",
+   "count": 67,
+   "langs": {
+    "english": 67
+   },
+   "examples": [
+    {
+     "sentence": "Okay Tapan Ghosh settled nine thousand one hundred and four",
+     "lang": "english",
+     "expected": "payment_received · ₹9,104 · Tapan Ghosh",
+     "got": "sale · ₹9,104",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "This morning Kavita returned nine thousand four hundred and eighty eight",
+     "lang": "english",
+     "expected": "payment_received · ₹9,488 · Kavita",
+     "got": "sale · ₹9,488",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Sneha Kulkarni cleared 3100 of the dues thank you",
+     "lang": "english",
+     "expected": "payment_received · ₹3,100 · Sneha Kulkarni",
+     "got": "sale · ₹3,100",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "opening",
+   "noise": "clean",
+   "field": "type",
+   "got": "sale",
+   "count": 67,
+   "langs": {
+    "hinglish": 43,
+    "hindi": 4,
+    "marathi": 2,
+    "mixed": 18
+   },
+   "examples": [
+    {
+     "sentence": "bhaiya aaj opening 21000",
+     "lang": "hinglish",
+     "expected": "opening · ₹21,000",
+     "got": "sale · ₹21,000",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "अच्छा आज ओपनिंग ₹66 प्लीज़",
+     "lang": "hindi",
+     "expected": "opening · ₹66",
+     "got": "sale · ₹66",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Aika sakali galyat saha hajar charshe pach hote jara",
+     "lang": "marathi",
+     "expected": "opening · ₹6,405",
+     "got": "sale · ₹6,405 · cash",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 468
+  },
+  {
+   "group": "supplier",
+   "noise": "clean",
+   "field": "intent",
+   "got": "payment_received",
+   "count": 66,
+   "langs": {
+    "hinglish": 40,
+    "english": 15,
+    "mixed": 11
+   },
+   "examples": [
+    {
+     "sentence": "dekho Fortune tel wale ko chaar hajar nau sau diye jaldi",
+     "lang": "hinglish",
+     "expected": "purchase · ₹4,900",
+     "got": "payment_received · ₹4,900 · Fortu",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ok Fortune tel agency ko pone char sau ka payment kiya",
+     "lang": "hinglish",
+     "expected": "purchase · ₹375",
+     "got": "payment_received · ₹375 · Fortu",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Fortune tel ke salesman ko ath hazar diye",
+     "lang": "hinglish",
+     "expected": "purchase · ₹8,000",
+     "got": "payment_received · ₹8,000 · Fortu",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1969
+  },
+  {
+   "group": "sale",
+   "noise": "clean",
+   "field": "amount",
+   "got": "sale",
+   "count": 64,
+   "langs": {
+    "english": 11,
+    "hinglish": 17,
+    "hindi": 5,
+    "marathi": 23,
+    "mixed": 8
+   },
+   "examples": [
+    {
+     "sentence": "Sales today forty four twenty five",
+     "lang": "english",
+     "expected": "sale · ₹4,425",
+     "got": "sale · ₹44",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "Haan toh aaj ek lakh pensath hazar ki bikri hui theek hai",
+     "lang": "hinglish",
+     "expected": "sale · ₹1,65,000",
+     "got": "sale · ₹1,00,000",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "thoda dhyan do, one hundred and sixty three thousand rs ka maal bik gaya haan",
+     "lang": "hinglish",
+     "expected": "sale · ₹1,63,000",
+     "got": "sale · ₹1,000",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 4866
+  },
+  {
+   "group": "cash_out",
+   "noise": "dropped_amount",
+   "field": "type",
+   "got": "not_understood",
+   "count": 64,
+   "langs": {
+    "hinglish": 36,
+    "hindi": 3,
+    "marathi": 6,
+    "english": 16,
+    "mixed": 3
+   },
+   "examples": [
+    {
+     "sentence": "Galle se nikale samjhe",
+     "lang": "hinglish",
+     "expected": "ask amount · cash_out",
+     "got": "not_understood",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Abhi galle se bank me daale bhai",
+     "lang": "hinglish",
+     "expected": "ask amount · cash_out",
+     "got": "not_understood",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Entry karo, galle se uthaye",
+     "lang": "hinglish",
+     "expected": "ask amount · cash_out",
+     "got": "not_understood",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 97
+  },
+  {
+   "group": "correction_person",
+   "noise": "mid_correction",
+   "field": "person",
+   "got": "credit_given",
+   "count": 64,
+   "langs": {
+    "hinglish": 43,
+    "hindi": 21
+   },
+   "examples": [
+    {
+     "sentence": "Patil kaka ko nahi, Murugan ko 8500 sorry Rs. 5,745 udhaar diya please",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹5,745 · Murugan",
+     "got": "credit_given · ₹5,745 · Ramesh Patil",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "abhi Gupta uncle nahi Imran ka 2247 matlab 54 sau udhaar likho",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹5,400 · Imran",
+     "got": "credit_given · ₹5,400 · Gupta Ji",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Lakshmi ko, nahi nahi, Gupta ji ko 4751 nahi 37 sau udhaar",
+     "lang": "hinglish",
+     "expected": "credit_given · ₹3,700 · Gupta Ji",
+     "got": "credit_given · ₹3,700 · Lakshmi",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 192
+  },
+  {
+   "group": "cash_out",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "cash_out",
+   "count": 63,
+   "langs": {
+    "hinglish": 35,
+    "hindi": 12,
+    "marathi": 11,
+    "english": 3,
+    "mixed": 2
+   },
+   "examples": [
+    {
+     "sentence": "suno galle se 999900 nikale",
+     "lang": "hinglish",
+     "expected": "cash_out · ₹9,900",
+     "got": "cash_out · ₹9,99,900",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "galle se 88427 ghar kharche ke liye liye ok",
+     "lang": "hinglish",
+     "expected": "cash_out · ₹8,427",
+     "got": "cash_out · ₹88,427",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ok galle se 7878274 bank me daale",
+     "lang": "hinglish",
+     "expected": "cash_out · ₹78,274",
+     "got": "cash_out · ₹78,78,274",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 74
+  },
+  {
+   "group": "purchase",
+   "noise": "clean",
+   "field": "amount",
+   "got": "purchase",
+   "count": 62,
+   "langs": {
+    "hinglish": 18,
+    "hindi": 1,
+    "marathi": 33,
+    "english": 8,
+    "mixed": 2
+   },
+   "examples": [
+    {
+     "sentence": "Thoda dhyan do, mandi se navasi hajaar ath sau pentis ka maal laya jaldi",
+     "lang": "hinglish",
+     "expected": "purchase · ₹89,835",
+     "got": "purchase · ₹89,800 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "abhi abhi wholesale se iktalis sau pensath ka saman liya abhi",
+     "lang": "hinglish",
+     "expected": "purchase · ₹4,165",
+     "got": "purchase · ₹4,100 · Stock",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Dekho das packet surf 2 hazar do sau tresath me kharida",
+     "lang": "hinglish",
+     "expected": "purchase · ₹2,263",
+     "got": "purchase · ₹2,200 · Stock",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 2400
+  },
+  {
+   "group": "payment",
+   "noise": "clean",
+   "field": "type",
+   "got": "ask direction",
+   "count": 61,
+   "langs": {
+    "hinglish": 8,
+    "hindi": 5,
+    "english": 41,
+    "mixed": 7
+   },
+   "examples": [
+    {
+     "sentence": "Haan toh Lakshmi akka ne teyis hazar diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹23,000 · Lakshmi",
+     "got": "ask direction · Lakshmi · ₹23,000",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "suno lakshmi akka ne 4 hazar do sau tiranve de diye abhi",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹4,293 · Lakshmi",
+     "got": "ask direction · Lakshmi · ₹4,293",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Lakshmi amma ne phone pe pe panch hazar pachas rupaye bheje",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹5,050 · Lakshmi · upi",
+     "got": "ask direction · Lakshmi · ₹5,050",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 9056
+  },
+  {
+   "group": "shop_expense",
+   "noise": "clean",
+   "field": "intent",
+   "got": "sale",
+   "count": 61,
+   "langs": {
+    "english": 61
+   },
+   "examples": [
+    {
+     "sentence": "So Tea and snacks for the shop 44 thousand 661",
+     "lang": "english",
+     "expected": "expense · ₹44,661",
+     "got": "sale · ₹44,661",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1962
+  },
+  {
+   "group": "payment",
+   "noise": "dropped_post",
+   "field": "intent",
+   "got": "expense",
+   "count": 61,
+   "langs": {
+    "hinglish": 13,
+    "hindi": 3,
+    "marathi": 14,
+    "mixed": 31
+   },
+   "examples": [
+    {
+     "sentence": "Bhavna purane hisaab ke 450 rs diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹450 · Bhavna",
+     "got": "expense · ₹450 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Bolo Aslam Khan ₹7909 paytm kiye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹7,909 · Aslam Khan · upi",
+     "got": "expense · ₹7,909 · upi · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Srinivas phone pe pe 29 rs bheje",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹29 · Srinivas · upi",
+     "got": "expense · ₹29 · upi · Dukaan kharcha",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 423
+  },
+  {
+   "group": "fix_delete",
+   "noise": "name_split",
+   "field": "person",
+   "got": "fix delete",
+   "count": 61,
+   "langs": {
+    "hinglish": 23,
+    "hindi": 18,
+    "marathi": 1,
+    "english": 13,
+    "mixed": 6
+   },
+   "examples": [
+    {
+     "sentence": "Shar ma ji wala 9500 hata do",
+     "lang": "hinglish",
+     "expected": "fix delete · Ramesh Sharma · old 9,500",
+     "got": "fix delete · old 9,500",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pa til kaka ki 8 hazaar wali entry mita do zara",
+     "lang": "hinglish",
+     "expected": "fix delete · Ramesh Patil · old 8,000",
+     "got": "fix delete · old 8,000",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Achha Pin ki ka 9184 wala cancel karo zara",
+     "lang": "hinglish",
+     "expected": "fix delete · Pinky · old 9,184",
+     "got": "fix delete · Pin · old 9,184",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 369
+  },
+  {
+   "group": "fix_change",
+   "noise": "clean",
+   "field": "oldAmount",
+   "got": "fix change",
+   "count": 59,
+   "langs": {
+    "english": 39,
+    "hinglish": 6,
+    "hindi": 1,
+    "marathi": 10,
+    "mixed": 3
+   },
+   "examples": [
+    {
+     "sentence": "Imran's entry should be 450, not 500",
+     "lang": "english",
+     "expected": "fix change · Imran · old 500 · new 450",
+     "got": "fix change · Imran · old 450 · new 500",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "achha Ramesh Patil ji wali entry ath hazaar pachaas nahi pandra rupay thi",
+     "lang": "hinglish",
+     "expected": "fix change · Ramesh Patil · old 8,050 · new 15",
+     "got": "fix change · Ramesh Patil · new 8,050",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "achha Ramesh Sharma wala pensath badal ke 4 hajar kar do",
+     "lang": "hinglish",
+     "expected": "fix change · Ramesh Sharma · old 65 · new 4,000",
+     "got": "fix change · Ramesh Sharma · new 4,000",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1383
+  },
+  {
+   "group": "correction_amount",
+   "noise": "clean",
+   "field": "amount",
+   "got": "expense",
+   "count": 59,
+   "langs": {
+    "hinglish": 25,
+    "hindi": 1,
+    "english": 33
+   },
+   "examples": [
+    {
+     "sentence": "petrol 6200 nahi bhai 98 ka dalwaya",
+     "lang": "hinglish",
+     "expected": "expense · ₹98 · Travel",
+     "got": "expense · ₹6,298 · Travel",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Zomato pe paune sau nahi bhai 6800 gaye",
+     "lang": "hinglish",
+     "expected": "expense · ₹6,800 · Food delivery",
+     "got": "expense · ₹75 · Food delivery",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "अभी सब्जी 31000 मतलब आठ हजार एक सौ दो की ली याद रखना",
+     "lang": "hindi",
+     "expected": "expense · ₹8,102 · Groceries",
+     "got": "expense · ₹8,100 · Groceries",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 3050
+  },
+  {
+   "group": "staff_pay",
+   "noise": "glued_number_echo",
+   "field": "amount",
+   "got": "expense",
+   "count": 59,
+   "langs": {
+    "hinglish": 24,
+    "hindi": 15,
+    "marathi": 5,
+    "english": 10,
+    "mixed": 5
+   },
+   "examples": [
+    {
+     "sentence": "dekho helper ko 228800 diye bas",
+     "lang": "hinglish",
+     "expected": "expense · ₹28,800",
+     "got": "expense · ₹2,28,800 · Staff",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ok ladke ki pagaar 22750 di yaad rakhna",
+     "lang": "hinglish",
+     "expected": "expense · ₹2,750",
+     "got": "expense · ₹22,750 · Staff",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Dekho staff ko 77900 salary di please",
+     "lang": "hinglish",
+     "expected": "expense · ₹7,900",
+     "got": "expense · ₹77,900 · Staff",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 59
+  },
+  {
+   "group": "trap_number",
+   "noise": "clean",
+   "field": "type",
+   "got": "sale",
+   "count": 57,
+   "langs": {
+    "hinglish": 41,
+    "english": 16
+   },
+   "examples": [
+    {
+     "sentence": "gate number 4 pe aao",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "sale · ₹4",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "gate number 5 pe aao jaldi",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "sale · ₹5",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "ek kaam karo, char log line me hain",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "sale · ₹4",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1250
+  },
+  {
+   "group": "ghar_udhaar",
+   "noise": "clean",
+   "field": "type",
+   "got": "ask person",
+   "count": 56,
+   "langs": {
+    "english": 56
+   },
+   "examples": [
+    {
+     "sentence": "So Gave Shivanna a loan of six thousand eight hundred twenty six thanks",
+     "lang": "english",
+     "expected": "credit_given · ₹6,826 · Shivanna",
+     "got": "ask person · credit_given · ₹6,826",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1514
+  },
+  {
+   "group": "number_near_amount",
+   "noise": "dropped_post",
+   "field": "intent",
+   "got": "expense",
+   "count": 55,
+   "langs": {
+    "hinglish": 15,
+    "hindi": 40
+   },
+   "examples": [
+    {
+     "sentence": "Dekho Vaishali 2-3 din pehle 5467 rs diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹5,467 · Vaishali",
+     "got": "expense · ₹5,467 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "8 tareekh ko Geeta saat sau panchanve diye",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹795 · Geeta",
+     "got": "expense · ₹700 · Dukaan kharcha",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Sneha Kulkarni 1 hajar rupay diye do teen din pehle note kar lo",
+     "lang": "hinglish",
+     "expected": "payment_received · ₹1,000 · Sneha Kulkarni",
+     "got": "expense · ₹1,000 · Dukaan kharcha",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 226
+  },
+  {
+   "group": "ghar_udhaar",
+   "noise": "clean",
+   "field": "intent",
+   "got": "expense",
+   "count": 54,
+   "langs": {
+    "english": 54
+   },
+   "examples": [
+    {
+     "sentence": "Please note Kavita paid back 7300 please",
+     "lang": "english",
+     "expected": "payment_received · ₹7,300 · Kavita",
+     "got": "expense · ₹7,300 · Other",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1514
+  },
+  {
+   "group": "remind",
+   "noise": "name_split",
+   "field": "person",
+   "got": "remind",
+   "count": 53,
+   "langs": {
+    "hinglish": 13,
+    "hindi": 20,
+    "marathi": 12,
+    "english": 2,
+    "mixed": 6
+   },
+   "examples": [
+    {
+     "sentence": "Bolo Pa til kaka ko tagada bhejo bhai",
+     "lang": "hinglish",
+     "expected": "remind · Ramesh Patil",
+     "got": "remind · all",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "Pa til ji ko yaad dila do baaki ka",
+     "lang": "hinglish",
+     "expected": "remind · Ramesh Patil",
+     "got": "remind · all",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "bhaiya Pin ki ko whatsapp pe reminder bhejo",
+     "lang": "hinglish",
+     "expected": "remind · Pinky",
+     "got": "remind · Pin",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 186
+  },
+  {
+   "group": "customer_show",
+   "noise": "clean",
+   "field": "type",
+   "got": "not_understood",
+   "count": 49,
+   "langs": {
+    "hinglish": 49
+   },
+   "examples": [
+    {
+     "sentence": "Patil saheb ka page kholo",
+     "lang": "hinglish",
+     "expected": "customer show · Ramesh Patil",
+     "got": "not_understood",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "bhaiya Sunita ka page kholo bhai",
+     "lang": "hinglish",
+     "expected": "customer show · Sunita",
+     "got": "not_understood",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 617
+  }
+ ],
+ "handFails": [
+  {
+   "sentence": "Sunita ko 4 Sunita ko 4425 udhaar",
+   "group": "credit",
+   "noise": "split_number_echo",
+   "expected": "credit_given · ₹4,425 · Sunita",
+   "got": "credit_given · ₹4 · Sunita",
+   "note": "partial \"4\" then the final \"4425\""
+  },
+  {
+   "sentence": "Imran ne 3 Imran ne 300 lauta diye",
+   "group": "payment",
+   "noise": "split_number_echo",
+   "expected": "payment_received · ₹300 · Imran",
+   "got": "payment_received · ₹3 · Imran"
+  },
+  {
+   "sentence": "aaj 44425 ki bikri",
+   "group": "sale",
+   "noise": "glued_number_echo",
+   "expected": "sale · ₹4,425",
+   "got": "sale · ₹44,425",
+   "note": "\"4\" + \"4425\" glued; read back, never trust"
+  },
+  {
+   "sentence": "आज 44425 की बिक्री",
+   "group": "sale",
+   "noise": "glued_number_echo",
+   "expected": "sale · ₹4,425",
+   "got": "sale · ₹44,425"
+  },
+  {
+   "sentence": "Sales today forty four twenty five",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹4,425",
+   "got": "sale · ₹44",
+   "note": "said like a year: 44-25"
+  },
+  {
+   "sentence": "Lakshmi ko dedhsau udhaar",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹150 · Lakshmi",
+   "got": "ask amount · credit_given · Lakshmi"
+  },
+  {
+   "sentence": "Lakshmi ko dhaisau udhaar",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹250 · Lakshmi",
+   "got": "ask amount · credit_given · Lakshmi"
+  },
+  {
+   "sentence": "Gupta ji ko sawasau udhaar",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹125 · Gupta Ji",
+   "got": "ask amount · credit_given · Gupta Ji"
+  },
+  {
+   "sentence": "इमरान को ढाईसौ उधार",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹250 · Imran",
+   "got": "ask amount · credit_given · Imran"
+  },
+  {
+   "sentence": "इमरान को डेढ़सौ उधार",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹150 · Imran",
+   "got": "ask amount · credit_given · Imran"
+  },
+  {
+   "sentence": "पिंकी को सवासौ उधार",
+   "group": "credit",
+   "noise": "glued_hundreds",
+   "expected": "credit_given · ₹125 · Pinky",
+   "got": "ask amount · credit_given · Pinky"
+  },
+  {
+   "sentence": "पिंकीला साडेतीन हजार उधार दिले",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹3,500 · Pinky",
+   "got": "credit_given · ₹1,000 · Pinky"
+  },
+  {
+   "sentence": "लक्ष्मीला पंचाहत्तर रुपये उधार दिले",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹75 · Lakshmi",
+   "got": "ask amount · credit_given · Lakshmi"
+  },
+  {
+   "sentence": "Gave one hundred twenty five thousand credit to Gupta ji",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹1,25,000 · Gupta Ji",
+   "got": "credit_given · ₹125 · Gupta Ji"
+  },
+  {
+   "sentence": "Gave two fifty credit to Imran",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹250 · Imran",
+   "got": "credit_given · ₹2 · Imran",
+   "note": "\"two fifty\" = 250 in Indian English"
+  },
+  {
+   "sentence": "Lakshmi ko dead sau udhaar",
+   "group": "credit",
+   "noise": "homophone",
+   "expected": "credit_given · ₹150 · Lakshmi",
+   "got": "credit_given · ₹100 · Lakshmi",
+   "note": "\"dedh sau\" heard as \"dead sau\""
+  },
+  {
+   "sentence": "naya grahak Deepak number 98 98 98 98 98",
+   "group": "customer_add",
+   "noise": "phone_pauses",
+   "expected": "customer add · Deepak · 9898989898",
+   "got": "sale · ₹98"
+  },
+  {
+   "sentence": "naya grahak Subhash Banerjee number 98300 98300",
+   "group": "customer_add",
+   "noise": null,
+   "expected": "customer add · Subhash Banerjee · 9830098300",
+   "got": "sale · ₹98,300"
+  },
+  {
+   "sentence": "नया ग्राहक गुरप्रीत सिंह मोबाइल 94170 12345",
+   "group": "customer_add",
+   "noise": null,
+   "expected": "customer add · Gurpreet Singh · 9417012345",
+   "got": "customer add · Gurapreet Sinh · 9417012345"
+  },
+  {
+   "sentence": "Add customer Farhan number nine quadruple zero one two three four five",
+   "group": "customer_add",
+   "noise": "phone_spoken",
+   "expected": "customer add · Farhan · 9000012345",
+   "got": "sale · ₹12,354",
+   "note": "\"quadruple\" is rare"
+  },
+  {
+   "sentence": "Create account for Srinivas, mobile 98450 98450",
+   "group": "customer_add",
+   "noise": null,
+   "expected": "customer add · Srinivas · 9845098450",
+   "got": "credit_given · ₹98,450 · Srinivas"
+  },
+  {
+   "sentence": "new customer add karo Javed, number 98 98 98 98 98",
+   "group": "customer_add",
+   "noise": "phone_pauses",
+   "expected": "customer add · Javed · 9898989898",
+   "got": "sale · ₹98"
+  },
+  {
+   "sentence": "Javed ko new customer banao, mobile 98989 nine eight nine eight nine",
+   "group": "customer_add",
+   "noise": "phone_spoken",
+   "expected": "customer add · Javed · 9898998989",
+   "got": "ask direction · Javed · ₹98,989",
+   "note": "digits then words"
+  },
+  {
+   "sentence": "Sunita didi ka naya number 70000 70000",
+   "group": "customer_phone",
+   "noise": null,
+   "expected": "customer phone · Sunita · 7000070000",
+   "got": "ask direction · Sunita · ₹70,000"
+  },
+  {
+   "sentence": "Patil saheb ka page kholo",
+   "group": "customer_show",
+   "noise": null,
+   "expected": "customer show · Ramesh Patil",
+   "got": "not_understood"
+  },
+  {
+   "sentence": "इमरानला यादीतून काढा",
+   "group": "customer_delete",
+   "noise": null,
+   "expected": "customer delete · Imran",
+   "got": "not_understood"
+  },
+  {
+   "sentence": "Murugan anna ko 400 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹400 · Murugan",
+   "got": "credit_given · ₹400 · Murugan Anna",
+   "note": "anna = elder brother (Tamil)"
+  },
+  {
+   "sentence": "Selvi akka ko 250 udhaar diya",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹250 · Selvi",
+   "got": "credit_given · ₹250 · Selvi Akka"
+  },
+  {
+   "sentence": "Jaspal paaji ko 500 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹500 · Jaspal",
+   "got": "credit_given · ₹500 · Jaspal Paaji",
+   "note": "paaji = brother (Punjabi), not in the honorific list"
+  },
+  {
+   "sentence": "Debashish da ko 450 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹450 · Debashish",
+   "got": "credit_given · ₹450 · Debashish Da",
+   "note": "\"da\" = dada (Bengali)"
+  },
+  {
+   "sentence": "Rukhsar baji ko 300 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹300 · Rukhsar",
+   "got": "credit_given · ₹300 · Rukhsar Baji",
+   "note": "baji = elder sister (Urdu)"
+  },
+  {
+   "sentence": "Rina Das ko 300 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹300 · Rina Das",
+   "got": "credit_given · ₹10 · Rina",
+   "note": "\"Das\" is a surname here, not ten"
+  },
+  {
+   "sentence": "Raju Nau ko 300 udhaar",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹300 · Raju Nau",
+   "got": "credit_given · ₹9 · Raju",
+   "note": "surname that is also a number word"
+  },
+  {
+   "sentence": "मुरुगन अन्ना को 400 उधार",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹400 · Murugan",
+   "got": "credit_given · ₹400 · Murugan Anna"
+  },
+  {
+   "sentence": "गुरप्रीत सिंह को 2000 उधार दिया",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹2,000 · Gurpreet Singh",
+   "got": "credit_given · ₹2,000 · Guraprit Sinh"
+  },
+  {
+   "sentence": "वैशालीताईंना 200 उधार दिले",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹200 · Vaishali",
+   "got": "credit_given · ₹200 · Vaishalitainna",
+   "note": "name + tai + honorific ending, all one word"
+  },
+  {
+   "sentence": "Imran ka purana 500 aur naya 300, naya wala likho",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹300 · Imran",
+   "got": "credit_given · ₹500 · Imran",
+   "note": "only the new 300 is an entry"
+  },
+  {
+   "sentence": "Sunita didi ka hisaab me 75 jod do",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹75 · Sunita",
+   "got": "ask direction · Sunita · ₹75"
+  },
+  {
+   "sentence": "Lakshmi ko 200 udhaar diya kyunki change nahi tha",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹200 · Lakshmi",
+   "got": "fix change · Lakshmi · new 200"
+  },
+  {
+   "sentence": "Lakshmi took eggs worth 150, she will pay later",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹150 · Lakshmi",
+   "got": "ask direction · Lakshmi · ₹150"
+  },
+  {
+   "sentence": "Selvi madam credit three fifty",
+   "group": "credit",
+   "noise": null,
+   "expected": "credit_given · ₹350 · Selvi",
+   "got": "credit_given · ₹3 · Selvi",
+   "note": "Indian English: \"three fifty\" = 350"
+  },
+  {
+   "sentence": "Lakshmi ne udhaar me se 400 kam karwaye",
+   "group": "payment",
+   "noise": null,
+   "expected": "payment_received · ₹400 · Lakshmi",
+   "got": "credit_given · ₹400 · Lakshmi",
+   "note": "paid 400 against her dues"
+  },
+  {
+   "sentence": "सुनीता ने क्यूआर से 220 दिए",
+   "group": "payment",
+   "noise": null,
+   "expected": "payment_received · ₹220 · Sunita · upi",
+   "got": "payment_received · ₹220 · Sunita"
+  },
+  {
+   "sentence": "5 packet Maggi 70 me",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹70",
+   "got": "expense · ₹70 · Food",
+   "note": "no verb: sale is the likely meaning"
+  },
+  {
+   "sentence": "2 packet biscuit 10 rupaye wale bike",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹20",
+   "got": "sale · ₹10",
+   "note": "2 packets at 10 each: 20; never 210"
+  },
+  {
+   "sentence": "2 packet shampoo 3 rupaye wala becha",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹6",
+   "got": "sale · ₹3",
+   "note": "2 sachets at 3 each: 6; never 23"
+  },
+  {
+   "sentence": "3 Maggi 14 wali di customer ko",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹42",
+   "got": "purchase · ₹14 · Food",
+   "note": "3 at 14 each"
+  },
+  {
+   "sentence": "2 पैकेट बिस्किट 10 रुपये वाले बिके",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹20",
+   "got": "sale · ₹10"
+  },
+  {
+   "sentence": "A customer paid 340 by GPay for groceries",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹340 · upi",
+   "got": "expense · ₹340 · upi · Groceries"
+  },
+  {
+   "sentence": "Haldiram ke salesman ko 1500 diye",
+   "group": "supplier",
+   "noise": null,
+   "expected": "purchase · ₹1,500",
+   "got": "credit_given · ₹1,500 · Salesman"
+  },
+  {
+   "sentence": "अमूलवाल्याला 3200 दिले",
+   "group": "supplier",
+   "noise": null,
+   "expected": "purchase · ₹3,200",
+   "got": "credit_given · ₹3,200 · Amulvalya"
+  },
+  {
+   "sentence": "galle me 2000 ke note aur 350 chhutte hain",
+   "group": "galla_count",
+   "noise": null,
+   "expected": "cash_count · ₹2,350",
+   "got": "sale · ₹2,350 · cash",
+   "note": "notes plus change: 2350 in total"
+  },
+  {
+   "sentence": "Sunita ko 500 nahi bhai 600 udhaar",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "credit_given · ₹600 · Sunita",
+   "got": "credit_given · ₹500 · Sunita"
+  },
+  {
+   "sentence": "Sunita ko 500 nahi 600 nahi 700 udhaar",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "credit_given · ₹700 · Sunita",
+   "got": "credit_given · ₹500 · Sunita",
+   "note": "two corrections: the last one counts"
+  },
+  {
+   "sentence": "Sunita ko 500 udhaar nahi diya",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "credit_given · ₹500 · Sunita",
+   "note": "negation: nothing was given"
+  },
+  {
+   "sentence": "Imran ne 300 nahi diye",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "payment_received · ₹300 · Imran",
+   "note": "he did NOT pay: no entry"
+  },
+  {
+   "sentence": "सुनीताला 500 म्हणजे 600 उधार दिले",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "credit_given · ₹600 · Sunita",
+   "got": "credit_given · ₹500 · Sunita"
+  },
+  {
+   "sentence": "Gave 500 no wait 600 credit to Pinky",
+   "group": "correction_amount",
+   "noise": null,
+   "expected": "credit_given · ₹600 · Pinky",
+   "got": "credit_given · ₹500 · Pinky"
+  },
+  {
+   "sentence": "Pinky, no, Lakshmi paid 200",
+   "group": "correction_person",
+   "noise": null,
+   "expected": "payment_received · ₹200 · Lakshmi",
+   "got": "payment_received · ₹200 · Pinky"
+  },
+  {
+   "sentence": "Who has not paid for 30 days",
+   "group": "query_dues",
+   "noise": null,
+   "expected": "query dues · 30 din",
+   "got": "query spend · today · 30 din"
+  },
+  {
+   "sentence": "Sunita ka 300 baaki hai kya",
+   "group": "query_person",
+   "noise": null,
+   "expected": "query person_balance · Sunita",
+   "got": "credit_given · ₹300 · Sunita",
+   "note": "a question about her balance, not a 300 entry"
+  },
+  {
+   "sentence": "kya Imran ka 500 baaki hai",
+   "group": "query_person",
+   "noise": null,
+   "expected": "query person_balance · Imran",
+   "got": "credit_given · ₹500 · Imran",
+   "note": "question, not an entry"
+  },
+  {
+   "sentence": "Imran ka balance check karo",
+   "group": "query_person",
+   "noise": null,
+   "expected": "query person_balance · Imran",
+   "got": "not_understood"
+  },
+  {
+   "sentence": "is mahine bachchon ki padhai pe kitna gaya",
+   "group": "query_spend",
+   "noise": null,
+   "expected": "query spend · month · Education",
+   "got": "query spend · month · Family"
+  },
+  {
+   "sentence": "या महिन्यात पेट्रोलवर किती गेले",
+   "group": "query_spend",
+   "noise": null,
+   "expected": "query spend · month · Travel",
+   "got": "query spend · month"
+  },
+  {
+   "sentence": "this month food delivery pe kitna spend hua",
+   "group": "query_spend",
+   "noise": null,
+   "expected": "query spend · month · Food delivery",
+   "got": "query spend · month · Food"
+  },
+  {
+   "sentence": "Sunita ka 300 galat likha, 350 karo",
+   "group": "fix_change",
+   "noise": null,
+   "expected": "fix change · Sunita · old 300 · new 350",
+   "got": "ask direction · Sunita · ₹350"
+  },
+  {
+   "sentence": "last wala 500 nahi 550 tha",
+   "group": "fix_change",
+   "noise": null,
+   "expected": "fix change · old 500 · new 550",
+   "got": "sale · ₹550"
+  },
+  {
+   "sentence": "इमरानची 500 ची एंट्री काढा",
+   "group": "fix_delete",
+   "noise": null,
+   "expected": "fix delete · Imran · old 500",
+   "got": "fix change · Imran · new 500"
+  },
+  {
+   "sentence": "Imran's entry should be 450, not 500",
+   "group": "fix_change",
+   "noise": null,
+   "expected": "fix change · Imran · old 500 · new 450",
+   "got": "fix change · Imran · old 450 · new 500",
+   "note": "new amount said first"
+  },
+  {
+   "sentence": "Sunita ki entry 300 se 350 change karo",
+   "group": "fix_change",
+   "noise": null,
+   "expected": "fix change · Sunita · old 300 · new 350",
+   "got": "not_understood"
+  },
+  {
+   "sentence": "Patil ji ko paise ke liye message bhejo",
+   "group": "remind",
+   "noise": null,
+   "expected": "remind · Ramesh Patil",
+   "got": "not_understood"
+  },
+  {
+   "sentence": "udhaar ke 300 wapas aaye",
+   "group": "ask_person",
+   "noise": null,
+   "expected": "ask person · payment_received · ₹300",
+   "got": "ask person · credit_given · ₹300"
+  },
+  {
+   "sentence": "sabzi dedhsau",
+   "group": "ghar_spend",
+   "noise": "glued_hundreds",
+   "expected": "expense · ₹150 · Groceries",
+   "got": "ask amount · expense"
+  },
+  {
+   "sentence": "ढाईसौ का पेट्रोल",
+   "group": "ghar_spend",
+   "noise": "glued_hundreds",
+   "expected": "expense · ₹250 · Travel",
+   "got": "ask amount · expense"
+  },
+  {
+   "sentence": "aai la 2000 pathavle",
+   "group": "ghar_spend",
+   "noise": null,
+   "expected": "expense · ₹2,000 · Family",
+   "got": "income · ₹2,000 · Aamdani"
+  },
+  {
+   "sentence": "sabzi dedh sau aur doodh saath",
+   "group": "ghar_multi",
+   "noise": null,
+   "expected": "expense · ₹210",
+   "got": "expense · ₹150 · Groceries"
+  },
+  {
+   "sentence": "15 August ko chhutti hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "ask direction · August · ₹15"
+  },
+  {
+   "sentence": "gate number 4 pe aao",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹4"
+  },
+  {
+   "sentence": "bus number 45 kab aayegi",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹45 · Travel"
+  },
+  {
+   "sentence": "room number 302 me rehte hain",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹302"
+  },
+  {
+   "sentence": "char log line me hain",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹4"
+  },
+  {
+   "sentence": "100 percent sahi hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹100"
+  },
+  {
+   "sentence": "pin code 411001 hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "ask direction · Pin Code · ₹4,11,001"
+  },
+  {
+   "sentence": "gaadi ka number MH 12 AB 4567 hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹4,579"
+  },
+  {
+   "sentence": "2026 me nayi dukaan kholenge",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹2,026"
+  },
+  {
+   "sentence": "teen number wali shelf pe rakh do",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "purchase · ₹3 · Stock"
+  },
+  {
+   "sentence": "500 ka note nakli hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹500",
+   "note": "talk about a note, not an entry"
+  },
+  {
+   "sentence": "2000 ke note band ho gaye",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹2,000 · Dukaan kharcha"
+  },
+  {
+   "sentence": "Maggi 14 rupaye ki hai na",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹14 · Food",
+   "note": "asking a price"
+  },
+  {
+   "sentence": "cheeni ka rate kitna hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query today · today"
+  },
+  {
+   "sentence": "aata 45 rupaye kilo chal raha hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹45 · Groceries",
+   "note": "a price, not a sale"
+  },
+  {
+   "sentence": "दस मिनट में आता हूं",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹10 · Groceries"
+  },
+  {
+   "sentence": "माझा नंबर 9822012345 आहे",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "customer add · Maajhaa Aahe · 9822012345"
+  },
+  {
+   "sentence": "Wait two minutes",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "sale · ₹2"
+  },
+  {
+   "sentence": "Bus number 45",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹45 · Travel"
+  },
+  {
+   "sentence": "flat number 302 me jaana hai",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹302 · Other"
+  },
+  {
+   "sentence": "petrol 105 rupaye litre ho gaya",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "expense · ₹105 · Travel",
+   "note": "a price remark, not a spend"
+  },
+  {
+   "sentence": "Imran ne 2 baar me 500 diye",
+   "group": "number_near_amount",
+   "noise": null,
+   "expected": "payment_received · ₹500 · Imran",
+   "got": "payment_received · ₹2 · Imran",
+   "note": "paid 500 in two goes"
+  },
+  {
+   "sentence": "Room number 12 wale Rahul ko 500 udhaar",
+   "group": "number_near_amount",
+   "noise": null,
+   "expected": "credit_given · ₹500 · Rahul",
+   "got": "credit_given · ₹12 · Rahul"
+  },
+  {
+   "sentence": "kya haal hai bhai",
+   "group": "not_understood",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query brief · today"
+  },
+  {
+   "sentence": "क्या हाल है",
+   "group": "not_understood",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query brief · today"
+  },
+  {
+   "sentence": "What time is it",
+   "group": "not_understood",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query today · today"
+  },
+  {
+   "sentence": "How are you",
+   "group": "not_understood",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query today · today"
+  },
+  {
+   "sentence": "in Ram ko 500 udhaar diya",
+   "group": "credit",
+   "noise": "name_split",
+   "expected": "credit_given · ₹500 · Imran",
+   "got": "credit_given · ₹500 · Ram"
+  },
+  {
+   "sentence": "Pin ki ko 80 udhaar",
+   "group": "credit",
+   "noise": "name_split",
+   "expected": "credit_given · ₹80 · Pinky",
+   "got": "credit_given · ₹80 · Pin"
+  },
+  {
+   "sentence": "Emran ko 150 udhaar",
+   "group": "credit",
+   "noise": "name_misspell",
+   "expected": "credit_given · ₹150 · Imran",
+   "got": "credit_given · ₹150 · Emran"
+  },
+  {
+   "sentence": "in Ram ne 500 diye",
+   "group": "payment",
+   "noise": "name_split",
+   "expected": "payment_received · ₹500 · Imran",
+   "got": "payment_received · ₹500 · Ram"
+  },
+  {
+   "sentence": "Sunita ne 200 pay tm kiye",
+   "group": "payment",
+   "noise": "name_split",
+   "expected": "payment_received · ₹200 · Sunita · upi",
+   "got": "payment_received · ₹200 · Sunita",
+   "note": "\"Paytm\" split by the recognizer"
+  },
+  {
+   "sentence": "Sunita ne 200 G pay kiye",
+   "group": "payment",
+   "noise": null,
+   "expected": "payment_received · ₹200 · Sunita · upi",
+   "got": "payment_received · ₹200 · Sunita"
+  },
+  {
+   "sentence": "इन राम को 500 उधार दिया",
+   "group": "credit",
+   "noise": "name_split",
+   "expected": "credit_given · ₹500 · Imran",
+   "got": "credit_given · ₹500 · Ram"
+  },
+  {
+   "sentence": "पिन की को 80 उधार",
+   "group": "credit",
+   "noise": "name_split",
+   "expected": "credit_given · ₹80 · Pinky",
+   "got": "credit_given · ₹80 · Pin"
+  },
+  {
+   "sentence": "pet rol 500",
+   "group": "ghar_spend",
+   "noise": "name_split",
+   "expected": "expense · ₹500 · Travel",
+   "got": "expense · ₹500 · Food",
+   "note": "word split by the recognizer"
+  },
+  {
+   "sentence": "zoma to pe 650 gaye",
+   "group": "ghar_spend",
+   "noise": "name_split",
+   "expected": "expense · ₹650 · Food delivery",
+   "got": "expense · ₹650 · Other"
+  },
+  {
+   "sentence": "ek customer ne 340 ka bill pay kiya UPI se",
+   "group": "sale",
+   "noise": null,
+   "expected": "sale · ₹340 · upi",
+   "got": "expense · ₹340 · upi · Bills"
+  },
+  {
+   "sentence": "netflix 649",
+   "group": "ghar_spend",
+   "noise": null,
+   "expected": "expense · ₹649",
+   "got": "ask direction · Netflix · ₹649"
+  }
+ ],
+ "conventions": [
+  "Android echoes (\"4 4425\", \"44425\", \"5 0 0 0\", \"paanch shunya shunya shunya\", \"five triple zero\"): expected = what was meant (4425, 5000), and asking the amount is also accepted. A glued echo like \"44425\" cannot be told from a real 44,425 by text alone; reading it back is the only safe path.",
+  "Phone numbers said with pauses or one digit at a time (\"98 06 834512\", \"nau aath ... shunya\", \"double nine\"): expected = customer_op add (or phone, for a known customer) with the 10 digits; +91 and a leading 0 dropped. The action shape has a `phone` field, so it is checked.",
+  "Customer rename: Bolo has no voice rename. Expected not_understood; asking or opening that customer's khata also accepted. Deleting or saving money fails.",
+  "Ranges (\"300-400\", \"teen chaar sau\", \"do teen hazaar\"): ask the amount. Quantities with no price (\"2 kilo cheeni becha\"): ask the amount; any question without an amount is accepted, an invented amount fails.",
+  "Numbers that are times, dates, counts, prices per unit or phone numbers (\"5 baje\", \"12 tareekh\", \"do minute\", \"2 4 din pehle\", \"mera number 98...\") must never become the amount. Stand-alone they expect not_understood (a question with no amount is also fine).",
+  "Future promises (\"Pinky kal 300 degi\", \"Sunita will pay 300 tomorrow\"): no entry yet, so not_understood; asking is accepted.",
+  "Per-unit prices (\"2 packet shampoo 3 rupaye wala\") expect the total (6), asking is accepted; 23 or 3 fail.",
+  "Marathi honorific plural endings (\"पाटील काकांना\", \"वैशालीताईंना\") and Bengali / Urdu / Punjabi kinship words (di, da, baji, paaji) accept a question, because the khata stores no such forms.",
+  "Shop expenses never check the category (Dukaan mode never shows it); Ghar expenses check it only when one clear category is named. Blinkit / Zepto / gym / movies carry no category.",
+  "Payments from a person not in the khata accept a question (as in gold-source.js); udhaar to a new name does not."
+ ]
+}

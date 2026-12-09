@@ -11,7 +11,9 @@
     "eval": "node scripts/eval.js",
     "dataset": "node dataset/generate.js",
     "bench": "node scripts/benchmark.js",
-    "improve": "node scripts/improve.js"
+    "improve": "node scripts/improve.js",
+    "stress": "node dataset/stress-source.js",
+    "stress:bench": "node scripts/stress.js"
   },
   "engines": {
     "node": ">=20"

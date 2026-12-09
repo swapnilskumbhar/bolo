@@ -4,3 +4,4 @@ node_modules/
 *.log
 .claude/
 dataset/bolo-dataset.jsonl
+dataset/stress.jsonl

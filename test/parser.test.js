@@ -302,3 +302,44 @@ test('hundreds glued into one word: charso pacchis', () => {
   assert.equal(P('चार हजार चारसौ पच्चीस की बिक्री').amount, 4425);
   assert.equal(P('पेट्रोल आठशे चे भरले', 'ghar').amount, 800);
 });
+
+test('numbers said in pieces: digit by digit, spaces, echoes', () => {
+  assert.equal(P('Sunita ko five zero zero zero udhaar').amount, 5000);
+  assert.equal(P('Sunita ko paanch shunya shunya shunya udhaar').amount, 5000);
+  assert.equal(P('two five double zero ki sale').amount, 2500);
+  assert.equal(P('Sunita ko 1 25 000 udhaar').amount, 125000);
+  assert.equal(P('aaj 4 4425 ki bikri').amount, 4425);
+  assert.equal(P('aaj 4 hazaar 4425 ki bikri').amount, 4425);
+  assert.equal(P('Sunita ko do teen kilo cheeni 90 udhaar').amount, 90); // a range of kilos, not 23
+  assert.equal(P('dohazaar paanchsau ki bikri').amount, 2500);
+  assert.equal(P('Pinky ko punch sau udhaar').amount, 500);
+  const phone = P('Swapnil ka number add karo eight nine nine eight eight zero six eight three four');
+  assert.equal(phone.intent, 'customer');
+  assert.equal(phone.customer.phone, '8998806834');
+});
+
+test('numbers that are not money, and ranges', () => {
+  assert.equal(P('Sunita ne 12 tareekh ko 500 diye').amount, 500);
+  assert.notEqual(P('aaj 42 degree garmi hai').intent, 'sale');
+  assert.equal(P('Sunita ko 300-400 ka saman diya udhaar').amount, null);
+  assert.equal(P('Change Sunita\'s entry from 300 to 330').fix.newAmount, 330);
+});
+
+test('openers and endings do not change the meaning', () => {
+  assert.equal(P('Entry karo, Imran ko 3800 ka udhaar').intent, 'credit_given');
+  assert.equal(P('Sunita ko 300 udhaar likho yaad rakhna').intent, 'credit_given');
+  assert.equal(P('Sunita ko yaad dilao').intent, 'remind');
+  assert.equal(P('Sunita ko 300 udhaar likho aur kya haal hai').intent, 'credit_given');
+  assert.equal(P('bikri likho 1 hazaar charso').intent, 'sale');
+});
+
+test('home income, family and corrections of the person', () => {
+  assert.equal(P('kiraye ke 8000 aaye', 'ghar').intent, 'income');
+  assert.equal(P('salary 50000 credit ho gayi', 'ghar').intent, 'income');
+  const b = P('Bete ko 500 pocket money di', 'ghar');
+  assert.equal(b.intent, 'expense');
+  assert.equal(b.person, null);
+  assert.equal(P('Imran ne udhaar ke 1500 wapas kiye').intent, 'payment_received');
+  assert.equal(P('Sunita ko 400 udhaar, nahi nahi Pinky ko').person?.name, 'Pinky');
+  assert.equal(P('galle se 6560 bank me daale').intent, 'cash_out');
+});
