@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Bolo understands a sentence</title>
+<meta name="description" content="Bolo's parser, its test sets, and why it does not send every sentence to an AI model.">
+<link rel="icon" href="../icon.svg">
+<style>
+  :root {
+    color-scheme: light;
+    --brand: #0b6e4f; --brand-2: #0e8a63; --brand-soft: #e6f4ee; --accent: #b45309; --accent-soft: #fdf3e3;
+    --ink: #1c2422; --muted: #5d6b66; --faint: #8a9692; --line: #e3e8e6; --bg: #f6f8f7; --card: #ffffff;
+    --before: #b9c3bf; --code: #f1f4f3;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--brand); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header.top { background: var(--brand); color: #fff; padding: 44px 0 36px; }
+  header.top .kicker { font-size: 14px; opacity: .85; letter-spacing: .02em; }
+  header.top h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.15; margin: 8px 0 12px; font-weight: 750; }
+  header.top p { max-width: 720px; font-size: 18px; margin: 0; opacity: .95; }
+  header.top a { color: #fff; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; }
+  nav.toc .wrap::-webkit-scrollbar { display: none; }
+  .grid > .card { margin: 0; }
+  nav.toc a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+  nav.toc a:hover { background: var(--brand-soft); color: var(--brand); }
+  section { padding: 44px 0 8px; }
+  h2 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  h2 .n { color: var(--faint); font-weight: 600; margin-right: 8px; }
+  h3 { font-size: 19px; margin: 28px 0 8px; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0 0 20px; max-width: 760px; }
+  p { max-width: 760px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 16px 0; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 28px; }
+  .tile { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 14px 16px; }
+  .tile b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 14px; opacity: .9; }
+  .usp { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  .usp .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; }
+  .usp h4 { margin: 2px 0 4px; font-size: 16px; }
+  .usp p { margin: 0; color: var(--muted); font-size: 15px; }
+  .say { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
+  .q { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 18px 0; }
+  .q b { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .yes { color: var(--brand); font-weight: 650; }
+  .no { color: var(--accent); font-weight: 650; }
+  .svgbox { width: 100%; overflow-x: auto; }
+  .svgbox svg { display: block; min-width: 760px; width: 100%; height: auto; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; gap: 16px; font-size: 14px; color: var(--muted); margin: 4px 0 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tip { position: absolute; pointer-events: none; background: #1c2422; color: #fff; font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; opacity: 0; transition: opacity .08s; max-width: 280px; z-index: 3; }
+  .tip b { font-weight: 650; }
+  details.tableview { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  details.tableview summary { cursor: pointer; }
+  .ex { border: 1px solid var(--line); border-radius: 14px; background: var(--card); margin: 14px 0; overflow: hidden; }
+  .ex .head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+  .ex .head .t { font-weight: 650; }
+  .ex .head .tag { font-size: 13px; color: var(--muted); }
+  .steps { display: grid; grid-template-columns: 150px 1fr; font-size: 15px; }
+  .steps > div { padding: 9px 18px; border-bottom: 1px solid var(--line); }
+  .steps > div:nth-child(odd) { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .03em; padding-top: 11px; background: #fafbfb; }
+  .steps > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .tok { display: inline-block; margin: 2px 3px 2px 0; padding: 1px 7px; border-radius: 6px; background: var(--code); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+  .tok.amount { background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+  .tok.other, .tok.range, .tok.days, .tok.qty { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .tok.sep { background: none; color: var(--faint); padding: 1px 2px; }
+  .reply { font-weight: 600; }
+  .why { color: var(--muted); }
+  .try { display: flex; gap: 8px; flex-wrap: wrap; }
+  .try input { flex: 1 1 380px; font: inherit; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .try select, .try button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .try button.go { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 650; cursor: pointer; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .chips button { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .chips button:hover { border-color: var(--brand); color: var(--brand); }
+  pre.json { background: #1c2422; color: #e6f4ee; border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .small { font-size: 14px; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } .steps > div:nth-child(odd) { padding-bottom: 0; background: none; } }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; }
+  ol.plain, ul.plain { padding-left: 20px; max-width: 760px; }
+  ol.plain li, ul.plain li { margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="kicker">Bolo · voice money book for kirana shops · <a href="../">open the app</a></div>
+    <h1>How Bolo understands one spoken sentence</h1>
+    <p>A shopkeeper says <span class="say" style="background:rgba(255,255,255,.15);color:#fff">Sunita ko teen sau udhaar</span> and Bolo writes it in the khata. This page shows how, why most of it runs on the phone without an AI model, and how we test it on 238,419 sentences.</p>
+    <div class="tiles">
+      <div class="tile"><b id="t-stress">90.4%</b><span>right on the stress set (171k sentences we did not write the rules for)</span></div>
+      <div class="tile"><b>99.3%</b><span>right on 421 hand-checked sentences</span></div>
+      <div class="tile"><b id="t-ms">–</b><span>to understand one sentence, with no network (timed on a laptop)</span></div>
+      <div class="tile"><b id="t-ai">–</b><span>of sentences go to the AI model at all</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#problem">The problem</a><a href="#usp">What's different</a><a href="#pipeline">The algorithm</a><a href="#try">Try it</a>
+  <a href="#llm">Why not an LLM?</a><a href="#thinking">Decisions</a><a href="#dataset">The dataset</a><a href="#examples">Worked examples</a>
+  <a href="#limits">Limits</a><a href="#vision">Vision</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section id="problem">
+  <h2><span class="n">1</span>The problem</h2>
+  <p class="lede">A kirana shop runs on a paper notebook and memory. Udhaar is written in a hurry, totals are added in the head, and at night nobody knows what's in the galla.</p>
+  <div class="grid g3">
+    <div class="card"><h4 style="margin:0 0 6px">Hands are busy</h4><p class="small" style="margin:0">The shopkeeper is weighing, packing and taking money while talking. Typing an entry into an app means stopping the sale.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">Speech is mixed</h4><p class="small" style="margin:0">One sentence can hold Hindi, Marathi and English: <span class="say">Imran bhai ne 500 GPay kiye</span>, <span class="say">सुनीताला दीडशे उधार</span>, <span class="say">4 hajar charso pacchis</span>.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">Phone and network are cheap</h4><p class="small" style="margin:0">A ₹8,000 Android, patchy 4G inside the shop, and a data pack that should last the month.</p></div>
+  </div>
+  <p>So the app has to listen, get the money right, say it back, and do all of that quickly on a weak phone, mostly without the internet.</p>
+</section>
+
+<!-- 2 -->
+<section id="usp">
+  <h2><span class="n">2</span>What's different about Bolo</h2>
+  <p class="lede">Voice apps exist. These are the things we built on purpose.</p>
+  <div class="grid g2">
+    <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> Nothing goes in the khata without "haan".</p></div></div>
+    <div class="card usp"><div class="ic">2</div><div><h4>It asks one question instead of guessing</h4><p>Two customers called Ramesh? It asks <span class="say">Kaunse Ramesh? Patil ya Sharma?</span> "300-400" said as a guess? It asks the amount.</p></div></div>
+    <div class="card usp"><div class="ic">3</div><div><h4>It understands on the phone</h4><p>The parser is about 88 KB of JavaScript inside the app. No server call, no per-sentence cost, works with the network off.</p></div></div>
+    <div class="card usp"><div class="ic">4</div><div><h4>It knows how Indians say numbers</h4><p><span class="say">dedh sau</span>, <span class="say">saade teen hazaar</span>, <span class="say">दीडशे</span>, <span class="say">2k</span>, <span class="say">1,25,000</span>, <span class="say">five zero zero zero</span>, <span class="say">charso pacchis</span>.</p></div></div>
+    <div class="card usp"><div class="ic">5</div><div><h4>It is measured, not demoed</h4><p>238,419 test sentences across three sets. Every change is scored against all of them, and a change that breaks one old sentence doesn't ship.</p></div></div>
+    <div class="card usp"><div class="ic">6</div><div><h4>The khata stays on the phone</h4><p>Entries live in the phone's storage. Only unclear sentences go out: their text to the AI model, or their audio for a second listen.</p></div></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="pipeline">
+  <h2><span class="n">3</span>The algorithm</h2>
+  <p class="lede">Seven small steps, each a plain function. A sentence goes in; a khata action or one question comes out.</p>
+
+  <div class="card svgbox" aria-label="Pipeline diagram">
+    <svg viewBox="0 0 940 430" role="img" aria-labelledby="pipeT">
+      <title id="pipeT">From voice to khata: Chrome speech recognition, clean-up, tokens, numbers, person, intent, decide, read back, save</title>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a9692"/></marker>
+      </defs>
+      <style>
+        .bx{fill:#fff;stroke:#cfd8d4;stroke-width:1.2}
+        .bxg{fill:#e6f4ee;stroke:#0b6e4f;stroke-width:1.2}
+        .bxa{fill:#fdf3e3;stroke:#b45309;stroke-width:1.2}
+        .t1{font:600 14px system-ui,sans-serif;fill:#1c2422}
+        .t2{font:12.5px system-ui,sans-serif;fill:#5d6b66}
+        .tg{font:600 12px system-ui,sans-serif;fill:#0b6e4f}
+        .ta{font:600 12px system-ui,sans-serif;fill:#b45309}
+        .ln{stroke:#8a9692;stroke-width:1.4;fill:none}
+        .lnd{stroke:#b45309;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+      </style>
+      <!-- row 1 -->
+      <rect class="bx" x="10" y="20" width="150" height="74" rx="10"/>
+      <text class="t1" x="24" y="46">1. Hear</text><text class="t2" x="24" y="66">Chrome speech</text><text class="t2" x="24" y="82">recognition (free)</text>
+      <rect class="bxg" x="195" y="20" width="160" height="74" rx="10"/>
+      <text class="t1" x="209" y="46">2. Clean up</text><text class="t2" x="209" y="66">spoken numbers,</text><text class="t2" x="209" y="82">Android repeats</text>
+      <rect class="bxg" x="390" y="20" width="160" height="74" rx="10"/>
+      <text class="t1" x="404" y="46">3. Tokens</text><text class="t2" x="404" y="66">देवनागरी → Latin,</text><text class="t2" x="404" y="82">one spelling per word</text>
+      <rect class="bxg" x="585" y="20" width="160" height="74" rx="10"/>
+      <text class="t1" x="599" y="46">4. Numbers</text><text class="t2" x="599" y="66">sau, hazaar, dedh,</text><text class="t2" x="599" y="82">dates, ranges</text>
+      <rect class="bxg" x="780" y="20" width="150" height="74" rx="10"/>
+      <text class="t1" x="794" y="46">5. Who</text><text class="t2" x="794" y="66">match the customer</text><text class="t2" x="794" y="82">list, fuzzy</text>
+      <path class="ln" d="M160 57 H193" marker-end="url(#ar)"/><path class="ln" d="M355 57 H388" marker-end="url(#ar)"/>
+      <path class="ln" d="M550 57 H583" marker-end="url(#ar)"/><path class="ln" d="M745 57 H778" marker-end="url(#ar)"/>
+      <!-- down -->
+      <path class="ln" d="M855 94 V140 H120 V170" marker-end="url(#ar)"/>
+      <!-- row 2 -->
+      <rect class="bxg" x="10" y="172" width="220" height="74" rx="10"/>
+      <text class="t1" x="24" y="198">6. What</text><text class="t2" x="24" y="218">udhaar, payment, sale, kharcha,</text><text class="t2" x="24" y="234">galla, question, fix, customer</text>
+      <rect class="bxg" x="270" y="172" width="200" height="74" rx="10"/>
+      <text class="t1" x="284" y="198">7. Decide</text><text class="t2" x="284" y="218">complete? read back.</text><text class="t2" x="284" y="234">missing one thing? ask it.</text>
+      <rect class="bx" x="510" y="172" width="190" height="74" rx="10"/>
+      <text class="t1" x="524" y="198">Say it back</text><text class="t2" x="524" y="218">"Sunita ko 300 udhaar.</text><text class="t2" x="524" y="234">Sahi hai?"</text>
+      <rect class="bx" x="740" y="172" width="190" height="74" rx="10"/>
+      <text class="t1" x="754" y="198">"Haan" → saved</text><text class="t2" x="754" y="218">on the phone, with undo</text><text class="t2" x="754" y="234">and a voice log</text>
+      <path class="ln" d="M230 209 H268" marker-end="url(#ar)"/><path class="ln" d="M470 209 H508" marker-end="url(#ar)"/><path class="ln" d="M700 209 H738" marker-end="url(#ar)"/>
+      <!-- fallbacks -->
+      <rect class="bxa" x="150" y="320" width="300" height="84" rx="10"/>
+      <text class="t1" x="164" y="346">Cloud speech-to-text (sometimes)</text><text class="t2" x="164" y="366">Only when a number was clearly said but no</text><text class="t2" x="164" y="382">amount came out, or nothing was understood.</text><text class="t2" x="164" y="398">Same recorded audio, then back to step 2.</text>
+      <rect class="bxa" x="510" y="320" width="300" height="84" rx="10"/>
+      <text class="t1" x="524" y="346">AI parser (rarely)</text><text class="t2" x="524" y="366">Only when the rules can't build an entry or</text><text class="t2" x="524" y="382">an answer. Its output still goes through</text><text class="t2" x="524" y="398">step 7 and the read-back.</text>
+      <path class="lnd" d="M320 246 V318" marker-end="url(#ar)"/>
+      <path class="lnd" d="M420 246 V284 H660 V318" marker-end="url(#ar)"/>
+      <text class="ta" x="246" y="290">misheard?</text><text class="ta" x="560" y="278">rules stuck?</text>
+      <text class="tg" x="930" y="288" text-anchor="end">green = on the phone, every sentence</text>
+      <text class="tg" x="930" y="304" text-anchor="end" style="fill:#b45309">orange = only when needed</text>
+    </svg>
+  </div>
+
+  <h3>What each step does</h3>
+  <table>
+    <thead><tr><th style="width:150px">Step</th><th>What it handles</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><b>2. Clean up</b></td><td>Numbers said digit by digit or in pieces. Words Android sends twice. Number words stuck to digits.</td><td><span class="say">paanch shunya shunya</span> → 500<br><span class="say">4 4425</span> → 4425<br><span class="say">Sunita Sunita ko 300 Sunita ko 300</span> → once</td></tr>
+      <tr><td><b>3. Tokens</b></td><td>Devanagari is turned into Latin letters, then spellings are folded so <span class="say">udhaar / udhar / उधार</span> are one word. Marathi endings are split off: <span class="say">सुनीताला</span> → Sunita + ला.</td><td><span class="say">इमरान ने 500 दिए</span> → <span class="say">imran ne 500 diye</span></td></tr>
+      <tr><td><b>4. Numbers</b></td><td>Hindi, Marathi and English number words, sau/hazaar/lakh, dedh/dhai/sawa/saade/paune, "2k", Indian commas. Numbers that aren't money are marked: dates, times, degrees, ranges.</td><td><span class="say">saade teen hazaar</span> → 3500<br><span class="say">12 tareekh</span> → a date, not ₹12</td></tr>
+      <tr><td><b>5. Who</b></td><td>Fuzzy match against the shop's own customers: spelling slips, honorifics (ji, bhai, didi), names split by the recognizer, and "nahi nahi, Pinky ko" corrections.</td><td><span class="say">Lak shmi</span> → Lakshmi<br><span class="say">Suneeta</span> → Sunita</td></tr>
+      <tr><td><b>6. What</b></td><td>Word lists and word order decide the kind of entry. "ne … diye" is money in, "ko … udhaar" is money out, "galle se" is cash leaving the drawer.</td><td><span class="say">udhaar ke 1500 wapas kiye</span> → payment</td></tr>
+      <tr><td><b>7. Decide</b></td><td>If everything is there, read it back. If one piece is missing, ask only for that piece.</td><td><span class="say">Imran 500</span> → "Aapne diye ya aapko mile?"</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 4 -->
+<section id="try">
+  <h2><span class="n">4</span>Try it</h2>
+  <p class="lede">This box runs the same parser file the app uses, in your browser. Turn off the internet and it still works.</p>
+  <div class="card">
+    <div class="try">
+      <input id="tryIn" value="Sunita Sunita ko paanch shunya shunya udhaar likho yaad rakhna" aria-label="Sentence">
+      <select id="tryBook" aria-label="Book"><option value="dukaan">Dukaan</option><option value="ghar">Ghar</option></select>
+      <button class="go" id="tryGo">Understand</button>
+    </div>
+    <div class="chips" id="tryChips"></div>
+    <p class="small" style="margin:6px 0 0">Customers in this demo khata: Ramesh Patil, Ramesh Sharma, Sunita, Imran, Pinky, Gupta Ji, Lakshmi.</p>
+    <div id="tryOut" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="llm">
+  <h2><span class="n">5</span>"Couldn't you build this with a few prompts?"</h2>
+  <p class="lede">You could build a demo that way in an afternoon. A demo isn't what a shopkeeper needs at 9 pm with a queue at the counter.</p>
+
+  <div class="q"><b>The short answer.</b> An LLM is good at the long tail of odd sentences. It is the wrong tool for the 9 in 10 sentences that are ordinary, because it adds a network round trip, a bill, and a different answer on a bad day. So the rules take the ordinary sentences and the model handles only what the rules can't.</div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>For every sentence</th><th>Rules on the phone</th><th>An LLM call</th></tr></thead>
+      <tbody>
+        <tr><td>Time to understand</td><td class="yes" id="cmp-ms">–</td><td>A round trip to a server, then the model's own time</td></tr>
+        <tr><td>Works with no network</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Cost per sentence</td><td class="yes">₹0</td><td class="no">Paid per call, every entry, every shop, every day</td></tr>
+        <tr><td>Same sentence, same answer</td><td class="yes">Always</td><td class="no">Usually. A wrong amount in a khata is a real loss.</td></tr>
+        <tr><td>Test all 238k sentences after a change</td><td class="yes">About 50 seconds, free</td><td class="no">Hours, and a bill each time</td></tr>
+        <tr><td>Khata leaves the phone</td><td class="yes">No</td><td class="no">The sentence and customer names go to a server</td></tr>
+        <tr><td>Odd, never-seen phrasing</td><td class="no">Can miss it</td><td class="yes">Often gets it</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>How the work is split</h3>
+  <p>We ran every sentence in all three test sets through the app's real routing rules (<span class="say">needsAI</span> and <span class="say">needsCloud</span> in <span class="say">hybrid.js</span>) to see where each one would go.</p>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--brand)"></i>Rules on the phone only</span><span><i style="background:var(--s1)"></i>Also sent to cloud speech-to-text</span><span><i style="background:var(--accent)"></i>Sent to the AI model</span></div>
+    <div class="chart" id="splitChart"></div>
+    <p class="small" id="splitNote"></p>
+  </div>
+
+  <h3>What a prompt doesn't give you</h3>
+  <ul class="plain">
+    <li><b>The edge cases.</b> We only learned that Android repeats words (<span class="say">Aruna Aruna Aruna 300</span>) and glues number pieces (<span class="say">4</span> + <span class="say">4425</span> → 44,425) by testing on real phones. A prompt doesn't know that. A test set that has those sentences does.</li>
+    <li><b>A number to trust.</b> "It worked when I tried it" is not accuracy. 90.4% on 170,871 sentences written by someone else is.</li>
+    <li><b>The product rules.</b> Read back before saving. Ask one question, not three. Never save a guessed amount. Those are decisions, not model output.</li>
+    <li><b>Regression safety.</b> Each fix is checked against every old sentence. Changing a prompt can quietly break last week's cases, and you won't know.</li>
+  </ul>
+</section>
+
+<!-- 6 -->
+<section id="thinking">
+  <h2><span class="n">6</span>Decisions we made, and why</h2>
+  <div class="grid g2">
+    <div class="card"><h4 style="margin:0 0 6px">Ask when unsure, never guess the money</h4><p class="small" style="margin:0">A wrong udhaar entry costs the shopkeeper real money and a customer's trust. A question costs two seconds. So ranges, two Rameshes and "Imran 500" (which way?) always become a question.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">Rules first, AI as a backstop</h4><p class="small" style="margin:0">The common sentences are few in shape and very many in number. Rules handle them in well under a millisecond, for free. The model gets only what the rules can't finish, and its answer is read back like any other.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">One spelling per word</h4><p class="small" style="margin:0">Chrome writes Hindi in Devanagari, Hinglish in Latin, and mishears both. Folding everything to one canonical spelling means one word list covers <span class="say">udhaar</span>, <span class="say">udhar</span> and <span class="say">उधार</span>.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">Pure functions, tested in Node</h4><p class="small" style="margin:0">The parser and the decision step don't touch the screen. The exact code the phone runs is what the benchmark scores, so the numbers on this page are the app's numbers.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">The customer list is part of understanding</h4><p class="small" style="margin:0">"Suneeta" is Sunita because Sunita is in this shop's khata. Matching against the shop's own customers fixes most name mishearings without any model.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">Fix the cause, not the sentence</h4><p class="small" style="margin:0">When a test fails we look for the pattern behind it (for example "a number said in pieces"), fix that, and re-run everything. One fix usually repairs thousands of sentences.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="dataset">
+  <h2><span class="n">7</span>The dataset</h2>
+  <p class="lede">The parser is only as good as the sentences it's tested on. We keep three sets, each with a different job.</p>
+
+  <div class="grid g3">
+    <div class="card"><div class="small">Gold</div><div style="font-size:30px;font-weight:750">421</div><p class="small" style="margin:6px 0 0">Written and checked one by one. The floor: <span class="say">npm test</span> fails below 98%. Today 99.3%.</p></div>
+    <div class="card"><div class="small">Generated</div><div style="font-size:30px;font-weight:750">67,127</div><p class="small" style="margin:6px 0 0">From 589 templates × names × amounts × languages, plus realistic mishearings. Labels are built from the template, never from the parser. Today 99.8%.</p></div>
+    <div class="card"><div class="small">Stress</div><div style="font-size:30px;font-weight:750">170,871</div><p class="small" style="margin:6px 0 0">Written separately by another AI agent that had never seen the parser's rules, to find blind spots. 1,531 hand-labelled, 28 kinds of mishearing. Today 90.4%.</p></div>
+  </div>
+
+  <h3>Why a third, independent set</h3>
+  <p>Our own generated set scored 99.7%, but a friend testing on an Android phone still found two bugs in ten minutes: one entry saved as double the money, and "4 hajar charso pacchis" read as ₹44,42,54,425. The generated set shared our blind spots because we wrote both the rules and the templates. So we asked a separate agent to write a much bigger, nastier set, with one rule: label every sentence by what the speaker meant, never by what Bolo says. The first score was <b>71.8%</b>.</p>
+
+  <h3>One test case</h3>
+  <div class="two">
+<pre class="json">{
+  "sentence": "Sunita ko 1 25 000 udhaar",
+  "book": "dukaan",
+  "lang": "hinglish",
+  "noise": "space_in_number",
+  "action": {
+    "type": "save",
+    "intent": "credit_given",
+    "amount": 125000,
+    "person": "Sunita"
+  },
+  "alsoOk": [{ "type": "ask", "question": "amount" }]
+}</pre>
+    <div>
+      <p style="margin-top:0"><b>action</b> is the right thing to do. Only the fields written there are compared.</p>
+      <p><b>alsoOk</b> lists other acceptable answers. Here, asking "Kitne rupaye?" is also fine, because a recognizer that splits a number with spaces is genuinely unclear.</p>
+      <p><b>noise</b> records which kind of mishearing was applied, so we can see which kinds hurt most.</p>
+      <p class="small">Scoring runs the real <span class="say">parse()</span> and <span class="say">decide()</span> and compares the action, not the wording of the reply.</p>
+    </div>
+  </div>
+
+  <h3>What's in the stress set</h3>
+  <div class="two">
+    <div class="card"><div class="small" style="margin-bottom:6px">Sentences by language</div><div class="chart" id="langChart"></div></div>
+    <div class="card"><div class="small" style="margin-bottom:6px">Clean vs misheard, and book</div><div class="chart" id="mixChart"></div></div>
+  </div>
+
+  <h3>How we use it: the loop</h3>
+  <div class="card svgbox">
+    <svg viewBox="0 0 940 210" role="img" aria-labelledby="loopT">
+      <title id="loopT">Improvement loop: run all sets, read the top failure patterns, fix one cause, check nothing old broke, repeat</title>
+      <style>.lb{fill:#fff;stroke:#cfd8d4;stroke-width:1.2}.lt{font:600 14px system-ui,sans-serif;fill:#1c2422}.ls{font:12.5px system-ui,sans-serif;fill:#5d6b66}.la{stroke:#0b6e4f;stroke-width:1.6;fill:none}</style>
+      <defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b6e4f"/></marker></defs>
+      <rect class="lb" x="10" y="40" width="190" height="80" rx="10"/><text class="lt" x="24" y="68">Score everything</text><text class="ls" x="24" y="88">238k sentences,</text><text class="ls" x="24" y="104">about 50 seconds</text>
+      <rect class="lb" x="245" y="40" width="200" height="80" rx="10"/><text class="lt" x="259" y="68">Read the report</text><text class="ls" x="259" y="88">failures grouped by cause,</text><text class="ls" x="259" y="104">biggest group first</text>
+      <rect class="lb" x="490" y="40" width="200" height="80" rx="10"/><text class="lt" x="504" y="68">Fix one cause</text><text class="ls" x="504" y="88">e.g. "dates read as</text><text class="ls" x="504" y="104">money"</text>
+      <rect class="lb" x="735" y="40" width="195" height="80" rx="10"/><text class="lt" x="749" y="68">Nothing old broke?</text><text class="ls" x="749" y="88">every gold and generated</text><text class="ls" x="749" y="104">case still passes</text>
+      <path class="la" d="M200 80 H243" marker-end="url(#ag)"/><path class="la" d="M445 80 H488" marker-end="url(#ag)"/><path class="la" d="M690 80 H733" marker-end="url(#ag)"/>
+      <path class="la" d="M832 120 V170 H105 V122" marker-end="url(#ag)"/>
+      <text class="ls" x="380" y="192">repeat; a real phone test that fails becomes a new test case first</text>
+    </svg>
+  </div>
+
+  <h3>What the loop did: 71.8% → 90.4%</h3>
+  <p>Ten rounds, each fixing one family of mistakes. The gold and generated sets were checked after every round, and not one sentence that used to pass started failing.</p>
+  <div class="card"><div class="chart" id="journeyChart"></div>
+    <details class="tableview"><summary>Show as a table</summary><div id="journeyTable"></div></details>
+  </div>
+
+  <h3>Before and after, by kind of mishearing</h3>
+  <p>The kinds that moved the most. Grey is the parser before the rebuild, green is today.</p>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--before)"></i>Before</span><span><i style="background:var(--brand)"></i>Now</span></div>
+    <div class="chart" id="noiseChart"></div>
+    <details class="tableview"><summary>Show as a table</summary><div id="noiseTable"></div></details>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="examples">
+  <h2><span class="n">8</span>Worked examples</h2>
+  <p class="lede">Real output from the parser, step by step. Green tokens are money; orange tokens are numbers that are deliberately not money.</p>
+  <div id="exList"></div>
+</section>
+
+<!-- 9 -->
+<section id="limits">
+  <h2><span class="n">9</span>What it still gets wrong</h2>
+  <p class="lede">Being honest about the misses is how we decide what to fix next.</p>
+  <table class="card" style="display:table">
+    <thead><tr><th>Weak spot</th><th class="num">Right today</th><th>What we do about it</th></tr></thead>
+    <tbody>
+      <tr><td>Names split oddly by the recognizer (<span class="say">in Ram</span> for Imran)</td><td class="num" id="lim-split">76%</td><td>Cloud speech-to-text on the same audio, and "sounds like an existing customer" checks</td></tr>
+      <tr><td>Corrections in the middle (<span class="say">400 udhaar, nahi nahi, Pinky ko</span>)</td><td class="num" id="lim-mid">85%</td><td>Read-back catches it; the shopkeeper says "nahi" and repeats</td></tr>
+      <tr><td>Glued echoes (<span class="say">1100</span> when "100" was said twice)</td><td class="num">0%</td><td>Can't be told apart from a real ₹1,100 in text. Fixed earlier in the pipeline, where the speech pieces arrive</td></tr>
+      <tr><td>iPhone Safari voice output after the first sentence</td><td class="num">–</td><td>A WebKit limitation; on iPhone, Bolo shows the read-back on screen. We demo on Android</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 10 -->
+<section id="vision">
+  <h2><span class="n">10</span>Where this goes</h2>
+  <div class="grid g2">
+    <div class="card"><h4 style="margin:0 0 6px">Real voices into the test set</h4><p class="small" style="margin:0">The app keeps a voice log: what was heard and what was saved. With the shop's permission, those become test sentences, so the dataset grows from real counters, not our imagination.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">More languages, same pipeline</h4><p class="small" style="margin:0">Kannada, Tamil, Bengali and Gujarati need new word lists and number words, not a new design. Each comes with its own slice of the test set.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">A small model on the phone</h4><p class="small" style="margin:0">The few sentences that go to the cloud today could go to a small on-device model trained on our dataset, so even the odd ones work offline.</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">From khata to credit</h4><p class="small" style="margin:0">Months of clean udhaar and payment history is exactly what a small shop lacks when it asks for a working-capital loan. The khata becomes the shop's record, owned by the shopkeeper.</p></div>
+  </div>
+  <p style="margin-top:22px">The idea stays simple: the shopkeeper talks the way they already talk, and the notebook writes itself, correctly, on the phone they already have.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">Bolo · built for the Scaler × Wispr Flow "India Runs on Voice" finale · numbers on this page come from <span class="say">npm run bench</span> and <span class="say">npm run stress:bench</span> · <a href="../">open the app</a></div></footer>
+
+<div class="tip" id="tip"></div>
+
+<script type="module">
+import { trace } from '../js/parser.js';
+import { decide } from '../js/decide.js';
+
+/* ---------------- measured numbers (filled from the benchmark runs) ---------------- */
+const DATA = {
+  // 20,000 stress sentences timed one by one in Node on a laptop
+  ms: { mean: 0.28, p95: 0.45 },
+  // every sentence run through needsAI() / needsCloud() from hybrid.js; a sentence that needs both counts as AI
+  share: [
+    ['Gold (421)', 421, 0.9430, 0.0095, 0.0475],
+    ['Generated (67,127)', 67127, 0.9319, 0.0286, 0.0395],
+    ['Stress (170,871)', 170871, 0.8978, 0.0219, 0.0803],
+  ],
+  journey: [
+    ['Start', 71.8, 'The parser as it was, on the new stress set'],
+    ['Spoken numbers', 74.9, 'Digit by digit, spaces inside numbers, "4 4425" echoes'],
+    ['Numbers before repeats', 76.0, 'Read "5 0 0" as 500 before removing repeated words'],
+    ['Openers and endings', 78.7, '"Entry karo…" and "…yaad rakhna" stop changing the meaning'],
+    ['Dates, times, ranges', 80.3, '"12 tareekh", "5 baje", "42 degree" are not money; "300-400" asks'],
+    ['Names, Ghar income', 84.0, 'Split names joined, fillers out of names, rent and pension are income'],
+    ['Misheard number words', 86.0, '"punch sau", "hazard", Marathi numbers, cash drawer direction'],
+    ['Glued thousands', 87.8, '"dohazaar paanchsau", Ghar categories, family is not a customer'],
+    ['Corrections, returns', 89.0, '"nahi nahi, Pinky ko", "udhaar ke 1500 wapas kiye", chatter'],
+    ['Purchases, splits', 90.3, '"market se saman laya", Marathi "रोख" as cash, a pause before "ne"'],
+    ['Item names', 90.4, 'Filler words kept out of item names'],
+  ],
+  // stress set, by kind of mishearing: [kind, sentences, % right before the rebuild, % right now]
+  noise: [
+    ['Spaces inside a number', 2584, 0.2, 93.0], ['Echo: "4 4425"', 2588, 0.5, 93.2], ['Phone said in words', 778, 4.8, 96.9],
+    ['Digit by digit', 3438, 9.7, 92.9], ['Name split in two', 4482, 22.3, 75.7], ['Misheard number word', 3299, 35.7, 88.8],
+    ['Accented English', 2564, 39.9, 86.3], ['Glued hundreds', 1640, 58.5, 90.3], ['Chatter at the end', 4740, 70.4, 87.5],
+    ['Correction mid-sentence', 3470, 69.1, 85.4], ['Repeated number', 2584, 77.7, 92.1], ['Clean (no mishearing)', 79134, 80.5, 93.0],
+  ],
+};
+const CUSTOMERS = ['Ramesh Patil', 'Ramesh Sharma', 'Sunita', 'Imran', 'Pinky', 'Gupta Ji', 'Lakshmi'].map((name, i) => ({ id: 'c' + i, name }));
+
+/* ---------------- small helpers ---------------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const tip = $('#tip');
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const x = Math.min(ev.pageX + 14, document.documentElement.scrollWidth - tip.offsetWidth - 10);
+  tip.style.left = x + 'px'; tip.style.top = (ev.pageY + 14) + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+const NS = 'http://www.w3.org/2000/svg';
+const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
+const txt = (parent, x, y, s, attrs = {}) => { const t = el('text', { x, y, 'font-size': 12.5, fill: '#5d6b66', 'font-family': 'system-ui, sans-serif', ...attrs }, parent); t.textContent = s; return t; };
+
+/* ---------------- what Bolo would say back ---------------- */
+const INTENT = { credit_given: 'Udhaar given', payment_received: 'Payment received', sale: 'Sale', purchase: 'Stock bought', expense: 'Expense', income: 'Income',
+  cash_out: 'Cash out of the drawer', cash_in: 'Cash into the drawer', opening: 'Morning cash', cash_count: 'Cash count', customer: 'Customer', query: 'Question',
+  fix: 'Fix an old entry', undo: 'Undo', remind: 'Reminder', backup: 'Backup', unclear: 'Not clear' };
+const KIND = { sale: 'Bikri', purchase: 'Maal kharida', expense: 'Kharcha', income: 'Aamdani', cash_out: 'Galle se nikale', cash_in: 'Galle mein dale', opening: 'Subah ka galla', cash_count: 'Galle mein gine' };
+function sayBack(r, d) {
+  const a = d.action;
+  if (d.response.kind === 'ask') return d.response.text;
+  if (a.type === 'save') {
+    if (a.intent === 'credit_given') return `${a.person} ko ${inr(a.amount)} udhaar. Sahi hai?`;
+    if (a.intent === 'payment_received') return `${a.person} se ${inr(a.amount)} mile. Sahi hai?`;
+    const cat = a.category && !['Aamdani', 'Salary', 'Stock', 'Dukaan kharcha'].includes(a.category) ? ' (' + a.category + ')' : '';
+    return `${KIND[a.intent] || a.intent} ${inr(a.amount)}${a.mode && a.mode !== 'split' ? ', ' + a.mode : ''}${cat}. Sahi hai?`;
+  }
+  if (['cash_out', 'cash_in', 'opening', 'cash_count'].includes(a.type)) return `${KIND[a.type]} ${inr(a.amount)}. Sahi hai?`;
+  if (a.type === 'customer_op') return a.op === 'add' ? `Naya grahak ${a.person}${a.phone ? ', number ' + a.phone : ''}. Sahi hai?` : `${a.person}: ${a.op}`;
+  if (a.type === 'remind') return a.person ? `${a.person} ko WhatsApp reminder` : 'Sabko reminder';
+  if (a.type === 'answer_query') return 'Answers the question from the khata';
+  if (a.type === 'fix_entry') return `Purani entry ${a.op === 'delete' ? 'hatani' : 'badalni'} hai. Sahi hai?`;
+  if (a.type === 'undo') return 'Pichhli entry hata di';
+  if (a.type === 'not_understood') return 'Samajh nahi aaya, dobara boliye';
+  return a.type;
+}
+const tokHtml = (t) => t.kind === 'word' ? `<span class="tok">${esc(t.raw)}</span>` : t.kind === 'sep' ? `<span class="tok sep">,</span>`
+  : `<span class="tok ${t.kind}" title="${t.kind}">${t.low != null ? esc(t.low) + '–' : ''}${esc(t.value)}${t.kind === 'amount' ? '' : ' · ' + ({ other: 'not money', range: 'range', days: 'days', qty: 'quantity' }[t.kind] || t.kind)}</span>`;
+function who(r) {
+  if (r.candidates?.length) return r.candidates.map((c) => c.name).join(' or ') + ' (two matches)';
+  if (!r.person) return '—';
+  return r.person.isNew ? `${r.person.name} (new customer)` : `${r.person.name} (in the khata)`;
+}
+function stepsHtml(t, d, why) {
+  const r = t.result;
+  const rows = [['Heard', esc(t.heard)]];
+  if (t.cleaned !== t.heard) rows.push(['Cleaned up', esc(t.cleaned)]);
+  if (t.phone) rows.push(['Phone number', esc(t.phone)]);
+  rows.push(['Tokens', t.tokens.map(tokHtml).join('')]);
+  rows.push(['Who', esc(who(r))]);
+  rows.push(['What', esc(INTENT[r.intent] || r.intent) + (r.amount != null ? ' · ' + inr(r.amount) : ' · amount missing') + (r.category ? ' · ' + esc(r.category) : '')]);
+  rows.push(['Bolo says', `<span class="reply">${esc(sayBack(r, d))}</span>`]);
+  if (why) rows.push(['Why', `<span class="why">${why}</span>`]);
+  return `<div class="steps">${rows.map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join('')}</div>`;
+}
+function run(sentence, book) {
+  const t = trace(sentence, { mode: book, customers: CUSTOMERS });
+  return { t, d: decide(t.result) };
+}
+
+/* ---------------- try it ---------------- */
+const CHIPS = [
+  ['Imran bhai ne 500 GPay kiye', 'dukaan'], ['Ramesh ko 460 udhaar diya', 'dukaan'], ['aaj 4 4425 ki bikri', 'dukaan'],
+  ['सुनीताला दीडशे उधार दिले', 'dukaan'], ['Pinky ko 1 25 000 udhaar', 'dukaan'], ['galle se 6560 bank me daale', 'dukaan'],
+  ['bete ko 500 pocket money di', 'ghar'], ['aaj 42 degree garmi hai', 'dukaan'],
+];
+$('#tryChips').innerHTML = CHIPS.map(([s, b], i) => `<button data-i="${i}">${esc(s)}</button>`).join('');
+$('#tryChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [s, book] = CHIPS[b.dataset.i]; $('#tryIn').value = s; $('#tryBook').value = book; tryIt(); });
+function tryIt() {
+  const a = performance.now();
+  const { t, d } = run($('#tryIn').value, $('#tryBook').value);
+  const ms = performance.now() - a;
+  $('#tryOut').innerHTML = stepsHtml(t, d) + `<p class="small" style="margin:8px 0 0">Understood in ${ms.toFixed(1)} ms in this browser, with no network call.</p>`;
+}
+$('#tryGo').addEventListener('click', tryIt);
+$('#tryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryIt(); });
+tryIt();
+
+/* ---------------- worked examples ---------------- */
+const EXAMPLES = [
+  ['Android repeated the sentence', 'Sunita Sunita Sunita ko 300 udhaar Sunita ko 300 udhaar', 'dukaan',
+    'Android Chrome resends words. Before this fix, the repeat became a second ₹300 item: one entry, double money. Repeated words and phrases are now read once.'],
+  ['Hundreds said as one word', '4 hajar charso pacchis ki bikri', 'dukaan',
+    '"charso" is char + sau glued together, "pacchis" is 25. This exact sentence once showed ₹44,42,54,425 on a real phone.'],
+  ['Phone number said digit by digit', 'Swapnil ka number add karo eight nine nine eight eight zero six eight three four', 'dukaan',
+    'Ten single digits in a row become one 10-digit number starting with 6–9, so it is a phone number, and "add karo" makes it a new customer.'],
+  ['Two customers with the same name', 'Ramesh ko 460 udhaar diya', 'dukaan',
+    'Ramesh Patil and Ramesh Sharma are both in the khata. Bolo asks instead of picking one.'],
+  ['A guess is not an amount', 'Sunita ko 300-400 ka saman diya udhaar', 'dukaan',
+    '"300-400" is a range. Saving 300 or 400 would be a guess, so Bolo asks.'],
+  ['A date next to the money', '12 tareekh ko Imran ne 500 diye', 'dukaan',
+    '"12" is followed by "tareekh", so it is a date. The money is ₹500. "ne … diye" means Imran paid.'],
+  ['Hindi in Devanagari, home book', 'किराए के 8000 आए', 'ghar',
+    'In the Ghar book, rent coming in is income. In the shop, rent paid is a kharcha.'],
+  ['Everything at once', 'Entry karo, Lak shmi ko paanch shunya shunya udhaar yaad rakhna', 'dukaan',
+    '"Entry karo" means make an entry, not change one. "Lak shmi" is joined back to Lakshmi. "paanch shunya shunya" is 500. "yaad rakhna" means note it, not set a reminder.'],
+];
+$('#exList').innerHTML = EXAMPLES.map(([title, s, book, why]) => {
+  const { t, d } = run(s, book);
+  return `<div class="ex"><div class="head"><span class="t">${esc(title)}</span><span class="tag">${book === 'ghar' ? 'Ghar book' : 'Dukaan book'}</span></div>${stepsHtml(t, d, esc(why))}</div>`;
+}).join('');
+
+/* ---------------- charts ---------------- */
+function hbars(host, rows, { max = null, fmt = (v) => v, colors = ['var(--brand)'], labelW = 150, rowH = 30, tipFn } = {}) {
+  const W = 640, pad = 8, series = rows[0].values.length;
+  const H = rows.length * rowH + 24;
+  const top = Math.max(...rows.flatMap((r) => r.values)) || 1;
+  const m = max ?? top;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, host);
+  const x0 = labelW, x1 = W - 60;
+  // hairline grid at quarters
+  for (let k = 0; k <= 4; k++) { const x = x0 + (x1 - x0) * k / 4; el('line', { x1: x, x2: x, y1: 0, y2: H - 20, stroke: '#eef1f0', 'stroke-width': 1 }, svg); txt(svg, x, H - 6, fmt(m * k / 4), { 'text-anchor': 'middle', 'font-size': 11, fill: '#8a9692' }); }
+  rows.forEach((r, i) => {
+    const y = i * rowH + 4;
+    txt(svg, x0 - 10, y + rowH / 2 + 1, r.label, { 'text-anchor': 'end', fill: '#1c2422', 'font-size': 13 });
+    const bh = series === 1 ? 14 : 9;
+    r.values.forEach((v, s) => {
+      const by = y + (rowH - (bh * series + 2 * (series - 1))) / 2 + s * (bh + 2);
+      const w = Math.max(2, (x1 - x0) * v / m);
+      el('rect', { x: x0, y: by, width: w, height: bh, rx: 4, fill: colors[s] }, svg);
+    });
+    txt(svg, x0 + (x1 - x0) * Math.max(...r.values) / m + 6, y + rowH / 2 + 4, fmt(r.values[r.values.length - 1]), { fill: '#1c2422', 'font-weight': 600 });
+    const hit = el('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', (ev) => showTip(ev, tipFn ? tipFn(r) : `<b>${esc(r.label)}</b><br>${r.values.map(fmt).join(' → ')}`));
+    hit.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function journey(host) {
+  const pts = DATA.journey, W = 760, H = 280, L = 44, R = 20, T = 18, B = 40;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Stress set score after each round, from 71.8% to 90.4%' }, host);
+  const lo = 70, hi = 92;
+  const X = (i) => L + (W - L - R) * i / (pts.length - 1);
+  const Y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  for (const g of [70, 75, 80, 85, 90]) { el('line', { x1: L, x2: W - R, y1: Y(g), y2: Y(g), stroke: '#eef1f0' }, svg); txt(svg, L - 8, Y(g) + 4, g + '%', { 'text-anchor': 'end', 'font-size': 11, fill: '#8a9692' }); }
+  txt(svg, L, H - 12, 'round 0', { 'font-size': 11, fill: '#8a9692' }); txt(svg, W - R, H - 12, 'round 10', { 'font-size': 11, fill: '#8a9692', 'text-anchor': 'end' });
+  el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${X(i)},${Y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--brand)', 'stroke-width': 2 }, svg);
+  pts.forEach((p, i) => el('circle', { cx: X(i), cy: Y(p[1]), r: 4.5, fill: 'var(--brand)', stroke: '#fff', 'stroke-width': 2 }, svg));
+  txt(svg, X(0) + 8, Y(pts[0][1]) + 18, '71.8%', { fill: '#1c2422', 'font-weight': 650 });
+  txt(svg, X(pts.length - 1), Y(pts[pts.length - 1][1]) - 12, '90.4%', { fill: '#1c2422', 'font-weight': 650, 'text-anchor': 'end' });
+  const cross = el('line', { y1: T, y2: H - B, stroke: '#cfd8d4', opacity: 0 }, svg);
+  const hit = el('rect', { x: L, y: 0, width: W - L - R, height: H, fill: 'transparent' }, svg);
+  hit.addEventListener('mousemove', (ev) => {
+    const box = svg.getBoundingClientRect(); const sx = (ev.clientX - box.left) * W / box.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((sx - L) / ((W - L - R) / (pts.length - 1)))));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', 1);
+    showTip(ev, `<b>Round ${i}: ${pts[i][0]}</b><br>${pts[i][1]}% right<br>${esc(pts[i][2])}`);
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('opacity', 0); hideTip(); });
+  $('#journeyTable').innerHTML = `<table><thead><tr><th>Round</th><th>What changed</th><th class="num">Stress set</th></tr></thead><tbody>${pts.map((p, i) => `<tr><td>${i}</td><td>${esc(p[2])}</td><td class="num">${p[1]}%</td></tr>`).join('')}</tbody></table>`;
+}
+
+function splitBar(host) {
+  const rows = DATA.share, W = 760, L = 150, R = 74, rowH = 42, H = rows.length * rowH + 8;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Share of sentences handled by rules only, cloud speech-to-text, and the AI model, per test set' }, host);
+  rows.forEach(([label, n, rules, cloud, ai], i) => {
+    const y = i * rowH + 6;
+    txt(svg, L - 10, y + 19, label, { 'text-anchor': 'end', fill: '#1c2422', 'font-size': 13 });
+    let x = L;
+    [['Rules on the phone only', rules, 'var(--brand)'], ['Also cloud speech-to-text', cloud, 'var(--s1)'], ['AI model', ai, 'var(--accent)']].forEach(([name, v, c]) => {
+      const w = (W - L - R) * v;
+      const r = el('rect', { x: x + 1, y, width: Math.max(2, w - 2), height: 26, rx: 4, fill: c }, svg);
+      r.addEventListener('mousemove', (ev) => showTip(ev, `<b>${esc(label)}</b><br>${name}: ${(v * 100).toFixed(1)}%<br>${Math.round(v * n).toLocaleString('en-IN')} of ${n.toLocaleString('en-IN')} sentences`));
+      r.addEventListener('mouseleave', hideTip);
+      if (name.startsWith('Rules')) txt(svg, x + 10, y + 18, (v * 100).toFixed(1) + '%', { fill: '#fff', 'font-weight': 650 });
+      x += w;
+    });
+    txt(svg, W - 2, y + 18, 'AI ' + (ai * 100).toFixed(1) + '%', { 'text-anchor': 'end', fill: '#1c2422', 'font-weight': 600, 'font-size': 12 });
+  });
+}
+
+hbars($('#langChart'), [['Hinglish', 63214], ['Hindi (देवनागरी)', 41757], ['English', 26914], ['Marathi', 20636], ['Mixed in one sentence', 18350]].map(([label, v]) => ({ label, values: [v] })),
+  { fmt: (v) => Math.round(v).toLocaleString('en-IN'), labelW: 170, tipFn: (r) => `<b>${esc(r.label)}</b><br>${r.values[0].toLocaleString('en-IN')} sentences (${(r.values[0] / 1708.71).toFixed(1)}%)` });
+hbars($('#mixChart'), [['Clean', 79134], ['Misheard (28 kinds)', 91737], ['Dukaan book', 128432], ['Ghar book', 42439], ['Hand-labelled', 1531]].map(([label, v]) => ({ label, values: [v] })),
+  { fmt: (v) => Math.round(v).toLocaleString('en-IN'), labelW: 170 });
+journey($('#journeyChart'));
+
+function fill() {
+  $('#t-ms').textContent = `${DATA.ms.mean} ms`;
+  $('#cmp-ms').textContent = `${DATA.ms.mean} ms on average, 95% under ${DATA.ms.p95} ms, timed on a laptop`;
+  const ais = DATA.share.map((s) => s[4] * 100);
+  $('#t-ai').textContent = `${Math.min(...ais).toFixed(0)}–${Math.max(...ais).toFixed(0)}%`;
+  $('#splitNote').textContent = 'Cloud speech-to-text gets a sentence when a second listen is likely to fix it (a number was clearly said but no amount came out). The AI model gets what the rules cannot finish on their own. The stress set is built to be hard, so its AI share is the upper end.';
+  splitBar($('#splitChart'));
+  if (DATA.noise.length) {
+    const rows = DATA.noise.map(([label, n, b, a]) => ({ label, n, values: [b, a] }));
+    hbars($('#noiseChart'), rows, { max: 100, fmt: (v) => Math.round(v) + '%', colors: ['var(--before)', 'var(--brand)'], labelW: 190, rowH: 32,
+      tipFn: (r) => `<b>${esc(r.label)}</b><br>${r.n.toLocaleString('en-IN')} sentences<br>before ${r.values[0].toFixed(1)}% → now ${r.values[1].toFixed(1)}%` });
+    $('#noiseTable').innerHTML = `<table><thead><tr><th>Kind</th><th class="num">Sentences</th><th class="num">Before</th><th class="num">Now</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${r.n.toLocaleString('en-IN')}</td><td class="num">${r.values[0].toFixed(1)}%</td><td class="num">${r.values[1].toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+  }
+}
+fill();
+</script>
+</body>
+</html>

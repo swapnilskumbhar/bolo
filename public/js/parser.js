@@ -850,6 +850,22 @@ export function mergePieces(pieces) {
   return collapseRepeats(acc.join(' '));
 }
 
+/**
+ * The same steps parse() takes, kept one by one, so the "how it works" page can show them.
+ * Returns the text after each clean-up, the tokens (numbers marked), the person found, and the result.
+ */
+export function trace(text, ctx = {}) {
+  const heard = String(text || '');
+  const numbersFixed = fixSpokenNumbers(fixMixedNumbers(heard));
+  const cleaned = collapseRepeats(numbersFixed);
+  const phoneHit = findPhone(cleaned);
+  const { tokens } = normalize(phoneHit ? phoneHit.rest : cleaned);
+  const toks = applyCorrection(numberize(joinSplitNames(tokens, ctx.customers || []))).toks;
+  classifyNums(toks);
+  const marked = toks.map((t) => (t.type === 'num' ? { kind: t.kind, value: t.value, low: t.low ?? null, raw: t.raw } : { kind: t.type, raw: t.raw }));
+  return { heard, numbersFixed, cleaned, phone: phoneHit?.phone || null, tokens: marked, result: parse(text, ctx) };
+}
+
 export function parse(text, ctx = {}) {
   text = collapseRepeats(fixSpokenNumbers(fixMixedNumbers(text)));
   const book = ctx.mode === 'ghar' ? 'ghar' : 'dukaan';

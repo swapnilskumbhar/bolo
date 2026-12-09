@@ -229,6 +229,14 @@ function usage() {
 
 async function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
+  // A folder with its own page ("/how/") serves that page; "/how" redirects there so relative links work.
+  if (rel !== '/' && !path.extname(rel)) {
+    const dir = path.normalize(path.join(ROOT, rel.replace(/\/$/, ''), 'index.html'));
+    if (dir.startsWith(ROOT) && await readFile(dir).then(() => true, () => false)) {
+      if (!rel.endsWith('/')) { res.writeHead(301, { Location: rel + '/' }); return res.end(); }
+      rel = rel + 'index.html';
+    }
+  }
   if (rel === '/' || !path.extname(rel)) rel = '/index.html';
   const file = path.normalize(path.join(ROOT, rel));
   if (!file.startsWith(ROOT)) return send(res, 403, 'Forbidden', 'text/plain');
