@@ -450,4 +450,21 @@ export const gold = [
   g('Sunita ko 2 hazaar 500 udhaar', d, HI, 'credit', S('credit_given', 2500, 'Sunita'), { noise: 'mixed_number' }),
   g('imran ko 5 sau udhaar', d, HI, 'credit', S('credit_given', 500, 'Imran'), { noise: 'mixed_number' }),
   g('सुनीता को 3 सौ उधार', d, DV, 'credit', S('credit_given', 300, 'Sunita'), { noise: 'mixed_number' }),
+
+  /* ---------------- Android sends words again (real tests, Dec 2026) ---------------- */
+  // One entry must stay one entry: repeats used to become a second item and double the money.
+  g('Sunita Sunita Sunita Sunita ko 300 udhaar', d, HI, 'credit', S('credit_given', 300, 'Sunita'), { noise: 'repeated_words' }),
+  g('Sunita ko 300 udhaar Sunita ko 300 udhaar', d, HI, 'credit', S('credit_given', 300, 'Sunita'), { noise: 'repeated_words' }),
+  g('Imran Imran Imran 500 diye Imran 500 diye', d, HI, 'payment', S('payment_received', 500, 'Imran'), { noise: 'repeated_words', alsoOk: askAny }),
+  g('सुनीता सुनीता सुनीता को 300 उधार दिया', d, DV, 'credit', S('credit_given', 300, 'Sunita'), { noise: 'repeated_words' }),
+  g('aaj 4500 ki bikri aaj 4500 ki bikri', d, HI, 'sale', S('sale', 4500), { noise: 'repeated_words' }),
+  g('VegetablesVegetablesVegetables 300 Vegetables 300', h, HI, 'ghar_spend', S('expense', 300), { noise: 'repeated_words', note: 'words stuck together' }),
+  g('sabzisabzisabzi 300 sabzi 300', h, HI, 'ghar_spend', S('expense', 300), { noise: 'repeated_words', note: 'words stuck together' }),
+  g('petrol petrol 800 ka bhara', h, HI, 'ghar_spend', S('expense', 800, null, { category: 'Travel' }), { noise: 'repeated_words' }),
+  /* ---------------- hundreds said as one word ---------------- */
+  g('4 hajar charso pacchis ki bikri', d, HI, 'sale', S('sale', 4425), { noise: 'glued_hundreds', note: 'real test: once read as 44,42,54,425' }),
+  g('चार हजार चारसौ पच्चीस की बिक्री', d, DV, 'sale', S('sale', 4425), { noise: 'glued_hundreds' }),
+  g('Sunita ko paanchsau udhaar diya', d, HI, 'credit', S('credit_given', 500, 'Sunita'), { noise: 'glued_hundreds' }),
+  g('Imran ne teenso pachaas diye', d, HI, 'payment', S('payment_received', 350, 'Imran'), { noise: 'glued_hundreds' }),
+  g('दोसौ का पेट्रोल भरा', h, DV, 'ghar_spend', S('expense', 200, null, { category: 'Travel' }), { noise: 'glued_hundreds' }),
 ];

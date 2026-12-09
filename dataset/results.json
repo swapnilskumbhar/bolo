@@ -1,22 +1,22 @@
 {
- "runAt": "2026-12-06T19:54:54.919Z",
- "commit": "39ca9a1",
+ "runAt": "2026-12-09T14:57:50.209Z",
+ "commit": "8c756d9",
  "parserChanged": true,
- "seconds": 11.735,
+ "seconds": 20.428,
  "generatedFile": "bolo-dataset.jsonl",
  "scores": {
   "gold": {
-   "n": 408,
-   "ok": 405,
+   "n": 421,
+   "ok": 418,
    "pct": 99.3,
    "core": 99.3,
    "response": 100
   },
   "generated": {
-   "n": 66881,
-   "ok": 66688,
-   "pct": 99.7,
-   "core": 99.7,
+   "n": 67127,
+   "ok": 66985,
+   "pct": 99.8,
+   "core": 99.8,
    "response": 99.9
   },
   "generated_clean": {
@@ -27,10 +27,10 @@
    "response": 100
   },
   "generated_noise": {
-   "n": 8113,
-   "ok": 7931,
-   "pct": 97.8,
-   "core": 97.8,
+   "n": 8359,
+   "ok": 8228,
+   "pct": 98.4,
+   "core": 98.5,
    "response": 99.6
   },
   "gold_clean": {
@@ -41,10 +41,10 @@
    "response": 100
   },
   "gold_noise": {
-   "n": 20,
-   "ok": 17,
-   "pct": 85,
-   "core": 85,
+   "n": 33,
+   "ok": 30,
+   "pct": 90.9,
+   "core": 90.9,
    "response": 100
   },
   "real_voice": {
@@ -56,29 +56,29 @@
   }
  },
  "gold": {
-  "n": 408,
-  "ok": 405,
+  "n": 421,
+  "ok": 418,
   "pct": 99.3,
   "core": 99.3,
   "response": 100,
   "byIntent": {
    "credit_given": {
-    "n": 80,
-    "ok": 77,
-    "pct": 96.3,
-    "core": 96.3,
+    "n": 84,
+    "ok": 81,
+    "pct": 96.4,
+    "core": 96.4,
     "response": 100
    },
    "expense": {
-    "n": 57,
-    "ok": 57,
+    "n": 61,
+    "ok": 61,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "payment_received": {
-    "n": 53,
-    "ok": 53,
+    "n": 55,
+    "ok": 55,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -91,8 +91,8 @@
     "response": 100
    },
    "sale": {
-    "n": 33,
-    "ok": 33,
+    "n": 36,
+    "ok": 36,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -184,17 +184,17 @@
   },
   "byLang": {
    "hinglish": {
-    "n": 227,
-    "ok": 225,
-    "pct": 99.1,
-    "core": 99.1,
+    "n": 237,
+    "ok": 235,
+    "pct": 99.2,
+    "core": 99.2,
     "response": 100
    },
    "hindi": {
-    "n": 116,
-    "ok": 115,
-    "pct": 99.1,
-    "core": 99.1,
+    "n": 119,
+    "ok": 118,
+    "pct": 99.2,
+    "core": 99.2,
     "response": 100
    },
    "english": {
@@ -214,29 +214,29 @@
   },
   "byGroup": {
    "credit": {
-    "n": 61,
-    "ok": 58,
-    "pct": 95.1,
-    "core": 95.1,
+    "n": 65,
+    "ok": 62,
+    "pct": 95.4,
+    "core": 95.4,
     "response": 100
    },
    "payment": {
-    "n": 44,
-    "ok": 44,
+    "n": 46,
+    "ok": 46,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "ghar_spend": {
-    "n": 30,
-    "ok": 30,
+    "n": 34,
+    "ok": 34,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "sale": {
-    "n": 28,
-    "ok": 28,
+    "n": 31,
+    "ok": 31,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -495,9 +495,23 @@
     "core": 100,
     "response": 100
    },
+   "repeated_words": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
    "name_spelling": {
     "n": 7,
     "ok": 7,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "glued_hundreds": {
+    "n": 5,
+    "ok": 5,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -540,15 +554,15 @@
   },
   "byScript": {
    "latin": {
-    "n": 272,
-    "ok": 270,
+    "n": 282,
+    "ok": 280,
     "pct": 99.3,
     "core": 99.3,
     "response": 100
    },
    "dev": {
-    "n": 136,
-    "ok": 135,
+    "n": 139,
+    "ok": 138,
     "pct": 99.3,
     "core": 99.3,
     "response": 100
@@ -556,15 +570,15 @@
   },
   "byBook": {
    "dukaan": {
-    "n": 355,
-    "ok": 352,
+    "n": 364,
+    "ok": 361,
     "pct": 99.2,
     "core": 99.2,
     "response": 100
    },
    "ghar": {
-    "n": 53,
-    "ok": 53,
+    "n": 57,
+    "ok": 57,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -572,8 +586,8 @@
   },
   "byAmountForm": {
    "no amount": {
-    "n": 408,
-    "ok": 405,
+    "n": 421,
+    "ok": 418,
     "pct": 99.3,
     "core": 99.3,
     "response": 100
@@ -581,8 +595,8 @@
   },
   "byNameKind": {
    "no name": {
-    "n": 408,
-    "ok": 405,
+    "n": 421,
+    "ok": 418,
     "pct": 99.3,
     "core": 99.3,
     "response": 100
@@ -590,127 +604,127 @@
   }
  },
  "generated": {
-  "n": 66881,
-  "ok": 66688,
-  "pct": 99.7,
-  "core": 99.7,
+  "n": 67127,
+  "ok": 66985,
+  "pct": 99.8,
+  "core": 99.8,
   "response": 99.9,
   "byIntent": {
    "expense": {
-    "n": 12471,
-    "ok": 12464,
+    "n": 12580,
+    "ok": 12573,
     "pct": 99.9,
     "core": 99.9,
     "response": 100
    },
    "credit_given": {
-    "n": 11997,
-    "ok": 11931,
-    "pct": 99.4,
-    "core": 99.4,
+    "n": 12025,
+    "ok": 11988,
+    "pct": 99.7,
+    "core": 99.7,
     "response": 100
    },
    "payment_received": {
-    "n": 10333,
-    "ok": 10282,
-    "pct": 99.5,
-    "core": 99.5,
+    "n": 10347,
+    "ok": 10314,
+    "pct": 99.7,
+    "core": 99.7,
     "response": 100
    },
    "sale": {
-    "n": 8314,
-    "ok": 8314,
+    "n": 8362,
+    "ok": 8362,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "purchase": {
-    "n": 6826,
-    "ok": 6826,
+    "n": 6896,
+    "ok": 6896,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "customer": {
-    "n": 3191,
-    "ok": 3168,
-    "pct": 99.3,
-    "core": 99.3,
+    "n": 3193,
+    "ok": 3173,
+    "pct": 99.4,
+    "core": 99.4,
     "response": 99.7
    },
    "fix": {
-    "n": 2747,
-    "ok": 2723,
-    "pct": 99.1,
-    "core": 99.2,
+    "n": 2758,
+    "ok": 2731,
+    "pct": 99,
+    "core": 99.1,
     "response": 99.3
    },
    "query": {
-    "n": 2223,
-    "ok": 2215,
-    "pct": 99.6,
-    "core": 99.6,
+    "n": 2244,
+    "ok": 2239,
+    "pct": 99.8,
+    "core": 99.8,
     "response": 100
    },
-   "cash_out": {
-    "n": 1750,
-    "ok": 1750,
+   "cash_count": {
+    "n": 1735,
+    "ok": 1735,
     "pct": 100,
     "core": 100,
     "response": 100
    },
-   "cash_count": {
-    "n": 1730,
-    "ok": 1730,
+   "cash_out": {
+    "n": 1724,
+    "ok": 1724,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "income": {
-    "n": 1684,
-    "ok": 1684,
+    "n": 1686,
+    "ok": 1686,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "unclear": {
-    "n": 1171,
-    "ok": 1161,
-    "pct": 99.1,
-    "core": 99.1,
-    "response": 99.1
+    "n": 1173,
+    "ok": 1165,
+    "pct": 99.3,
+    "core": 99.3,
+    "response": 99.3
    },
    "opening": {
-    "n": 933,
-    "ok": 933,
+    "n": 918,
+    "ok": 918,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "cash_in": {
-    "n": 920,
-    "ok": 920,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "n": 911,
+    "ok": 910,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 99.9
    },
    "remind": {
-    "n": 333,
-    "ok": 329,
+    "n": 328,
+    "ok": 324,
     "pct": 98.8,
     "core": 98.8,
     "response": 100
    },
    "undo": {
-    "n": 156,
-    "ok": 156,
+    "n": 154,
+    "ok": 154,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "backup": {
-    "n": 102,
-    "ok": 102,
+    "n": 93,
+    "ok": 93,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -718,255 +732,255 @@
   },
   "byLang": {
    "hinglish": {
-    "n": 28354,
-    "ok": 28290,
+    "n": 28493,
+    "ok": 28431,
     "pct": 99.8,
     "core": 99.8,
     "response": 99.9
    },
    "hindi": {
-    "n": 20218,
-    "ok": 20141,
-    "pct": 99.6,
-    "core": 99.6,
-    "response": 99.9
-   },
-   "english": {
-    "n": 12439,
-    "ok": 12411,
+    "n": 20268,
+    "ok": 20223,
     "pct": 99.8,
     "core": 99.8,
     "response": 99.9
    },
+   "english": {
+    "n": 12426,
+    "ok": 12408,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 100
+   },
    "marathi": {
-    "n": 5870,
-    "ok": 5846,
-    "pct": 99.6,
-    "core": 99.6,
-    "response": 99.9
+    "n": 5940,
+    "ok": 5923,
+    "pct": 99.7,
+    "core": 99.7,
+    "response": 100
    }
   },
   "byGroup": {
-   "payment": {
-    "n": 8004,
-    "ok": 7955,
-    "pct": 99.4,
-    "core": 99.4,
+   "credit": {
+    "n": 8029,
+    "ok": 8000,
+    "pct": 99.6,
+    "core": 99.6,
     "response": 100
    },
-   "credit": {
-    "n": 8001,
-    "ok": 7949,
-    "pct": 99.4,
-    "core": 99.4,
+   "payment": {
+    "n": 8010,
+    "ok": 7982,
+    "pct": 99.7,
+    "core": 99.7,
     "response": 100
    },
    "ghar_spend": {
-    "n": 5613,
-    "ok": 5612,
+    "n": 5686,
+    "ok": 5685,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "sale": {
-    "n": 5078,
-    "ok": 5078,
+    "n": 5125,
+    "ok": 5125,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "purchase": {
-    "n": 3925,
-    "ok": 3925,
+    "n": 3982,
+    "ok": 3982,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "sale_split": {
-    "n": 2881,
-    "ok": 2881,
+    "n": 2889,
+    "ok": 2889,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "supplier": {
-    "n": 2862,
-    "ok": 2862,
+    "n": 2876,
+    "ok": 2876,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "shop_expense": {
-    "n": 2793,
-    "ok": 2792,
+    "n": 2829,
+    "ok": 2828,
     "pct": 100,
     "core": 100,
     "response": 100
    },
-   "correction_amount": {
-    "n": 2308,
-    "ok": 2293,
-    "pct": 99.4,
-    "core": 99.4,
-    "response": 100
-   },
    "ghar_multi": {
-    "n": 2303,
-    "ok": 2300,
+    "n": 2323,
+    "ok": 2320,
     "pct": 99.9,
     "core": 99.9,
     "response": 100
    },
-   "cash_out": {
-    "n": 1750,
-    "ok": 1750,
-    "pct": 100,
-    "core": 100,
+   "correction_amount": {
+    "n": 2298,
+    "ok": 2286,
+    "pct": 99.5,
+    "core": 99.5,
     "response": 100
    },
    "galla_count": {
-    "n": 1730,
-    "ok": 1730,
+    "n": 1735,
+    "ok": 1735,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "fix_change": {
-    "n": 1730,
-    "ok": 1716,
-    "pct": 99.2,
-    "core": 99.2,
-    "response": 99.4
+    "n": 1734,
+    "ok": 1718,
+    "pct": 99.1,
+    "core": 99.1,
+    "response": 99.3
+   },
+   "cash_out": {
+    "n": 1724,
+    "ok": 1724,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "staff_pay": {
-    "n": 1718,
-    "ok": 1716,
+    "n": 1695,
+    "ok": 1693,
     "pct": 99.9,
     "core": 99.9,
     "response": 99.9
    },
    "ghar_income": {
-    "n": 1684,
-    "ok": 1684,
+    "n": 1686,
+    "ok": 1686,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "correction_person": {
-    "n": 1380,
-    "ok": 1379,
+    "n": 1384,
+    "ok": 1383,
     "pct": 99.9,
     "core": 99.9,
     "response": 99.9
    },
    "customer_add": {
-    "n": 1365,
-    "ok": 1365,
+    "n": 1377,
+    "ok": 1377,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "ask_direction": {
-    "n": 1148,
-    "ok": 1141,
-    "pct": 99.4,
-    "core": 99.4,
-    "response": 99.4
+    "n": 1149,
+    "ok": 1144,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 99.6
    },
    "ghar_udhaar": {
-    "n": 1136,
-    "ok": 1136,
+    "n": 1141,
+    "ok": 1141,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "fix_delete": {
-    "n": 1017,
-    "ok": 1007,
-    "pct": 99,
+    "n": 1024,
+    "ok": 1013,
+    "pct": 98.9,
     "core": 99,
-    "response": 99.1
+    "response": 99.3
    },
    "ask_amount": {
-    "n": 1007,
-    "ok": 1007,
-    "pct": 100,
-    "core": 100,
-    "response": 100
-   },
-   "opening": {
-    "n": 933,
-    "ok": 933,
+    "n": 1012,
+    "ok": 1012,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "ask_person": {
-    "n": 932,
-    "ok": 932,
+    "n": 931,
+    "ok": 931,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "customer_phone": {
-    "n": 924,
-    "ok": 912,
-    "pct": 98.7,
-    "core": 98.7,
+    "n": 929,
+    "ok": 920,
+    "pct": 99,
+    "core": 99,
     "response": 100
    },
-   "cash_in": {
-    "n": 920,
-    "ok": 920,
+   "opening": {
+    "n": 918,
+    "ok": 918,
     "pct": 100,
     "core": 100,
     "response": 100
    },
+   "cash_in": {
+    "n": 911,
+    "ok": 910,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 99.9
+   },
    "query_person": {
-    "n": 585,
-    "ok": 577,
-    "pct": 98.6,
-    "core": 98.6,
+    "n": 597,
+    "ok": 592,
+    "pct": 99.2,
+    "core": 99.2,
     "response": 100
    },
    "query_spend": {
-    "n": 575,
-    "ok": 575,
+    "n": 577,
+    "ok": 577,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "customer_delete": {
-    "n": 455,
-    "ok": 447,
+    "n": 444,
+    "ok": 436,
     "pct": 98.2,
     "core": 98.2,
     "response": 98.2
    },
    "customer_show": {
-    "n": 447,
-    "ok": 444,
+    "n": 443,
+    "ok": 440,
     "pct": 99.3,
     "core": 99.3,
-    "response": 99.8
+    "response": 100
    },
    "query_sales": {
-    "n": 348,
-    "ok": 348,
+    "n": 354,
+    "ok": 354,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "remind": {
-    "n": 333,
-    "ok": 329,
+    "n": 328,
+    "ok": 324,
     "pct": 98.8,
     "core": 98.8,
     "response": 100
    },
    "query_dues": {
-    "n": 212,
-    "ok": 212,
+    "n": 211,
+    "ok": 211,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -979,46 +993,46 @@
     "response": 100
    },
    "undo": {
-    "n": 156,
-    "ok": 156,
+    "n": 154,
+    "ok": 154,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "query_brief": {
-    "n": 105,
-    "ok": 105,
-    "pct": 100,
-    "core": 100,
-    "response": 100
-   },
-   "backup": {
-    "n": 102,
-    "ok": 102,
+    "n": 104,
+    "ok": 104,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "query_cash": {
-    "n": 101,
-    "ok": 101,
+    "n": 99,
+    "ok": 99,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "query_report": {
-    "n": 89,
-    "ok": 89,
+    "n": 94,
+    "ok": 94,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "backup": {
+    "n": 93,
+    "ok": 93,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "not_understood": {
-    "n": 23,
-    "ok": 20,
-    "pct": 87,
-    "core": 87,
-    "response": 87
+    "n": 24,
+    "ok": 21,
+    "pct": 87.5,
+    "core": 87.5,
+    "response": 87.5
    }
   },
   "byNoise": {
@@ -1030,75 +1044,89 @@
     "response": 100
    },
    "punctuation": {
-    "n": 5284,
-    "ok": 5283,
+    "n": 3945,
+    "ok": 3944,
     "pct": 100,
     "core": 100,
     "response": 100
    },
+   "repeated_words": {
+    "n": 1981,
+    "ok": 1980,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 100
+   },
    "dropped_word": {
-    "n": 1082,
-    "ok": 1071,
-    "pct": 99,
-    "core": 99,
+    "n": 777,
+    "ok": 773,
+    "pct": 99.5,
+    "core": 99.5,
     "response": 100
    },
    "dropped_amount": {
-    "n": 921,
-    "ok": 921,
+    "n": 726,
+    "ok": 726,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "name_spelling": {
-    "n": 358,
-    "ok": 337,
-    "pct": 94.1,
-    "core": 94.1,
-    "response": 99.2
+    "n": 324,
+    "ok": 307,
+    "pct": 94.8,
+    "core": 94.8,
+    "response": 97.8
    },
-   "saw_for_sau": {
-    "n": 309,
-    "ok": 305,
-    "pct": 98.7,
-    "core": 99,
+   "glued_hundreds": {
+    "n": 302,
+    "ok": 302,
+    "pct": 100,
+    "core": 100,
     "response": 100
    },
+   "saw_for_sau": {
+    "n": 193,
+    "ok": 187,
+    "pct": 96.9,
+    "core": 97.9,
+    "response": 99.5
+   },
    "name_split": {
-    "n": 159,
-    "ok": 14,
-    "pct": 8.8,
-    "core": 8.8,
-    "response": 79.9
+    "n": 111,
+    "ok": 9,
+    "pct": 8.1,
+    "core": 8.1,
+    "response": 78.4
    }
   },
   "byScript": {
    "latin": {
-    "n": 41541,
-    "ok": 41444,
+    "n": 41661,
+    "ok": 41577,
     "pct": 99.8,
     "core": 99.8,
     "response": 99.9
    },
    "dev": {
-    "n": 25340,
-    "ok": 25244,
-    "pct": 99.6,
-    "core": 99.6,
+    "n": 25466,
+    "ok": 25408,
+    "pct": 99.8,
+    "core": 99.8,
     "response": 99.9
    }
   },
   "byBook": {
    "dukaan": {
-    "n": 55551,
-    "ok": 55362,
-    "pct": 99.7,
-    "core": 99.7,
+    "n": 55698,
+    "ok": 55560,
+    "pct": 99.8,
+    "core": 99.8,
     "response": 99.9
    },
    "ghar": {
-    "n": 11330,
-    "ok": 11326,
+    "n": 11429,
+    "ok": 11425,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -1106,64 +1134,64 @@
   },
   "byAmountForm": {
    "digits": {
-    "n": 36575,
-    "ok": 36487,
+    "n": 36629,
+    "ok": 36568,
     "pct": 99.8,
     "core": 99.8,
     "response": 100
    },
    "words": {
-    "n": 11802,
-    "ok": 11762,
-    "pct": 99.7,
-    "core": 99.7,
+    "n": 11929,
+    "ok": 11901,
+    "pct": 99.8,
+    "core": 99.8,
     "response": 99.9
    },
    "no amount": {
-    "n": 7369,
-    "ok": 7325,
-    "pct": 99.4,
-    "core": 99.4,
+    "n": 7377,
+    "ok": 7342,
+    "pct": 99.5,
+    "core": 99.5,
     "response": 99.8
    },
    "fraction": {
-    "n": 3012,
-    "ok": 3006,
-    "pct": 99.8,
-    "core": 99.8,
-    "response": 99.9
+    "n": 3016,
+    "ok": 3014,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 100
    },
    "commas": {
-    "n": 2926,
-    "ok": 2925,
-    "pct": 100,
-    "core": 100,
+    "n": 2974,
+    "ok": 2968,
+    "pct": 99.8,
+    "core": 99.8,
     "response": 100
    },
    "english_words": {
-    "n": 2357,
-    "ok": 2352,
-    "pct": 99.8,
-    "core": 99.8,
+    "n": 2356,
+    "ok": 2353,
+    "pct": 99.9,
+    "core": 99.9,
     "response": 100
    },
    "rupee_symbol": {
-    "n": 1842,
-    "ok": 1838,
+    "n": 1835,
+    "ok": 1831,
     "pct": 99.8,
     "core": 99.8,
     "response": 100
    },
    "marathi_words": {
-    "n": 757,
-    "ok": 752,
-    "pct": 99.3,
-    "core": 99.3,
+    "n": 772,
+    "ok": 769,
+    "pct": 99.6,
+    "core": 99.6,
     "response": 100
    },
    "k": {
-    "n": 200,
-    "ok": 200,
+    "n": 198,
+    "ok": 198,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -1178,78 +1206,78 @@
   },
   "byNameKind": {
    "no name": {
-    "n": 38075,
-    "ok": 38065,
+    "n": 38254,
+    "ok": 38242,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "known": {
-    "n": 8052,
-    "ok": 7953,
-    "pct": 98.8,
-    "core": 98.8,
-    "response": 99.8
+    "n": 8080,
+    "ok": 8002,
+    "pct": 99,
+    "core": 99,
+    "response": 99.7
    },
    "new": {
-    "n": 5178,
-    "ok": 5167,
-    "pct": 99.8,
-    "core": 99.8,
+    "n": 5230,
+    "ok": 5226,
+    "pct": 99.9,
+    "core": 99.9,
     "response": 100
    },
    "known_two_word": {
     "n": 3727,
     "ok": 3725,
     "pct": 99.9,
-    "core": 100,
+    "core": 99.9,
     "response": 100
    },
    "ambiguous": {
-    "n": 2166,
-    "ok": 2166,
+    "n": 2134,
+    "ok": 2134,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "known_honorific": {
-    "n": 2114,
-    "ok": 2070,
-    "pct": 97.9,
-    "core": 97.9,
-    "response": 99.4
+    "n": 2073,
+    "ok": 2047,
+    "pct": 98.7,
+    "core": 98.7,
+    "response": 99.6
    },
    "known_fused": {
-    "n": 1736,
-    "ok": 1712,
-    "pct": 98.6,
-    "core": 98.6,
-    "response": 99.8
-   },
-   "new_two_word": {
-    "n": 1679,
-    "ok": 1677,
-    "pct": 99.9,
-    "core": 99.9,
-    "response": 100
+    "n": 1758,
+    "ok": 1741,
+    "pct": 99,
+    "core": 99,
+    "response": 99.9
    },
    "new_honorific": {
-    "n": 1672,
-    "ok": 1672,
+    "n": 1708,
+    "ok": 1708,
     "pct": 100,
     "core": 100,
     "response": 100
    },
+   "new_two_word": {
+    "n": 1667,
+    "ok": 1665,
+    "pct": 99.9,
+    "core": 99.9,
+    "response": 100
+   },
    "correction": {
-    "n": 1380,
-    "ok": 1379,
+    "n": 1384,
+    "ok": 1383,
     "pct": 99.9,
     "core": 99.9,
     "response": 99.9
    },
    "new_fused": {
-    "n": 1102,
-    "ok": 1102,
+    "n": 1112,
+    "ok": 1112,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -1260,21 +1288,21 @@
  "confusion": {
   "gold": {
    "credit_given": {
-    "credit_given": 79,
+    "credit_given": 83,
     "unclear": 1
    },
    "payment_received": {
-    "payment_received": 49,
-    "unclear": 4
+    "payment_received": 50,
+    "unclear": 5
    },
    "sale": {
-    "sale": 33
+    "sale": 36
    },
    "purchase": {
     "purchase": 26
    },
    "expense": {
-    "expense": 57
+    "expense": 61
    },
    "income": {
     "income": 6
@@ -1316,65 +1344,64 @@
   },
   "generated": {
    "credit_given": {
-    "credit_given": 11997
+    "credit_given": 12025
    },
    "payment_received": {
-    "payment_received": 10157,
-    "unclear": 160,
-    "expense": 16
+    "payment_received": 10183,
+    "unclear": 150,
+    "expense": 14
    },
    "sale": {
-    "sale": 8314
+    "sale": 8362
    },
    "purchase": {
-    "purchase": 6826
+    "purchase": 6896
    },
    "expense": {
-    "expense": 12471
+    "expense": 12580
    },
    "income": {
-    "income": 1684
+    "income": 1686
    },
    "cash_count": {
-    "cash_count": 1730
+    "cash_count": 1734,
+    "expense": 1
    },
    "cash_out": {
-    "cash_out": 1750
+    "cash_out": 1724
    },
    "cash_in": {
-    "cash_in": 920
-   },
-   "opening": {
-    "opening": 933
-   },
-   "query": {
-    "query": 2223
-   },
-   "customer": {
-    "customer": 3185,
-    "undo": 1,
-    "query": 2,
-    "credit_given": 2,
+    "cash_in": 910,
     "unclear": 1
    },
+   "opening": {
+    "opening": 918
+   },
+   "query": {
+    "query": 2244
+   },
+   "customer": {
+    "customer": 3188,
+    "query": 3,
+    "credit_given": 2
+   },
    "fix": {
-    "fix": 2745,
-    "undo": 2
+    "fix": 2758
    },
    "undo": {
-    "undo": 156
+    "undo": 154
    },
    "backup": {
-    "backup": 102
+    "backup": 93
    },
    "remind": {
-    "remind": 333
+    "remind": 328
    },
    "unclear": {
-    "unclear": 1161,
+    "unclear": 1165,
     "query": 3,
     "expense": 1,
-    "sale": 6
+    "sale": 4
    }
   }
  },
@@ -1383,22 +1410,24 @@
    "credit_given: wrong person": 3
   },
   "generated": {
-   "credit_given: wrong person": 62,
-   "payment_received: wrong person": 36,
-   "fix: wrong person": 21,
-   "payment_received: wrong intent": 15,
-   "customer: wrong op": 12,
-   "unclear: wrong type": 10,
-   "query: wrong person": 8,
-   "customer: wrong person": 7,
+   "credit_given: wrong person": 34,
+   "fix: wrong person": 25,
+   "payment_received: wrong person": 18,
+   "payment_received: wrong intent": 13,
+   "customer: wrong op": 9,
+   "unclear: wrong type": 8,
+   "customer: wrong person": 8,
+   "query: wrong person": 5,
    "expense: wrong type": 4,
-   "customer: wrong type": 4,
    "remind: wrong person": 4,
    "expense: wrong amount": 3,
+   "customer: wrong type": 3,
    "credit_given: wrong type": 2,
-   "credit_given: wrong amount": 2,
-   "fix: wrong type": 2,
-   "fix: wrong newAmount": 1
+   "payment_received: wrong amount": 2,
+   "cash_in: wrong type": 1,
+   "fix: wrong newAmount": 1,
+   "fix: wrong oldAmount": 1,
+   "credit_given: wrong amount": 1
   }
  },
  "topFailures": {
@@ -1430,96 +1459,38 @@
       "got": "credit_given · ₹80 · Pin"
      }
     ],
-    "of": 61
+    "of": 65
    }
   ],
   "generated": [
    {
-    "tpl": "payment.hindi.6",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 9,
-    "gotTypes": {
-     "expense": 9
-    },
-    "examples": [
-     {
-      "sentence": "अनिल यादव पूरा हिसाब कर दिया 860",
-      "expected": "payment_received · ₹860 · Anil Yadav",
-      "got": "expense · ₹860 · Dukaan kharcha"
-     },
-     {
-      "sentence": "कविता पूरा हिसाब कर दिया छह सौ पचास",
-      "expected": "payment_received · ₹650 · Kavita",
-      "got": "expense · ₹650 · Dukaan kharcha"
-     },
-     {
-      "sentence": "अनीता पूरा हिसाब कर दिया 550",
-      "expected": "payment_received · ₹550 · Anita",
-      "got": "expense · ₹550 · Dukaan kharcha"
-     }
-    ],
-    "of": 176
-   },
-   {
-    "tpl": "credit.hindi.9",
-    "group": "credit",
+    "tpl": "customer_delete.hindi.0",
+    "group": "customer_delete",
     "lang": "hindi",
     "field": "person",
-    "intent": "credit_given",
+    "intent": "customer",
     "count": 4,
     "gotTypes": {
-     "credit_given": 4
+     "customer delete": 4
     },
     "examples": [
      {
-      "sentence": "इन राम को 16 किलो दाल दिया नौ सौ बीस का उधार",
-      "expected": "credit_given · ₹920 · Imran",
-      "got": "credit_given · ₹920 · Ram"
+      "sentence": "अच्छा इन राम का खाता बंद करो",
+      "expected": "customer delete · Imran",
+      "got": "customer delete · Ram"
      },
      {
-      "sentence": "पिन की दीदी को 8 पैकेट साबुन दिया 79 का उधार",
-      "expected": "credit_given · ₹79 · Pinky",
-      "got": "credit_given · ₹79 · Pin"
+      "sentence": "हां लछमी आंटी का खाता बंद करो",
+      "expected": "customer delete · Lakshmi",
+      "got": "customer delete · Lachhmi"
      },
      {
-      "sentence": "लछमी आंटी को 20 किलो दाल दिया 900 का उधार",
-      "expected": "credit_given · ₹900 · Lakshmi",
-      "got": "credit_given · ₹900 · Lachhmi"
+      "sentence": "पिन की दीदी का खाता बंद करो",
+      "expected": "customer delete · Pinky",
+      "got": "customer delete · Pin"
      }
     ],
-    "of": 210
-   },
-   {
-    "tpl": "credit.marathi.3",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 4,
-    "gotTypes": {
-     "credit_given": 4
-    },
-    "examples": [
-     {
-      "sentence": "ऐका लछमीला 810 उधारी दिली",
-      "expected": "credit_given · ₹810 · Lakshmi",
-      "got": "credit_given · ₹810 · Lachhmi"
-     },
-     {
-      "sentence": "पिन कीला तीन हजार आठशे उधारी दिली",
-      "expected": "credit_given · ₹3,800 · Pinky",
-      "got": "credit_given · ₹3,800 · Pin Kila"
-     },
-     {
-      "sentence": "हं पिन कीला दोनशे उधारी दिली",
-      "expected": "credit_given · ₹200 · Pinky",
-      "got": "credit_given · ₹200 · Pin Kila"
-     }
-    ],
-    "of": 203
+    "of": 58
    },
    {
     "tpl": "fix_change.hindi.1",
@@ -1533,56 +1504,27 @@
     },
     "examples": [
      {
-      "sentence": "पिन की की एंट्री चार हजार छह सौ नहीं 9000 थी",
-      "expected": "fix change · Pinky · old 4,600 · new 9,000",
-      "got": "fix change · Pin · old 4,600 · new 9,000"
+      "sentence": "लछमी की एंट्री 4500 नहीं 910 रुपये थी",
+      "expected": "fix change · Lakshmi · old 4,500 · new 910",
+      "got": "fix change · Lachhmi · old 4,500 · new 910"
      },
      {
-      "sentence": "इन राम की एंट्री ढाई सौ नहीं 8000 थी",
-      "expected": "fix change · Imran · old 250 · new 8,000",
-      "got": "fix change · Ram · old 250 · new 8,000"
+      "sentence": "लछमी आंटी की एंट्री 5600 नहीं 500 थी",
+      "expected": "fix change · Lakshmi · old 5,600 · new 500",
+      "got": "fix change · Lachhmi · old 5,600 · new 500"
      },
      {
-      "sentence": "लछमी आंटी की एंट्री 2500 नहीं सात सौ पचास थी",
-      "expected": "fix change · Lakshmi · old 2,500 · new 750",
-      "got": "fix change · Lachhmi · old 2,500 · new 750"
+      "sentence": "लछमी जी की एंट्री दो सौ पचास नहीं 5800 थी",
+      "expected": "fix change · Lakshmi · old 250 · new 5,800",
+      "got": "fix change · Lachhmi · old 250 · new 5,800"
      }
     ],
-    "of": 130
+    "of": 136
    },
    {
-    "tpl": "correction_amount.hindi.1",
-    "group": "correction_amount",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 4,
-    "gotTypes": {
-     "credit_given": 4
-    },
-    "examples": [
-     {
-      "sentence": "अरे भाई इन राम को चार सौ सॉरी 6800 उधार दिया",
-      "expected": "credit_given · ₹6,800 · Imran",
-      "got": "credit_given · ₹6,800 · Ram"
-     },
-     {
-      "sentence": "इन राम को साढ़े छह सौ सॉरी 475 उधार दिया",
-      "expected": "credit_given · ₹475 · Imran",
-      "got": "credit_given · ₹475 · Ram"
-     },
-     {
-      "sentence": "देखो पिन की को 190 सॉरी 7500 उधार दिया",
-      "expected": "credit_given · ₹7,500 · Pinky",
-      "got": "credit_given · ₹7,500 · Pin"
-     }
-    ],
-    "of": 173
-   },
-   {
-    "tpl": "credit.hindi.3",
+    "tpl": "credit.marathi.5",
     "group": "credit",
-    "lang": "hindi",
+    "lang": "marathi",
     "field": "person",
     "intent": "credit_given",
     "count": 3,
@@ -1591,114 +1533,27 @@
     },
     "examples": [
      {
-      "sentence": "पिन की का 86 लिख लो",
-      "expected": "credit_given · ₹86 · Pinky",
-      "got": "credit_given · ₹86 · Pin"
+      "sentence": "Pin kila 450 udhari dili",
+      "expected": "credit_given · ₹450 · Pinky",
+      "got": "credit_given · ₹450 · Pin Kila"
      },
      {
-      "sentence": "पिन की का आठ सौ लिख लो",
-      "expected": "credit_given · ₹800 · Pinky",
-      "got": "credit_given · ₹800 · Pin"
+      "sentence": "Im Ranla 73 udhari dili",
+      "expected": "credit_given · ₹73 · Imran",
+      "got": "credit_given · ₹73 · Im Ran"
      },
      {
-      "sentence": "पिन की का 200 लिख लो",
-      "expected": "credit_given · ₹200 · Pinky",
-      "got": "credit_given · ₹200 · Pin"
+      "sentence": "Im Ranla 475 udhari dili",
+      "expected": "credit_given · ₹475 · Imran",
+      "got": "credit_given · ₹475 · Im Ran"
      }
     ],
-    "of": 199
+    "of": 203
    },
    {
-    "tpl": "payment.english.1",
-    "group": "payment",
-    "lang": "english",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 3,
-    "gotTypes": {
-     "payment_received": 3
-    },
-    "examples": [
-     {
-      "sentence": "Received six hundred from Im Ran",
-      "expected": "payment_received · ₹600 · Imran",
-      "got": "payment_received · ₹600 · Im Ran"
-     },
-     {
-      "sentence": "Received 77 from Pin ki",
-      "expected": "payment_received · ₹77 · Pinky",
-      "got": "payment_received · ₹77 · Pin"
-     },
-     {
-      "sentence": "Received ₹340 from Im Ran bhai",
-      "expected": "payment_received · ₹340 · Imran",
-      "got": "payment_received · ₹340 · Im Ran"
-     }
-    ],
-    "of": 169
-   },
-   {
-    "tpl": "query_person.hinglish.2",
-    "group": "query_person",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "query",
-    "count": 3,
-    "gotTypes": {
-     "query person_balance": 3
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki ke kitne paise baaki hain",
-      "expected": "query person_balance · Pinky",
-      "got": "query person_balance · today · Pin"
-     },
-     {
-      "sentence": "toh in Ram ke kitne paise baaki hain",
-      "expected": "query person_balance · Imran",
-      "got": "query person_balance · today · Ram"
-     },
-     {
-      "sentence": "haan in Ram bhai ke kitne paise baaki hain",
-      "expected": "query person_balance · Imran",
-      "got": "query person_balance · today · Ram"
-     }
-    ],
-    "of": 87
-   },
-   {
-    "tpl": "query_person.hindi.0",
-    "group": "query_person",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "query",
-    "count": 3,
-    "gotTypes": {
-     "query person_balance": 3
-    },
-    "examples": [
-     {
-      "sentence": "इन राम का कितना बाकी है",
-      "expected": "query person_balance · Imran",
-      "got": "query person_balance · today · Ram"
-     },
-     {
-      "sentence": "सुनो इन राम का कितना बाकी है",
-      "expected": "query person_balance · Imran",
-      "got": "query person_balance · today · Ram"
-     },
-     {
-      "sentence": "हां इन राम भाई का कितना बाकी है",
-      "expected": "query person_balance · Imran",
-      "got": "query person_balance · today · Ram"
-     }
-    ],
-    "of": 89
-   },
-   {
-    "tpl": "customer_phone.marathi.0",
+    "tpl": "customer_phone.hinglish.0",
     "group": "customer_phone",
-    "lang": "marathi",
+    "lang": "hinglish",
     "field": "op",
     "intent": "customer",
     "count": 3,
@@ -1707,56 +1562,85 @@
     },
     "examples": [
      {
-      "sentence": "इन रामचा नंबर +91 93267 60225 आहे",
-      "expected": "customer phone · Imran · 9326760225",
-      "got": "customer add · Raamchaa Aahe · 9326760225"
+      "sentence": "achha Pin ki ka number 7399043335 hai",
+      "expected": "customer phone · Pinky · 7399043335",
+      "got": "customer add · Pin · 7399043335"
      },
      {
-      "sentence": "इन रामचा नंबर 70782 69713 आहे",
-      "expected": "customer phone · Imran · 7078269713",
-      "got": "customer add · Raamchaa Aahe · 7078269713"
+      "sentence": "Pin ki ka number 9806990208 hai",
+      "expected": "customer phone · Pinky · 9806990208",
+      "got": "customer add · Pin · 9806990208"
      },
      {
-      "sentence": "ऐका लछमीचा नंबर 80157 01847 आहे",
-      "expected": "customer phone · Lakshmi · 8015701847",
-      "got": "customer add · Lachhmeechaa Aahe · 8015701847"
+      "sentence": "arre in Ram ka number 80966 74634 hai",
+      "expected": "customer phone · Imran · 8096674634",
+      "got": "customer add · Ram · 8096674634"
      }
     ],
-    "of": 130
+    "of": 135
    },
    {
-    "tpl": "fix_change.hinglish.0",
-    "group": "fix_change",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "fix",
+    "tpl": "customer_phone.hindi.1",
+    "group": "customer_phone",
+    "lang": "hindi",
+    "field": "op",
+    "intent": "customer",
     "count": 3,
     "gotTypes": {
-     "fix change": 3
+     "customer add": 3
     },
     "examples": [
      {
-      "sentence": "Pin ki wali entry 620 nahi 450 thi",
-      "expected": "fix change · Pinky · old 620 · new 450",
-      "got": "fix change · Pin · old 620 · new 450"
+      "sentence": "इन राम का मोबाइल नंबर 7481605697",
+      "expected": "customer phone · Imran · 7481605697",
+      "got": "customer add · Raam · 7481605697"
      },
      {
-      "sentence": "in Ram wali entry 4,500 nahi 130 thi",
-      "expected": "fix change · Imran · old 4,500 · new 130",
-      "got": "fix change · old 4,500 · new 130"
+      "sentence": "पिन की का मोबाइल नंबर 62182-34013",
+      "expected": "customer phone · Pinky · 6218234013",
+      "got": "customer add · Pin · 6218234013"
      },
      {
-      "sentence": "Im Ran wali entry 6900 nahi 650 thi",
-      "expected": "fix change · Imran · old 6,900 · new 650",
-      "got": "fix change · old 6,900 · new 650"
+      "sentence": "लछमी का मोबाइल नंबर 62575 62089",
+      "expected": "customer phone · Lakshmi · 6257562089",
+      "got": "customer add · Lachhmee · 6257562089"
      }
     ],
     "of": 137
    },
    {
-    "tpl": "fix_change.english.0",
+    "tpl": "customer_show.hinglish.2",
+    "group": "customer_show",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "customer",
+    "count": 3,
+    "gotTypes": {
+     "query person_balance": 3
+    },
+    "examples": [
+     {
+      "sentence": "achha Pin ki ki details dikhao",
+      "expected": "customer show · Pinky",
+      "got": "query person_balance · today · Pin"
+     },
+     {
+      "sentence": "Dekho Pin ki ki details dikhao",
+      "expected": "customer show · Pinky",
+      "got": "query person_balance · today · Pin"
+     },
+     {
+      "sentence": "arre bhai Im Ran ki details dikhao",
+      "expected": "customer show · Imran",
+      "got": "query person_balance · today · Im Ran"
+     }
+    ],
+    "of": 50
+   },
+   {
+    "tpl": "fix_change.hindi.0",
     "group": "fix_change",
-    "lang": "english",
+    "lang": "hindi",
     "field": "person",
     "intent": "fix",
     "count": 3,
@@ -1765,25 +1649,25 @@
     },
     "examples": [
      {
-      "sentence": "Change Im Ran bhai's entry from 150 to 4500",
-      "expected": "fix change · Imran · old 150 · new 4,500",
-      "got": "fix change · Im Ran · old 150 · new 4,500"
+      "sentence": "तो इन राम वाली एंट्री 970 नहीं 800 रुपए थी",
+      "expected": "fix change · Imran · old 970 · new 800",
+      "got": "fix change · old 970 · new 800"
      },
      {
-      "sentence": "Change Pin ki didi's entry from 500 to forty nine hundred",
-      "expected": "fix change · Pinky · old 500 · new 4,900",
-      "got": "fix change · Pin · old 500 · new 4,900"
+      "sentence": "हां पिन की वाली एंट्री 700 नहीं नौ सौ रुपए थी",
+      "expected": "fix change · Pinky · old 700 · new 900",
+      "got": "fix change · Pin · old 700 · new 900"
      },
      {
-      "sentence": "Change Im Ran's entry from 950 to 7300 rupees",
-      "expected": "fix change · Imran · old 950 · new 7,300",
-      "got": "fix change · Im Ran · old 950 · new 7,300"
+      "sentence": "इन राम वाली एंट्री 4,600 नहीं 100 थी",
+      "expected": "fix change · Imran · old 4,600 · new 100",
+      "got": "fix change · old 4,600 · new 100"
      }
     ],
-    "of": 129
+    "of": 136
    },
    {
-    "tpl": "fix_delete.hindi.0",
+    "tpl": "fix_delete.hindi.2",
     "group": "fix_delete",
     "lang": "hindi",
     "field": "person",
@@ -1794,51 +1678,22 @@
     },
     "examples": [
      {
-      "sentence": "पिन की की एंट्री हटा दो",
-      "expected": "fix delete · Pinky",
-      "got": "fix delete · Pin"
+      "sentence": "हां जी पिन की वाली 9300 की एंट्री हटा दो",
+      "expected": "fix delete · Pinky · old 9,300",
+      "got": "fix delete · Pin · old 9,300"
      },
      {
-      "sentence": "तो इन राम भाई की एंट्री हटा दो",
-      "expected": "fix delete · Imran",
-      "got": "fix delete · Ram"
+      "sentence": "लछमी वाली 4000 की एंट्री हटा दो",
+      "expected": "fix delete · Lakshmi · old 4,000",
+      "got": "fix delete · old 4,000"
      },
      {
-      "sentence": "इन राम भाई की एंट्री हटा दो",
-      "expected": "fix delete · Imran",
-      "got": "fix delete · Ram"
+      "sentence": "पिन की वाली 7,100 की एंट्री हटा दो",
+      "expected": "fix delete · Pinky · old 7,100",
+      "got": "fix delete · Pin · old 7,100"
      }
     ],
-    "of": 100
-   },
-   {
-    "tpl": "ask_direction.hinglish.0",
-    "group": "ask_direction",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "unclear",
-    "count": 3,
-    "gotTypes": {
-     "sale": 3
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki didi 940",
-      "expected": "ask direction · Pinky · ₹940",
-      "got": "sale · ₹940"
-     },
-     {
-      "sentence": "Pin ki paune do hazar",
-      "expected": "ask direction · Pinky · ₹1,750",
-      "got": "sale · ₹1,750"
-     },
-     {
-      "sentence": "Im Ran 670",
-      "expected": "ask direction · Imran · ₹670",
-      "got": "sale · ₹670"
-     }
-    ],
-    "of": 293
+    "of": 114
    },
    {
     "tpl": "ask_direction.hinglish.1",
@@ -1852,22 +1707,46 @@
     },
     "examples": [
      {
-      "sentence": "Pin ki 9700 rupaye",
-      "expected": "ask direction · Pinky · ₹9,700",
-      "got": "sale · ₹9,700"
-     },
-     {
-      "sentence": "Im Ran chhe sau pachas rupaye",
-      "expected": "ask direction · Imran · ₹650",
-      "got": "sale · ₹650"
+      "sentence": "Pin ki 640 rupaye",
+      "expected": "ask direction · Pinky · ₹640",
+      "got": "sale · ₹640"
      },
      {
       "sentence": "Pin ki didi tees rupaye",
       "expected": "ask direction · Pinky · ₹30",
       "got": "sale · ₹30"
+     },
+     {
+      "sentence": "Pin ki 8400 rupaye",
+      "expected": "ask direction · Pinky · ₹8,400",
+      "got": "sale · ₹8,400"
      }
     ],
-    "of": 284
+    "of": 287
+   },
+   {
+    "tpl": "ghar_multi.hinglish.0",
+    "group": "ghar_multi",
+    "lang": "hinglish",
+    "field": "amount",
+    "intent": "expense",
+    "count": 2,
+    "gotTypes": {
+     "expense": 2
+    },
+    "examples": [
+     {
+      "sentence": "Sabzi saath aur doodh 630",
+      "expected": "expense · ₹690",
+      "got": "expense · ₹630 · Groceries"
+     },
+     {
+      "sentence": "SabziSabzi saath aur doodh 630",
+      "expected": "expense · ₹690",
+      "got": "expense · ₹630 · Groceries"
+     }
+    ],
+    "of": 209
    },
    {
     "tpl": "not_understood.english.0",
@@ -1894,7 +1773,7 @@
     "of": 2
    },
    {
-    "tpl": "credit.hinglish.1",
+    "tpl": "credit.hinglish.10",
     "group": "credit",
     "lang": "hinglish",
     "field": "person",
@@ -1905,137 +1784,17 @@
     },
     "examples": [
      {
-      "sentence": "Pin ki ko 10 ka saaman udhaar diya",
-      "expected": "credit_given · ₹10 · Pinky",
-      "got": "credit_given · ₹10 · Pin"
+      "sentence": "Pin ki ke khate mein 9700 chadha do",
+      "expected": "credit_given · ₹9,700 · Pinky",
+      "got": "credit_given · ₹9,700 · Pin"
      },
      {
-      "sentence": "in Ram ko 5500 ka saaman udhaar diya",
-      "expected": "credit_given · ₹5,500 · Imran",
-      "got": "credit_given · ₹5,500 · Ram"
+      "sentence": "Im Ran ke khate mein 550 chadha do",
+      "expected": "credit_given · ₹550 · Imran",
+      "got": "credit_given · ₹550 · Im Ran"
      }
     ],
-    "of": 205
-   },
-   {
-    "tpl": "credit.hinglish.7",
-    "group": "credit",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "in Ram ka 6100 udhaar likho",
-      "expected": "credit_given · ₹6,100 · Imran",
-      "got": "credit_given · ₹6,100 · Ram"
-     },
-     {
-      "sentence": "Arre Pin ki didi ka 600 udhaar likho",
-      "expected": "credit_given · ₹600 · Pinky",
-      "got": "credit_given · ₹600 · Pin"
-     }
-    ],
-    "of": 209
-   },
-   {
-    "tpl": "credit.hinglish.8",
-    "group": "credit",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "Haan toh likh lo Pin ki 24",
-      "expected": "credit_given · ₹24 · Pinky",
-      "got": "credit_given · ₹24 · Pin"
-     },
-     {
-      "sentence": "Likh lo Pin ki 800",
-      "expected": "credit_given · ₹800 · Pinky",
-      "got": "credit_given · ₹800 · Pin"
-     }
-    ],
-    "of": 201
-   },
-   {
-    "tpl": "credit.hindi.2",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "लछमी जी के खाते में 71 लिख दो",
-      "expected": "credit_given · ₹71 · Lakshmi",
-      "got": "credit_given · ₹71 · Lachhmi"
-     },
-     {
-      "sentence": "लछमी जी के खाते में नौ सौ लिख दो",
-      "expected": "credit_given · ₹900 · Lakshmi",
-      "got": "credit_given · ₹900 · Lachhmi"
-     }
-    ],
-    "of": 199
-   },
-   {
-    "tpl": "credit.hindi.5",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "पिन की ने 800 का सामान उधार लिया",
-      "expected": "credit_given · ₹800 · Pinky",
-      "got": "credit_given · ₹800 · Pin"
-     },
-     {
-      "sentence": "सुनो पिन की ने 900 का सामान उधार लिया",
-      "expected": "credit_given · ₹900 · Pinky",
-      "got": "credit_given · ₹900 · Pin"
-     }
-    ],
-    "of": 205
-   },
-   {
-    "tpl": "credit.hindi.6",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "लछमी का सात हज़ार छह सौ उधार लिखो",
-      "expected": "credit_given · ₹7,600 · Lakshmi",
-      "got": "credit_given · ₹7,600 · Lachhmi"
-     },
-     {
-      "sentence": "पिन की दीदी का 750 उधार लिखो",
-      "expected": "credit_given · ₹750 · Pinky",
-      "got": "credit_given · ₹750 · Pin"
-     }
-    ],
-    "of": 210
+    "of": 207
    },
    {
     "tpl": "credit.marathi.2",
@@ -2049,65 +1808,17 @@
     },
     "examples": [
      {
+      "sentence": "इन रामच्या खात्यावर 460 लिहा",
+      "expected": "credit_given · ₹460 · Imran",
+      "got": "credit_given · ₹460 · Ram"
+     },
+     {
       "sentence": "लछमीच्या खात्यावर पाचशे लिहा",
       "expected": "credit_given · ₹500 · Lakshmi",
       "got": "credit_given · ₹500 · Lachhmi"
-     },
-     {
-      "sentence": "इन रामच्या खात्यावर 220 लिहा",
-      "expected": "credit_given · ₹220 · Imran",
-      "got": "credit_given · ₹220 · Ram"
      }
     ],
-    "of": 203
-   },
-   {
-    "tpl": "credit.marathi.5",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "Pin kila 9500 udhari dili",
-      "expected": "credit_given · ₹9,500 · Pinky",
-      "got": "credit_given · ₹9,500 · Pin Kila"
-     },
-     {
-      "sentence": "Pin kila 100 udhari dili",
-      "expected": "credit_given · ₹100 · Pinky",
-      "got": "credit_given · ₹100 · Pin Kila"
-     }
-    ],
-    "of": 198
-   },
-   {
-    "tpl": "credit.english.0",
-    "group": "credit",
-    "lang": "english",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "okay Gave 550 credit to Pin ki",
-      "expected": "credit_given · ₹550 · Pinky",
-      "got": "credit_given · ₹550 · Pin"
-     },
-     {
-      "sentence": "Gave Rs 5500 credit to Pin ki",
-      "expected": "credit_given · ₹5,500 · Pinky",
-      "got": "credit_given · ₹5,500 · Pin"
-     }
-    ],
-    "of": 211
+    "of": 210
    },
    {
     "tpl": "credit.english.1",
@@ -2121,65 +1832,41 @@
     },
     "examples": [
      {
-      "sentence": "Pin ki didi took goods worth ninety on credit",
-      "expected": "credit_given · ₹90 · Pinky",
-      "got": "credit_given · ₹90 · Pin"
+      "sentence": "Pin ki took goods worth 240 on credit",
+      "expected": "credit_given · ₹240 · Pinky",
+      "got": "credit_given · ₹240 · Pin"
      },
      {
-      "sentence": "Pin ki took goods worth ₹5000 on credit",
-      "expected": "credit_given · ₹5,000 · Pinky",
-      "got": "credit_given · ₹5,000 · Pin"
+      "sentence": "Pin ki took goods worth 850 on credit",
+      "expected": "credit_given · ₹850 · Pinky",
+      "got": "credit_given · ₹850 · Pin"
      }
     ],
-    "of": 204
+    "of": 214
    },
    {
-    "tpl": "payment.hinglish.2",
-    "group": "payment",
-    "lang": "hinglish",
+    "tpl": "credit.english.5",
+    "group": "credit",
+    "lang": "english",
     "field": "person",
-    "intent": "payment_received",
+    "intent": "credit_given",
     "count": 2,
     "gotTypes": {
-     "payment_received": 2
+     "credit_given": 2
     },
     "examples": [
      {
-      "sentence": "Im Ran ne 790 rupay jama kiye",
-      "expected": "payment_received · ₹790 · Imran",
-      "got": "payment_received · ₹790 · Im Ran"
+      "sentence": "Put one hundred on Pin ki's khata",
+      "expected": "credit_given · ₹100 · Pinky",
+      "got": "credit_given · ₹100 · Pin"
      },
      {
-      "sentence": "Haan Pin ki ne saade saat hazaar jama kiye",
-      "expected": "payment_received · ₹7,500 · Pinky",
-      "got": "payment_received · ₹7,500 · Pin"
+      "sentence": "Put nine hundred fifty rupees on Im Ran's khata",
+      "expected": "credit_given · ₹950 · Imran",
+      "got": "credit_given · ₹950 · Im Ran"
      }
     ],
-    "of": 169
-   },
-   {
-    "tpl": "payment.hinglish.3",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 2,
-    "gotTypes": {
-     "payment_received": 2
-    },
-    "examples": [
-     {
-      "sentence": "in Ram ka 560 aa gaya",
-      "expected": "payment_received · ₹560 · Imran",
-      "got": "payment_received · ₹560 · Ram"
-     },
-     {
-      "sentence": "Haan toh Im Ran ka 100 aa gaya",
-      "expected": "payment_received · ₹100 · Imran",
-      "got": "payment_received · ₹100 · Im Ran"
-     }
-    ],
-    "of": 164
+    "of": 199
    },
    {
     "tpl": "payment.hinglish.6",
@@ -2193,68 +1880,44 @@
     },
     "examples": [
      {
-      "sentence": "Deepak pura hisaab kar diya 780",
-      "expected": "payment_received · ₹780 · Deepak",
-      "got": "expense · ₹780 · Dukaan kharcha"
+      "sentence": "Vijay Kumar pura hisaab kar diya 940",
+      "expected": "payment_received · ₹940 · Vijay Kumar",
+      "got": "expense · ₹940 · Dukaan kharcha"
      },
      {
-      "sentence": "Raju pura hisaab kar diya 3000",
-      "expected": "payment_received · ₹3,000 · Raju",
-      "got": "expense · ₹3,000 · Dukaan kharcha"
+      "sentence": "Shabnam pura hisaab kar diya pachanve",
+      "expected": "payment_received · ₹95 · Shabnam",
+      "got": "expense · ₹95 · Dukaan kharcha"
      }
     ],
-    "of": 173
+    "of": 164
    },
    {
-    "tpl": "payment.hinglish.14",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 2,
-    "gotTypes": {
-     "payment_received": 2
-    },
-    "examples": [
-     {
-      "sentence": "in Ram ke 700 cash aa gaye",
-      "expected": "payment_received · ₹700 · Imran · cash",
-      "got": "payment_received · ₹700 · Ram · cash"
-     },
-     {
-      "sentence": "Pin ki ke 350 cash aa gaye",
-      "expected": "payment_received · ₹350 · Pinky · cash",
-      "got": "payment_received · ₹350 · Pin · cash"
-     }
-    ],
-    "of": 165
-   },
-   {
-    "tpl": "payment.hindi.2",
+    "tpl": "payment.hindi.6",
     "group": "payment",
     "lang": "hindi",
-    "field": "person",
+    "field": "intent",
     "intent": "payment_received",
     "count": 2,
     "gotTypes": {
-     "payment_received": 2
+     "expense": 2
     },
     "examples": [
      {
-      "sentence": "पिन की दीदी ने 710 जमा किए",
-      "expected": "payment_received · ₹710 · Pinky",
-      "got": "payment_received · ₹710 · Pin"
+      "sentence": "अच्छा नेहा पूरा हिसाब कर दिया 550",
+      "expected": "payment_received · ₹550 · Neha",
+      "got": "expense · ₹550 · Dukaan kharcha"
      },
      {
-      "sentence": "इन राम ने 700 जमा किए",
-      "expected": "payment_received · ₹700 · Imran",
-      "got": "payment_received · ₹700 · Ram"
+      "sentence": "रवि वर्मा पूरा हिसाब कर दिया दो सौ",
+      "expected": "payment_received · ₹200 · Ravi Verma",
+      "got": "expense · ₹200 · Dukaan kharcha"
      }
     ],
     "of": 168
    },
    {
-    "tpl": "payment.hindi.5",
+    "tpl": "payment.hindi.13",
     "group": "payment",
     "lang": "hindi",
     "field": "person",
@@ -2265,22 +1928,22 @@
     },
     "examples": [
      {
-      "sentence": "इन राम ने छह हज़ार सात सौ रुपये का पेमेंट किया",
-      "expected": "payment_received · ₹6,700 · Imran",
-      "got": "payment_received · ₹6,700 · Ram"
+      "sentence": "लछमी से 100 रुपए कैश मिले",
+      "expected": "payment_received · ₹100 · Lakshmi · cash",
+      "got": "payment_received · ₹100 · Lachhmi · cash"
      },
      {
-      "sentence": "इन राम भाई ने 700 का पेमेंट किया",
-      "expected": "payment_received · ₹700 · Imran",
-      "got": "payment_received · ₹700 · Ram"
+      "sentence": "इन राम भाई से 97 कैश मिले",
+      "expected": "payment_received · ₹97 · Imran · cash",
+      "got": "payment_received · ₹97 · Ram · cash"
      }
     ],
-    "of": 162
+    "of": 168
    },
    {
-    "tpl": "payment.hindi.7",
+    "tpl": "payment.marathi.2",
     "group": "payment",
-    "lang": "hindi",
+    "lang": "marathi",
     "field": "person",
     "intent": "payment_received",
     "count": 2,
@@ -2289,46 +1952,22 @@
     },
     "examples": [
      {
-      "sentence": "लछमी जी ने आठ सौ दे दिए",
-      "expected": "payment_received · ₹800 · Lakshmi",
-      "got": "payment_received · ₹800 · Lachhmi"
+      "sentence": "इन रामने दोन हजार अडीचशे जमा केले",
+      "expected": "payment_received · ₹2,250 · Imran",
+      "got": "payment_received · ₹2,250 · Ram"
      },
      {
-      "sentence": "इन राम ने चार सौ पचास दे दिए",
-      "expected": "payment_received · ₹450 · Imran",
-      "got": "payment_received · ₹450 · Ram"
-     }
-    ],
-    "of": 178
-   },
-   {
-    "tpl": "payment.hindi.10",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 2,
-    "gotTypes": {
-     "payment_received": 2
-    },
-    "examples": [
-     {
-      "sentence": "इन राम से 150 ऑनलाइन पे आए",
-      "expected": "payment_received · ₹150 · Imran · upi",
-      "got": "payment_received · ₹150 · Ram · upi"
-     },
-     {
-      "sentence": "पिन की से 440 फ़ोन पे पे आए",
-      "expected": "payment_received · ₹440 · Pinky · upi",
-      "got": "payment_received · ₹440 · Pin · upi"
+      "sentence": "लछमीने 950 जमा केले",
+      "expected": "payment_received · ₹950 · Lakshmi",
+      "got": "payment_received · ₹950 · Lachhmi"
      }
     ],
     "of": 167
    },
    {
-    "tpl": "payment.hindi.11",
+    "tpl": "payment.english.1",
     "group": "payment",
-    "lang": "hindi",
+    "lang": "english",
     "field": "person",
     "intent": "payment_received",
     "count": 2,
@@ -2337,190 +1976,46 @@
     },
     "examples": [
      {
-      "sentence": "लछमी के 710 कैश आ गए",
-      "expected": "payment_received · ₹710 · Lakshmi · cash",
-      "got": "payment_received · ₹710 · Lachhmi · cash"
+      "sentence": "Received six hundred from Im Ran",
+      "expected": "payment_received · ₹600 · Imran",
+      "got": "payment_received · ₹600 · Im Ran"
      },
      {
-      "sentence": "इन राम के एक हजार कैश आ गए",
-      "expected": "payment_received · ₹1,000 · Imran · cash",
-      "got": "payment_received · ₹1,000 · Ram · cash"
+      "sentence": "Received 380 from Pin ki",
+      "expected": "payment_received · ₹380 · Pinky",
+      "got": "payment_received · ₹380 · Pin"
      }
     ],
-    "of": 174
+    "of": 172
    },
    {
-    "tpl": "customer_phone.hinglish.0",
-    "group": "customer_phone",
-    "lang": "hinglish",
-    "field": "op",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer add": 2
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki ka number 66033-61423 hai",
-      "expected": "customer phone · Pinky · 6603361423",
-      "got": "customer add · Pin · 6603361423"
-     },
-     {
-      "sentence": "Pin ki ka number 7169397217 hai",
-      "expected": "customer phone · Pinky · 7169397217",
-      "got": "customer add · Pin · 7169397217"
-     }
-    ],
-    "of": 135
-   },
-   {
-    "tpl": "customer_phone.hinglish.2",
-    "group": "customer_phone",
-    "lang": "hinglish",
-    "field": "op",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer add": 2
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki didi ka naya number 78313 60833 likh lo",
-      "expected": "customer phone · Pinky · 7831360833",
-      "got": "customer add · Pin · 7831360833"
-     },
-     {
-      "sentence": "haan ji Pin ki ka naya number +91 65335 51836 likh lo",
-      "expected": "customer phone · Pinky · 6533551836",
-      "got": "customer add · Pin · 6533551836"
-     }
-    ],
-    "of": 132
-   },
-   {
-    "tpl": "customer_phone.hindi.0",
-    "group": "customer_phone",
-    "lang": "hindi",
-    "field": "op",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer add": 2
-    },
-    "examples": [
-     {
-      "sentence": "हां पिन की का नंबर +91 62845 02429 है",
-      "expected": "customer phone · Pinky · 6284502429",
-      "got": "customer add · Pin · 6284502429"
-     },
-     {
-      "sentence": "लछमी आंटी का नंबर 7361371702 है",
-      "expected": "customer phone · Lakshmi · 7361371702",
-      "got": "customer add · Lachhmee · 7361371702"
-     }
-    ],
-    "of": 131
-   },
-   {
-    "tpl": "customer_phone.hindi.1",
-    "group": "customer_phone",
-    "lang": "hindi",
-    "field": "op",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer add": 2
-    },
-    "examples": [
-     {
-      "sentence": "इन राम का मोबाइल नंबर 93035 12769",
-      "expected": "customer phone · Imran · 9303512769",
-      "got": "customer add · Raam · 9303512769"
-     },
-     {
-      "sentence": "लछमी का मोबाइल नंबर 61968 52818",
-      "expected": "customer phone · Lakshmi · 6196852818",
-      "got": "customer add · Lachhmee · 6196852818"
-     }
-    ],
-    "of": 137
-   },
-   {
-    "tpl": "customer_delete.hinglish.3",
-    "group": "customer_delete",
+    "tpl": "query_person.hinglish.2",
+    "group": "query_person",
     "lang": "hinglish",
     "field": "person",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer delete": 2
-    },
-    "examples": [
-     {
-      "sentence": "Haan ji Pin ki ka naam hata do",
-      "expected": "customer delete · Pinky",
-      "got": "customer delete · Pin"
-     },
-     {
-      "sentence": "Arre in Ram bhai ka naam hata do",
-      "expected": "customer delete · Imran",
-      "got": "customer delete · Ram"
-     }
-    ],
-    "of": 60
-   },
-   {
-    "tpl": "customer_delete.hindi.1",
-    "group": "customer_delete",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "customer",
-    "count": 2,
-    "gotTypes": {
-     "customer delete": 2
-    },
-    "examples": [
-     {
-      "sentence": "इन राम को खाते से हटा दो",
-      "expected": "customer delete · Imran",
-      "got": "customer delete · Ram"
-     },
-     {
-      "sentence": "पिन की को खाते से हटा दो",
-      "expected": "customer delete · Pinky",
-      "got": "customer delete · Pin"
-     }
-    ],
-    "of": 59
-   },
-   {
-    "tpl": "customer_show.hindi.0",
-    "group": "customer_show",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "customer",
+    "intent": "query",
     "count": 2,
     "gotTypes": {
      "query person_balance": 2
     },
     "examples": [
      {
-      "sentence": "पिन की का हिसाब दिखाओ",
-      "expected": "customer show · Pinky",
-      "got": "query person_balance · today · Pin"
+      "sentence": "achha Im Ran ke kitne paise baaki hain",
+      "expected": "query person_balance · Imran",
+      "got": "query person_balance · today · Im Ran"
      },
      {
-      "sentence": "हां जी पिन की दीदी का हिसाब दिखाओ",
-      "expected": "customer show · Pinky",
+      "sentence": "Haan ji Pin ki ke kitne paise baaki hain",
+      "expected": "query person_balance · Pinky",
       "got": "query person_balance · today · Pin"
      }
     ],
-    "of": 54
+    "of": 89
    },
    {
-    "tpl": "fix_change.hindi.0",
+    "tpl": "fix_change.hinglish.0",
     "group": "fix_change",
-    "lang": "hindi",
+    "lang": "hinglish",
     "field": "person",
     "intent": "fix",
     "count": 2,
@@ -2529,22 +2024,70 @@
     },
     "examples": [
      {
-      "sentence": "पिन की वाली एंट्री ७५० नहीं ३५०० थी",
-      "expected": "fix change · Pinky · old 750 · new 3,500",
-      "got": "fix change · Pin · old 750 · new 3,500"
+      "sentence": "Im Ran wali entry teen sau nabbe nahi nau sau thi",
+      "expected": "fix change · Imran · old 390 · new 900",
+      "got": "fix change · old 390 · new 900"
      },
      {
-      "sentence": "लछमी जी वाली एंट्री सत्तानवे सौ नहीं 6800 थी",
-      "expected": "fix change · Lakshmi · old 9,700 · new 6,800",
-      "got": "fix change · Lachhmi · old 9,700 · new 6,800"
+      "sentence": "Im Ran bhai wali entry 850 nahi saat sau thi",
+      "expected": "fix change · Imran · old 850 · new 700",
+      "got": "fix change · Im Ran · old 850 · new 700"
      }
     ],
-    "of": 131
+    "of": 130
    },
    {
-    "tpl": "remind.hindi.0",
+    "tpl": "fix_change.hinglish.2",
+    "group": "fix_change",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "fix",
+    "count": 2,
+    "gotTypes": {
+     "fix change": 2
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki wala 700 badal ke 900 karo",
+      "expected": "fix change · Pinky · old 700 · new 900",
+      "got": "fix change · Pin · old 700 · new 900"
+     },
+     {
+      "sentence": "Pin ki wala 600 badal ke 6,800 karo",
+      "expected": "fix change · Pinky · old 600 · new 6,800",
+      "got": "fix change · Pin · old 600 · new 6,800"
+     }
+    ],
+    "of": 135
+   },
+   {
+    "tpl": "fix_change.hinglish.4",
+    "group": "fix_change",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "fix",
+    "count": 2,
+    "gotTypes": {
+     "fix change": 2
+    },
+    "examples": [
+     {
+      "sentence": "Im Ran ki entry 100 rupaye kar do",
+      "expected": "fix change · Imran · new 100",
+      "got": "fix change · Im Ran · new 100"
+     },
+     {
+      "sentence": "Im Ran ki entry 940 kar do",
+      "expected": "fix change · Imran · new 940",
+      "got": "fix change · Im Ran · new 940"
+     }
+    ],
+    "of": 136
+   },
+   {
+    "tpl": "remind.marathi.0",
     "group": "remind",
-    "lang": "hindi",
+    "lang": "marathi",
     "field": "person",
     "intent": "remind",
     "count": 2,
@@ -2553,89 +2096,41 @@
     },
     "examples": [
      {
-      "sentence": "लछमी को याद दिलाओ",
-      "expected": "remind · Lakshmi",
-      "got": "remind · Lachhmi"
+      "sentence": "अरे पिन कीला आठवण करून द्या",
+      "expected": "remind · Pinky",
+      "got": "remind · all"
      },
      {
-      "sentence": "इन राम भाई को याद दिलाओ",
-      "expected": "remind · Imran",
-      "got": "remind · Ram"
+      "sentence": "हं लछमीला आठवण करून द्या",
+      "expected": "remind · Lakshmi",
+      "got": "remind · Lachhmi"
      }
     ],
     "of": 34
    },
    {
-    "tpl": "correction_amount.hinglish.0",
+    "tpl": "correction_amount.hinglish.5",
     "group": "correction_amount",
     "lang": "hinglish",
     "field": "person",
-    "intent": "credit_given",
+    "intent": "payment_received",
     "count": 2,
     "gotTypes": {
-     "credit_given": 2
+     "payment_received": 2
     },
     "examples": [
      {
-      "sentence": "haan ji Pin ki ko 33 nahi painsath udhaar diya",
-      "expected": "credit_given · ₹65 · Pinky",
-      "got": "credit_given · ₹65 · Pin"
+      "sentence": "Pin ki se saat hajar nau sau sorry 2250 mile",
+      "expected": "payment_received · ₹2,250 · Pinky",
+      "got": "payment_received · ₹2,250 · Pin"
      },
      {
-      "sentence": "in Ram ko 3500 nahi 13 udhaar diya",
-      "expected": "credit_given · ₹13 · Imran",
-      "got": "credit_given · ₹13 · Ram"
+      "sentence": "Bhaiya Pin ki se 65 sorry nau sau tees mile",
+      "expected": "payment_received · ₹930 · Pinky",
+      "got": "payment_received · ₹930 · Pin"
      }
     ],
-    "of": 181
-   },
-   {
-    "tpl": "correction_amount.hinglish.2",
-    "group": "correction_amount",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki didi ko bais matlab 660 udhaar diya",
-      "expected": "credit_given · ₹660 · Pinky",
-      "got": "credit_given · ₹660 · Pin"
-     },
-     {
-      "sentence": "Im Ran ko 9500 matlab 760 udhaar diya",
-      "expected": "credit_given · ₹760 · Imran",
-      "got": "credit_given · ₹760 · Im Ran"
-     }
-    ],
-    "of": 178
-   },
-   {
-    "tpl": "correction_amount.hindi.0",
-    "group": "correction_amount",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 2,
-    "gotTypes": {
-     "credit_given": 2
-    },
-    "examples": [
-     {
-      "sentence": "पिन की दीदी को 960 नहीं 650 उधार",
-      "expected": "credit_given · ₹650 · Pinky",
-      "got": "credit_given · ₹650 · Pin"
-     },
-     {
-      "sentence": "इन राम को 260 नहीं ४६० उधार",
-      "expected": "credit_given · ₹460 · Imran",
-      "got": "credit_given · ₹460 · Ram"
-     }
-    ],
-    "of": 184
+    "of": 177
    },
    {
     "tpl": "correction_amount.marathi.0",
@@ -2649,17 +2144,17 @@
     },
     "examples": [
      {
-      "sentence": "ऐका लछमीला 700 नाही 500 उधार दिले",
-      "expected": "credit_given · ₹500 · Lakshmi",
-      "got": "credit_given · ₹500 · Lachhmi"
+      "sentence": "अरे लछमीला दोन हजार चारशे नाही 5500 उधार दिले",
+      "expected": "credit_given · ₹5,500 · Lakshmi",
+      "got": "credit_given · ₹5,500 · Lachhmi"
      },
      {
-      "sentence": "इन रामला 8450 नाही 350 उधार दिले",
-      "expected": "credit_given · ₹350 · Imran",
-      "got": "credit_given · ₹350 · Ram"
+      "sentence": "पिन कीला 900 नाही 3,250 उधार दिले",
+      "expected": "credit_given · ₹3,250 · Pinky",
+      "got": "credit_given · ₹3,250 · Pin Kila"
      }
     ],
-    "of": 183
+    "of": 175
    },
    {
     "tpl": "credit.hinglish.3",
@@ -2678,7 +2173,7 @@
       "got": "ask amount · credit_given · Lakshmi"
      }
     ],
-    "of": 209
+    "of": 208
    },
    {
     "tpl": "shop_expense.hindi.0",
@@ -2697,7 +2192,7 @@
       "got": "ask amount · expense"
      }
     ],
-    "of": 142
+    "of": 146
    },
    {
     "tpl": "staff_pay.hinglish.3",
@@ -2735,7 +2230,7 @@
       "got": "ask amount · expense"
      }
     ],
-    "of": 120
+    "of": 114
    },
    {
     "tpl": "ghar_spend.hindi.10",
@@ -2754,26 +2249,7 @@
       "got": "ask amount · expense"
      }
     ],
-    "of": 120
-   },
-   {
-    "tpl": "ghar_multi.hinglish.0",
-    "group": "ghar_multi",
-    "lang": "hinglish",
-    "field": "amount",
-    "intent": "expense",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "Sabzi saath aur doodh 630",
-      "expected": "expense · ₹690",
-      "got": "expense · ₹630 · Groceries"
-     }
-    ],
-    "of": 209
+    "of": 115
    },
    {
     "tpl": "ghar_multi.hindi.0",
@@ -2792,7 +2268,7 @@
       "got": "expense · ₹7,500 · Groceries"
      }
     ],
-    "of": 216
+    "of": 211
    },
    {
     "tpl": "ask_direction.hindi.0",
@@ -2811,7 +2287,7 @@
       "got": "not_understood"
      }
     ],
-    "of": 290
+    "of": 288
    },
    {
     "tpl": "correction_person.hinglish.1",
@@ -2830,7 +2306,7 @@
       "got": "ask amount · credit_given · Ramesh Sharma"
      }
     ],
-    "of": 204
+    "of": 201
    },
    {
     "tpl": "not_understood.hinglish.2",
@@ -2863,12 +2339,31 @@
     },
     "examples": [
      {
-      "sentence": "Im Ran bhai ko 630 udhaar diya",
-      "expected": "credit_given · ₹630 · Imran",
-      "got": "credit_given · ₹630 · Im Ran"
+      "sentence": "Pin ki ko chhe hajar udhaar diya",
+      "expected": "credit_given · ₹6,000 · Pinky",
+      "got": "credit_given · ₹6,000 · Pin"
      }
     ],
-    "of": 205
+    "of": 203
+   },
+   {
+    "tpl": "credit.hinglish.2",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki didi ke khate mein 2250 likh do",
+      "expected": "credit_given · ₹2,250 · Pinky",
+      "got": "credit_given · ₹2,250 · Pin"
+     }
+    ],
+    "of": 213
    },
    {
     "tpl": "credit.hinglish.3",
@@ -2882,27 +2377,426 @@
     },
     "examples": [
      {
-      "sentence": "Pin ki ka 17 rupaye likh lo",
-      "expected": "credit_given · ₹17 · Pinky",
-      "got": "credit_given · ₹17 · Pin"
+      "sentence": "Pin ki ka 2300 likh lo",
+      "expected": "credit_given · ₹2,300 · Pinky",
+      "got": "credit_given · ₹2,300 · Pin"
+     }
+    ],
+    "of": 208
+   },
+   {
+    "tpl": "credit.hinglish.5",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Im Ran ne char hazaar char sau ka saaman udhaar liya",
+      "expected": "credit_given · ₹4,400 · Imran",
+      "got": "credit_given · ₹4,400 · Im Ran"
+     }
+    ],
+    "of": 216
+   },
+   {
+    "tpl": "credit.hinglish.6",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Suno Im Ran ko saade teen sau udhaar de diye",
+      "expected": "credit_given · ₹350 · Imran",
+      "got": "credit_given · ₹350 · Im Ran"
+     }
+    ],
+    "of": 202
+   },
+   {
+    "tpl": "credit.hinglish.8",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Likh lo Pin ki didi 830",
+      "expected": "credit_given · ₹830 · Pinky",
+      "got": "credit_given · ₹830 · Pin"
      }
     ],
     "of": 209
+   },
+   {
+    "tpl": "credit.hinglish.9",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Haan ji Pin ki didi ko 6400 ka maal diya, paise baad mein denge",
+      "expected": "credit_given · ₹6,400 · Pinky",
+      "got": "credit_given · ₹6,400 · Pin"
+     }
+    ],
+    "of": 212
+   },
+   {
+    "tpl": "credit.hinglish.12",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Im Ran ka 700 khate mein likh do",
+      "expected": "credit_given · ₹700 · Imran",
+      "got": "credit_given · ₹700 · Im Ran"
+     }
+    ],
+    "of": 203
+   },
+   {
+    "tpl": "credit.hindi.0",
+    "group": "credit",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "इन राम भाई को 240 उधार दिया",
+      "expected": "credit_given · ₹240 · Imran",
+      "got": "credit_given · ₹240 · Ram"
+     }
+    ],
+    "of": 204
+   },
+   {
+    "tpl": "credit.hindi.5",
+    "group": "credit",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "इन राम ने 600 का सामान उधार लिया",
+      "expected": "credit_given · ₹600 · Imran",
+      "got": "credit_given · ₹600 · Ram"
+     }
+    ],
+    "of": 206
+   },
+   {
+    "tpl": "credit.hindi.6",
+    "group": "credit",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "इन राम भाई का 33 उधार लिखो",
+      "expected": "credit_given · ₹33 · Imran",
+      "got": "credit_given · ₹33 · Ram"
+     }
+    ],
+    "of": 204
+   },
+   {
+    "tpl": "credit.hindi.10",
+    "group": "credit",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "पिन की दीदी के खाते में 46 चढ़ा दो",
+      "expected": "credit_given · ₹46 · Pinky",
+      "got": "credit_given · ₹46 · Pin"
+     }
+    ],
+    "of": 207
+   },
+   {
+    "tpl": "credit.hindi.11",
+    "group": "credit",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "लछमी आंटी को 600 रुपए का सामान उधार दिया",
+      "expected": "credit_given · ₹600 · Lakshmi",
+      "got": "credit_given · ₹600 · Lachhmi"
+     }
+    ],
+    "of": 207
+   },
+   {
+    "tpl": "credit.marathi.0",
+    "group": "credit",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "पिन कीला 84 उधार दिले",
+      "expected": "credit_given · ₹84 · Pinky",
+      "got": "credit_given · ₹84 · Pin Kila"
+     }
+    ],
+    "of": 205
+   },
+   {
+    "tpl": "credit.marathi.3",
+    "group": "credit",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "बरं इन रामला 475 उधारी दिली",
+      "expected": "credit_given · ₹475 · Imran",
+      "got": "credit_given · ₹475 · Ram"
+     }
+    ],
+    "of": 202
+   },
+   {
+    "tpl": "credit.marathi.4",
+    "group": "credit",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin kila 650 udhar dile",
+      "expected": "credit_given · ₹650 · Pinky",
+      "got": "credit_given · ₹650 · Pin Kila"
+     }
+    ],
+    "of": 214
+   },
+   {
+    "tpl": "credit.english.2",
+    "group": "credit",
+    "lang": "english",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Add Rs 7000 to Im Ran's account",
+      "expected": "credit_given · ₹7,000 · Imran",
+      "got": "credit_given · ₹7,000 · Im Ran"
+     }
+    ],
+    "of": 203
+   },
+   {
+    "tpl": "payment.hinglish.5",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "payment_received": 1
+    },
+    "examples": [
+     {
+      "sentence": "in Ram ne 3500 ka payment kiya",
+      "expected": "payment_received · ₹3,500 · Imran",
+      "got": "payment_received · ₹3,500 · Ram"
+     }
+    ],
+    "of": 182
+   },
+   {
+    "tpl": "payment.hinglish.5",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "intent",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "expense": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki ne 350 ka payment kiya",
+      "expected": "payment_received · ₹350 · Pinky",
+      "got": "expense · ₹350 · Dukaan kharcha"
+     }
+    ],
+    "of": 182
+   },
+   {
+    "tpl": "payment.hinglish.8",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "payment_received": 1
+    },
+    "examples": [
+     {
+      "sentence": "Im Ran bhai ke aath hazaar char sau aa gaye",
+      "expected": "payment_received · ₹8,400 · Imran",
+      "got": "payment_received · ₹8,400 · Im Ran"
+     }
+    ],
+    "of": 168
+   },
+   {
+    "tpl": "payment.hinglish.10",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "intent",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "expense": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki didi ne 950 online kiye",
+      "expected": "payment_received · ₹950 · Pinky · upi",
+      "got": "expense · ₹950 · upi · Dukaan kharcha"
+     }
+    ],
+    "of": 158
+   },
+   {
+    "tpl": "payment.hinglish.11",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "payment_received": 1
+    },
+    "examples": [
+     {
+      "sentence": "in Ram ne 2000 online pe bheje",
+      "expected": "payment_received · ₹2,000 · Imran · upi",
+      "got": "payment_received · ₹2,000 · Ram · upi"
+     }
+    ],
+    "of": 167
+   },
+   {
+    "tpl": "payment.hinglish.15",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "amount",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "payment_received": 1
+    },
+    "examples": [
+     {
+      "sentence": "toh Salma ne sow chalis rs cash diye",
+      "expected": "payment_received · ₹140 · Salma · cash",
+      "got": "payment_received · ₹40 · Salma · cash"
+     }
+    ],
+    "of": 167
+   },
+   {
+    "tpl": "payment.hindi.1",
+    "group": "payment",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 1,
+    "gotTypes": {
+     "payment_received": 1
+    },
+    "examples": [
+     {
+      "sentence": "लछमी से 410 मिले",
+      "expected": "payment_received · ₹410 · Lakshmi",
+      "got": "payment_received · ₹410 · Lachhmi"
+     }
+    ],
+    "of": 168
    }
   ]
  },
  "hybrid": {
   "gold": {
    "failuresFlaggedForAI": 0,
-   "correctFlaggedForAI": 4.9,
+   "correctFlaggedForAI": 4.8,
    "failuresFlaggedForCloudHearing": 100,
-   "correctFlaggedForCloudHearing": 3.2
+   "correctFlaggedForCloudHearing": 3.1
   },
   "generated": {
-   "failuresFlaggedForAI": 4.1,
-   "correctFlaggedForAI": 4.3,
-   "failuresFlaggedForCloudHearing": 51.8,
-   "correctFlaggedForCloudHearing": 4.4
+   "failuresFlaggedForAI": 5.6,
+   "correctFlaggedForAI": 3.9,
+   "failuresFlaggedForCloudHearing": 40.8,
+   "correctFlaggedForCloudHearing": 4.3
   }
  }
 }

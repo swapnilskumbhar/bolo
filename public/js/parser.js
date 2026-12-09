@@ -340,6 +340,8 @@ function readNumber(toks, i) {
       const kaAfter = ['ka', 'ki', 'ke'].includes(toks[j + 1]?.c) && !['ke', 'ki'].includes(toks[j - 1]?.c) && v >= 6;
       if (NEEDS_CONTEXT.has(t.c) && !hasNumContext(toks, j) && !kaAfter && !(lastMult < Infinity && cur === null && v < lastMult && v >= 10)) break;
       if (consumed && cur === null && v >= lastMult) break;
+      // "saade nauso": the half goes on the hundreds (950), not on the whole number.
+      if (hasMod && !modUsed && v >= 100 && v < 1000 && v % 100 === 0 && !/\d/.test(t.c)) { cur = v + mod * 100; modUsed = true; lastPlain = true; consumed = true; j++; continue; }
       cur = v; lastPlain = true; consumed = true; j++; continue;
     }
     // English "seven hundred and fifty".
@@ -660,7 +662,7 @@ export function collapseRepeats(text) {
   let changed = true;
   while (changed) {
     changed = false;
-    for (let n = Math.min(6, Math.floor(words.length / 2)); n >= 1 && !changed; n--) {
+    for (let n = Math.floor(words.length / 2); n >= 1 && !changed; n--) {
       for (let i = 0; i + 2 * n <= words.length; i++) {
         let same = true;
         for (let k = 0; k < n && same; k++) same = wordKey(words[i + k]) === wordKey(words[i + n + k]) && wordKey(words[i + k]) !== '';

@@ -700,6 +700,20 @@ function noisy(c, src) {
   if (words.length >= 4 && LAST_VERBS.has(words[words.length - 1]) && ['save', 'cash_out', 'cash_in', 'opening', 'cash_count'].includes(a.type)) {
     out.push({ noise: 'dropped_word', sentence: words.slice(0, -1).join(' '), action: a, alsoOk: askOk });
   }
+  // Android resends words: the name said again and again, the whole sentence twice, or a word stuck to itself
+  if (['save', 'cash_out', 'cash_in'].includes(a.type) && !a.splits) {
+    const w0 = words[0];
+    const reps = [
+      `${Array(2 + Math.floor(rnd() * 3)).fill(w0).join(' ')} ${words.slice(1).join(' ')}`,
+      `${c.sentence} ${c.sentence}`,
+    ];
+    if (/^[\p{L}\p{M}]{3,}$/u.test(w0)) reps.push(`${w0.repeat(2 + Math.floor(rnd() * 2))} ${words.slice(1).join(' ')}`);
+    out.push({ noise: 'repeated_words', sentence: pick(reps), action: a, alsoOk: c.alsoOk });
+  }
+  // "char sau" heard as one word: "charsau", "charso", "चारसौ"
+  const glued = c.sentence.replace(/\b(ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau) (sau)\b/, (m, n) => n + pick(['sau', 'so']))
+    .replace(/(^|\s)(एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ) सौ(?=\s|$)/u, '$1$2सौ');
+  if (glued !== c.sentence) out.push({ noise: 'glued_hundreds', sentence: glued, action: a, alsoOk: c.alsoOk });
   // punctuation Chrome sometimes adds
   out.push({ noise: 'punctuation', sentence: c.sentence + (c.script === 'dev' ? '।' : '.'), action: a, alsoOk: c.alsoOk });
   return out.length ? pick(out) : null;

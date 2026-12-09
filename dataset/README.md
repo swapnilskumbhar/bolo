@@ -54,7 +54,7 @@ Each template is a sentence with slots and a function that builds the answer fro
 
 The values vary: known and new names, honorifics, two-word names, Marathi endings (सुनीताला, इमरानने, पिंकीकडून); amounts as digits, Indian commas, Hindi number words, sau / hazaar / lakh, dedh / dhai / sawa / saade / paune, 2k, Marathi दीडशे, English words; filler words at the start (haan, arre, toh, bhaiya); items, units, suppliers, UPI and cash words.
 
-About one in seven sentences also gets a misheard version, marked in `noise`: `saw_for_sau`, `name_split` ("in Ram" for Imran), `name_spelling`, `dropped_word`, `dropped_amount` (the right action becomes "ask the amount"), `punctuation`. The gold set adds `mixed_number` ("12 sau").
+About one in seven sentences also gets a misheard version, marked in `noise`: `saw_for_sau`, `name_split` ("in Ram" for Imran), `name_spelling`, `dropped_word`, `dropped_amount` (the right action becomes "ask the amount"), `punctuation`. `repeated_words` (Android resends words: "Sunita Sunita ko 300", the sentence twice, "SabziSabzi") and `glued_hundreds` ("charso", "चारसौ") come from real phone tests. The gold set adds `mixed_number` ("12 sau").
 
 ## What the numbers mean, and their limits
 
