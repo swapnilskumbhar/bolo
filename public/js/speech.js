@@ -5,6 +5,8 @@
 //  - Speaking: the phone's own voice (free). A cloud voice only when asked for (the morning
 //    briefing) or when the phone has no voice for the language.
 
+import { mergePieces } from './parser.js';
+
 const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
 export const canListen = () => !!Rec;
@@ -133,16 +135,15 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     rec.onresult = (ev) => {
       let interim = '';
       segments = [];
-      finalText = '';
       for (let i = 0; i < ev.results.length; i++) {
         const r = ev.results[i];
-        if (r.isFinal) {
-          finalText += r[0].transcript;
-          segments.push(Array.from(r, (a) => a.transcript));
-        } else interim += r[0].transcript;
+        if (r.isFinal) segments.push(Array.from(r, (a) => a.transcript));
+        else interim += ' ' + r[0].transcript;
       }
-      interimText = interim;
-      const heard = (finalText + ' ' + interim).trim();
+      // Android can resend earlier words in every piece; mergePieces keeps each word once.
+      finalText = mergePieces(segments.map((s) => s[0]));
+      interimText = interim.trim();
+      const heard = mergePieces([finalText, interimText]);
       onInterim(heard);
       clearTimeout(silence);
       const quick = quickStop?.(heard);
@@ -151,8 +152,8 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     // Other readings of the sentence: swap one segment for each of its alternatives.
     const alternatives = () => {
       const top = segments.map((s) => s[0]);
-      const out = [top.join(' ')];
-      segments.forEach((s, i) => s.slice(1).forEach((alt) => out.push(top.map((t, j) => (j === i ? alt : t)).join(' '))));
+      const out = [mergePieces(top)];
+      segments.forEach((s, i) => s.slice(1).forEach((alt) => out.push(mergePieces(top.map((t, j) => (j === i ? alt : t))))));
       return [...new Set(out.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 8);
     };
     const cleanup = () => { clearTimeout(silence); clearTimeout(hardStop); clearTimeout(startGuard); clearTimeout(endGuard); recorder?.stop(); };
@@ -175,7 +176,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       if (IOS && !ONEREC) { try { rec.abort(); } catch { /* already closed */ } }
       // Stopped before Chrome made the last words final (a pause inside a phone number, or a quick
       // "haan"): keep what was already on screen instead of saying "Kuch sunai nahi diya".
-      if (interimText.trim()) { finalText = `${finalText} ${interimText}`; segments.push([interimText]); }
+      if (interimText.trim()) { finalText = mergePieces([finalText, interimText]); segments.push([interimText]); }
       if (finalText.trim()) { promise.alternatives = alternatives(); resolve(finalText.replace(/\s+/g, ' ').trim()); }
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
     }

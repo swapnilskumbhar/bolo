@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, transliterate, yesNo, readAmount, matchOption, readDirection } from '../public/js/parser.js';
+import { parse, transliterate, yesNo, readAmount, matchOption, readDirection, mergePieces, collapseRepeats } from '../public/js/parser.js';
 
 const customers = [
   { id: 'c1', name: 'Ramesh Patil' },
@@ -282,4 +282,23 @@ test('benchmark bugs stay fixed', () => {
   // English periods
   assert.equal(Q('How much did I sell yesterday').query.period, 'yesterday');
   assert.equal(Q('How much came on UPI this week').query.period, 'week');
+});
+
+test('repeated speech pieces from Android are read once (no double money)', () => {
+  assert.equal(mergePieces(['Aruna 300', 'Aruna 300']), 'Aruna 300');
+  assert.equal(mergePieces(['Aruna', 'Aruna Aruna', 'Aruna Aruna Aruna 300']), 'Aruna 300');
+  assert.equal(mergePieces(['4', '4425', '4425']), '4425');
+  assert.equal(mergePieces(['Ramesh ko 500', 'udhaar']), 'Ramesh ko 500 udhaar');
+  assert.equal(mergePieces(['Ramesh ko 300 Suresh ko', '300']), 'Ramesh ko 300 Suresh ko 300');
+  assert.equal(collapseRepeats('Vejitebalsvejitebalsvejitebals 300 Vejitebals 300'), 'Vejitebals 300');
+  assert.equal(P('Aruna Aruna Aruna 300 Aruna 300 udhaar').amount, 300);
+  const g = P('Vejitebalsvejitebals 300 Vejitebals 300 kharcha', 'ghar');
+  assert.equal(g.items.length, 1);
+  assert.equal(g.items[0].amount, 300);
+});
+
+test('hundreds glued into one word: charso pacchis', () => {
+  assert.equal(P('4 hajar charso pacchis bikri').amount, 4425);
+  assert.equal(P('चार हजार चारसौ पच्चीस की बिक्री').amount, 4425);
+  assert.equal(P('पेट्रोल आठशे चे भरले', 'ghar').amount, 800);
 });

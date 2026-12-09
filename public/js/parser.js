@@ -116,7 +116,14 @@ const MARATHI_NUMS = { 'दीडशे didshe': 150, 'अडीचशे adichs
   'चारशे charshe': 400, 'पाचशे pachshe': 500, 'सहाशे sahashe': 600, 'सातशे satshe': 700, 'आठशे athshe': 800, 'नऊशे naushe': 900 };
 // Marathi words that differ from Hindi (दोन 2, पाच 5, सहा 6, दहा 10, वीस 20, पन्नास 50, ऐंशी 80, नव्वद 90).
 const MARATHI_SMALL = { 'दोन don': 2, 'पाच pach': 5, 'सहा saha': 6, 'नऊ': 9, 'दहा daha': 10, 'वीस vis': 20, 'चाळीस': 40, 'पन्नास pannas': 50, 'ऐंशी ainshi': 80, 'नव्वद navvad': 90 };
+// Hundreds glued into one word by recognition: "charso", "paanchsau", "चारसौ".
+const GLUED_HUNDREDS = [['ek एक', 1], ['do दो', 2], ['teen tin तीन', 3], ['char chaar चार', 4], ['paanch panch पांच पाँच', 5],
+  ['chhe छह', 6], ['saat सात', 7], ['aath आठ', 8], ['nau नौ', 9]];
 const NUM = new Map(Object.entries(NUM_WORDS).map(([k, v]) => [canon(k), v]));
+for (const w of L('pacchis pachchees pacchees pachiss')) if (!NUM.has(w)) NUM.set(w, 25);
+for (const [words, v] of GLUED_HUNDREDS) for (const w of words.split(' ')) for (const h of /[a-z]/.test(w) ? ['so', 'sau', 'saw'] : ['सौ', 'सो']) {
+  for (const k of L(w + h)) if (!NUM.has(k)) NUM.set(k, v * 100);
+}
 HINDI_NUMS.forEach((words, i) => { for (const w of L(words)) if (!NUM.has(w)) NUM.set(w, i + 1); });
 for (const [words, v] of Object.entries(MARATHI_NUMS)) for (const w of L(words)) NUM.set(w, v);
 for (const [words, v] of Object.entries(MARATHI_SMALL)) for (const w of L(words)) if (!NUM.has(w)) NUM.set(w, v);
@@ -326,6 +333,8 @@ function readNumber(toks, i) {
     if (v !== null) {
       // English "sixty seven": a tens word followed by a unit word.
       if (lastPlain && cur >= 20 && cur < 100 && cur % 10 === 0 && v < 10 && Number.isInteger(v) && /^[a-z]+$/.test(t.c) && !NUM_HINDI_UNIT.has(t.c)) { cur += v; j++; continue; }
+      // A hundreds word then the rest: "charso pacchis", "charshe pannas" (425, 450).
+      if (lastPlain && cur >= 100 && cur < 1000 && cur % 100 === 0 && v >= 10 && v < 100 && Number.isInteger(v) && !/\d/.test(toks[j - 1].c + t.c)) { cur += v; j++; continue; }
       if (lastPlain) break;
       // "char sau saath": once sau/hazaar has been said, "saath" is 60, not "with".
       const kaAfter = ['ka', 'ki', 'ke'].includes(toks[j + 1]?.c) && !['ke', 'ki'].includes(toks[j - 1]?.c) && v >= 6;
@@ -641,8 +650,54 @@ function fixMixedNumbers(text) {
   });
 }
 
+// Android Chrome sometimes sends the same words again and again: "Aruna Aruna Aruna 300",
+// "Vejitebalsvejitebals 300", or "Aruna 300 Aruna 300". Read each repeat once, so one entry
+// never turns into two (double money).
+const wordKey = (w) => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+export function collapseRepeats(text) {
+  let words = String(text || '').split(/\s+/).filter(Boolean)
+    .map((w) => (/\d/.test(w) ? w : w.replace(/^([\p{L}\p{M}]{3,}?)\1+$/iu, '$1')));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let n = Math.min(6, Math.floor(words.length / 2)); n >= 1 && !changed; n--) {
+      for (let i = 0; i + 2 * n <= words.length; i++) {
+        let same = true;
+        for (let k = 0; k < n && same; k++) same = wordKey(words[i + k]) === wordKey(words[i + n + k]) && wordKey(words[i + k]) !== '';
+        if (same) { words = [...words.slice(0, i + n), ...words.slice(i + 2 * n)]; changed = true; break; }
+      }
+    }
+  }
+  return words.join(' ');
+}
+
+// Join the pieces speech recognition gave us. Some phones send each piece as "everything so
+// far" or send a piece twice, so drop the parts we already have.
+export function mergePieces(pieces) {
+  let acc = [];
+  for (const piece of pieces) {
+    const w = String(piece || '').split(/\s+/).filter(Boolean);
+    if (!w.length) continue;
+    const a = acc.map(wordKey), b = w.map(wordKey);
+    const has = (x, y) => { // is y found in x as a run of words?
+      for (let i = 0; i + y.length <= x.length; i++) if (y.every((v, k) => v === x[i + k])) return true;
+      return false;
+    };
+    if (b.length >= a.length && a.every((v, k) => v === b[k])) { acc = w; continue; } // "so far" piece
+    if (b.length >= 2 && has(a, b)) continue; // already have it (one word alone may be a real repeat)
+    // A number heard in parts: "4" then "4425". Keep the full number only.
+    const last = acc[acc.length - 1] || '';
+    if (/^\d+$/.test(last) && /^\d+$/.test(w[0]) && w[0].length > last.length && w[0].startsWith(last)) acc = acc.slice(0, -1);
+    const c = acc.map(wordKey);
+    let k = Math.min(c.length, b.length);
+    while (k > 0 && !b.slice(0, k).every((v, j) => v === c[c.length - k + j])) k--;
+    acc = [...acc, ...w.slice(k)];
+  }
+  return collapseRepeats(acc.join(' '));
+}
+
 export function parse(text, ctx = {}) {
-  text = fixMixedNumbers(text);
+  text = fixMixedNumbers(collapseRepeats(text));
   const book = ctx.mode === 'ghar' ? 'ghar' : 'dukaan';
   const customers = ctx.customers || [];
   const phoneHit = findPhone(text);
