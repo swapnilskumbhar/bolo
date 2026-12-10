@@ -175,14 +175,16 @@
 
 <section id="usp">
   <h2>What's different</h2>
-  <p class="lede">Six things Bolo does that a typed khata app or a general voice assistant doesn't.</p>
+  <p class="lede">Eight things Bolo does that a typed khata app or a general voice assistant doesn't.</p>
   <div class="grid g2">
     <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every money entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> It waits for "haan". In quick mode, a sure entry saves after 3 seconds unless they say "nahi".</p></div></div>
     <div class="card usp"><div class="ic">2</div><div><h4>It asks one question instead of guessing</h4><p>Two customers called Ramesh? <span class="say">Kaunse Ramesh? Patil ya Sharma?</span> "300-400" said as a guess? <span class="say">Kitne rupaye?</span> "Imran 500"? <span class="say">Aapne diye ya aapko mile?</span></p></div></div>
     <div class="card usp"><div class="ic">3</div><div><h4>Understanding happens inside the app</h4><p>The phone's speech service turns voice into text, and that needs a connection. Everything after it runs inside the app: no server call, no cost per sentence. With no network, Bolo switches to big number buttons.</p></div></div>
     <div class="card usp"><div class="ic">4</div><div><h4>It knows how Indians say numbers</h4><p><span class="say">dedh sau</span>, <span class="say">saade teen hazaar</span>, <span class="say">2k</span>, <span class="say">1,25,000</span>, <span class="say">five zero zero zero</span>, <span class="say">charso pacchis</span>, <span class="say">दीडशे</span>.</p></div></div>
     <div class="card usp"><div class="ic">5</div><div><h4>Every number on this page comes from a test run</h4><p>238,419 test sentences in three sets. Over the last ten rounds of fixes, no sentence in the hand-checked or machine-built sets that passed before started failing.</p></div></div>
-    <div class="card usp"><div class="ic">6</div><div><h4>The khata is stored on the phone</h4><p>Three things can leave it: the text of an unclear sentence plus customer names (to the AI model), its audio (for a second listen), and the morning summary if cloud voice is on.</p></div></div>
+    <div class="card usp"><div class="ic">6</div><div><h4>The khata is stored on the phone</h4><p>Three things can leave it: the text of an unclear sentence plus customer names (to the AI model), its audio (for a second listen), and the morning and evening summaries if cloud voice is on.</p></div></div>
+    <div class="card usp"><div class="ic">7</div><div><h4>It keeps up with a rush</h4><p>Say several entries in one go: <span class="say">Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha</span> becomes three entries and one "haan". With <b>Lagataar sunna</b> on, Bolo listens again after every entry, no tap needed. At closing, <span class="say">din ka hisaab</span> reads out the day.</p></div></div>
+    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, one tap sends the customer the entry and their new balance. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
   </div>
 </section>
 
@@ -564,7 +566,7 @@
 
 <!-- Try it and the worked examples: these load the app's own parser -->
 <script type="module">
-import { trace } from '../js/parser.js';
+import { trace, splitEntries } from '../js/parser.js';
 import { decide } from '../js/decide.js';
 
 const CUSTOMERS = ['Ramesh Patil', 'Ramesh Sharma', 'Sunita', 'Imran', 'Pinky', 'Gupta Ji', 'Lakshmi'].map((name, i) => ({ id: 'c' + i, name }));
@@ -625,6 +627,7 @@ const CHIPS = [
   ['Digits one by one', 'Sunita Sunita ko paanch shunya shunya udhaar', 'dukaan'],
   ['Android echo', 'aaj 4 4425 ki bikri', 'dukaan'],
   ['Not money', 'aaj 42 degree garmi hai', 'dukaan'],
+  ['Two at once', 'Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha', 'dukaan'],
   ['Payment by UPI', 'Imran bhai ne 500 GPay kiye', 'dukaan'],
   ['Home book', 'bete ko 500 pocket money di', 'ghar'],
 ];
@@ -632,9 +635,14 @@ $('#tryChips').innerHTML = CHIPS.map(([label, s], i) => `<button data-i="${i}" t
 $('#tryChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [, s, book] = CHIPS[b.dataset.i]; $('#tryIn').value = s; $('#tryBook').value = book; tryIt(); });
 function tryIt() {
   const a = performance.now();
-  const { t, d } = run($('#tryIn').value, $('#tryBook').value);
+  const text = $('#tryIn').value, book = $('#tryBook').value;
+  const parts = splitEntries(text, { mode: book, customers: CUSTOMERS });
+  const out = parts
+    ? `<p class="small" style="margin:0 0 8px"><b>${parts.length} entries in one sentence.</b> Bolo reads them back together and saves them with one "haan".</p>` +
+      parts.map((p, i) => { const r = run(p.text, book); return `<div class="ex" style="margin:8px 0"><div class="head"><span class="t">Entry ${i + 1}</span></div>${stepsHtml(r.t, r.d)}</div>`; }).join('')
+    : (() => { const r = run(text, book); return stepsHtml(r.t, r.d); })();
   const ms = performance.now() - a;
-  $('#tryOut').innerHTML = stepsHtml(t, d) + `<p class="small" style="margin:8px 0 0">Understood in ${ms.toFixed(1)} ms in this browser, with no server call.</p>`;
+  $('#tryOut').innerHTML = out + `<p class="small" style="margin:8px 0 0">Understood in ${ms.toFixed(1)} ms in this browser, with no server call.</p>`;
 }
 $('#tryGo').addEventListener('click', tryIt);
 $('#tryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryIt(); });

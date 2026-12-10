@@ -851,6 +851,50 @@ export function mergePieces(pieces) {
 }
 
 /**
+ * Several entries in one breath: "Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha".
+ * Returns [{ text, result }, …] when the sentence holds two or more separate entries, else null.
+ * A part stands on its own only if it names a customer with an amount, or says a clear money word
+ * with an amount. Anything else stays with the part before it, so "4500 ki bikri, 3000 cash 1500 UPI"
+ * and "momos 500, Zomato 2k, auto 80" are still one entry each, and corrections are never split.
+ */
+const SPLIT_AT = /\s*(?:[,;।]|\s(?:aur|and|phir|fir|then|ani|aani|aur phir|आणि|और|फिर|अणि)\s)\s*/i;
+const MONEY_INTENTS = ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'];
+export function splitEntries(text, ctx = {}) {
+  const whole = parse(text, ctx);
+  if (whole.corrected || ['customer', 'fix', 'query', 'remind', 'undo', 'backup'].includes(whole.intent)) return null;
+  const parts = collapseRepeats(fixSpokenNumbers(String(text || ''))).split(SPLIT_AT).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const look = (s) => {
+    const r = parse(s, ctx);
+    const who = !!(r.person || r.candidates);
+    return {
+      s, r,
+      person: who && r.amount != null && !r.corrected,
+      // a clear sale / kharcha / payment of its own, not a guess from a bare amount
+      money: !who && r.amount != null && MONEY_INTENTS.includes(r.intent) && r.confidence >= 0.9,
+    };
+  };
+  // Join parts that can't stand alone to the part before them (or the first one after, at the start).
+  const segs = [];
+  let carry = [];
+  for (const x of parts.map(look)) {
+    if (x.person || x.money) { segs.push({ texts: [...carry, x.s], ...x }); carry = []; }
+    else if (segs.length) segs[segs.length - 1].texts.push(x.s);
+    else carry.push(x.s);
+  }
+  if (segs.length < 2) return null;
+  // Neighbouring kharcha / sale parts with no customer are items of one entry ("momos 500, auto 80").
+  const merged = [];
+  for (const x of segs) {
+    const prev = merged[merged.length - 1];
+    if (prev && !prev.person && !x.person && prev.r.intent === x.r.intent) prev.texts.push(...x.texts);
+    else merged.push({ ...x, texts: [...x.texts] });
+  }
+  if (merged.length < 2) return null;
+  return merged.map((x) => { const t = x.texts.join(', '); return { text: t, result: parse(t, ctx) }; });
+}
+
+/**
  * The same steps parse() takes, kept one by one, so the "how it works" page can show them.
  * Returns the text after each clean-up, the tokens (numbers marked), the person found, and the result.
  */
@@ -1007,6 +1051,13 @@ export function parse(text, ctx = {}) {
     result.intent = 'remind';
     usePerson(mention || weakMention);
     result.query = { all: words.some((t) => ['sab', 'sabko', 'sabhi', 'sare', 'sabka', 'everyone', 'everybody', 'al'].includes(t.c)) || !(mention || weakMention) };
+    result.confidence = 0.9;
+    return result;
+  }
+  // End of the day: "din ka hisaab", "shaam ka hisaab", "दिवसाचा हिशोब", "dukaan band", "close the day".
+  if (noAmount && /\b(din|sham|rat|dinbhar|divas|divasacha|divsacha)\b.*\b(hisab|hishob|hisob|hishab|summary|report)\b|\bduka?n band\b|\bclose (the )?da[iy]\b|\bend of (the )?da[iy]\b|\bdin khatam\b/.test(S)) {
+    result.intent = 'query';
+    result.query = { type: 'brief', period: 'today', night: true, category: null, days: null };
     result.confidence = 0.9;
     return result;
   }

@@ -181,3 +181,23 @@ main { padding: 0 16px 24px; }
 .autobar.run i { width: 100%; transition: width 3s linear; }
 .autonote { margin: 4px 0 0; }
 .mic { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* mobile number right on the saved card, for the WhatsApp parchi */
+.phoneform { margin: 10px 0 6px; padding: 12px; border: 1px dashed var(--brand); border-radius: 12px; background: var(--brand-soft); }
+.phoneform label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+.phoneform .row { display: flex; gap: 8px; }
+.phoneform input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
+.phoneform .linkbtn { margin-top: 6px; }
+/* several entries said together */
+.multi { margin: 8px 0 10px; padding-left: 0; list-style: none; }
+.multi li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; font-weight: 600; }
+.multi li span { margin-right: 4px; }
+/* hands-free (rush hour) toggle under the mic */
+.hfbtn { display: block; margin: 10px auto 0; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
+.hfbtn.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.hfbtn.hidden { display: none; }
+/* end of the day */
+.nightbtn { display: block; margin: 8px 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--brand); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.nightgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.nightgrid div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.nightgrid small { display: block; color: var(--muted); font-size: .8rem; }
+.nightgrid b { font-size: 1.15rem; }

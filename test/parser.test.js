@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, transliterate, yesNo, readAmount, matchOption, readDirection, mergePieces, collapseRepeats } from '../public/js/parser.js';
+import { parse, transliterate, yesNo, readAmount, matchOption, readDirection, mergePieces, collapseRepeats, splitEntries } from '../public/js/parser.js';
 
 const customers = [
   { id: 'c1', name: 'Ramesh Patil' },
@@ -342,4 +342,29 @@ test('home income, family and corrections of the person', () => {
   assert.equal(P('Imran ne udhaar ke 1500 wapas kiye').intent, 'payment_received');
   assert.equal(P('Sunita ko 400 udhaar, nahi nahi Pinky ko').person?.name, 'Pinky');
   assert.equal(P('galle se 6560 bank me daale').intent, 'cash_out');
+});
+
+test('several entries in one breath are split; one entry stays one', () => {
+  const S = (t, mode = 'dukaan') => splitEntries(t, { mode, customers });
+  const a = S('Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha');
+  assert.equal(a.length, 3);
+  assert.deepEqual(a.map((x) => [x.result.intent, x.result.amount]), [['credit_given', 300], ['payment_received', 500], ['expense', 20]]);
+  assert.equal(a[1].result.person.name, 'Imran');
+  // the extra words stay with their entry
+  assert.equal(S('Sunita ko 300 udhaar, 2 kilo cheeni aur Imran ne 500 diye')[0].text, 'Sunita ko 300 udhaar, 2 kilo cheeni');
+  // not split: one sale with a cash/UPI split, one home expense with items, a correction, an English number
+  assert.equal(S('Aaj 4500 ki bikri, 3000 cash 1500 PhonePe'), null);
+  assert.equal(S('Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'ghar'), null);
+  assert.equal(S('Sunita ko 400 udhaar, nahi nahi Imran ko 400 udhaar'), null);
+  assert.equal(S('seven hundred and fifty rupees credit to Sunita'), null);
+  assert.equal(S('Sunita ko 300 udhaar'), null);
+});
+
+test('end of the day phrases open the day summary', () => {
+  for (const s of ['din ka hisaab', 'shaam ka hisaab batao', 'दिन का हिसाब', 'dukaan band kar raha hoon', 'close the day']) {
+    const r = P(s);
+    assert.equal(r.intent, 'query', s);
+    assert.equal(r.query.night, true, s);
+  }
+  assert.equal(P('kiska 15 din se zyada baaki hai').query.night, undefined);
 });

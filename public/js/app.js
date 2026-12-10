@@ -1,7 +1,7 @@
 // Bolo app: the voice loop (speak -> read back -> "Sahi hai?" -> haan/nahi),
 // follow-up questions, the button fallback, and the khata / record screens.
-import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, formatINR as R } from './parser.js';
-import { createStore, createShops, partsOf } from './store.js';
+import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
+import { createStore, createShops, partsOf, normalizePhone } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, isIOS, unlockAudio, dbg, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
@@ -27,6 +27,10 @@ const ui = { book: pref('bolo.book', 'dukaan'), lang: pref('bolo.lang', 'hi-IN')
 let ai = { available: false, model: null, stt: false, tts: false };
 let pending = null; // entry waiting for "Sahi hai?"
 let ask = null; // follow-up question waiting for an answer
+let phoneAsk = null; // { id, entryId, tries }: waiting for a customer's mobile number after an entry
+let queue = []; // entries said in one breath that still need a question, handled one after another
+let handsFree = false; // rush mode: listen again after every entry, no tap needed
+let hfQuiet = 0; // silent listens in a row while hands-free
 let failures = 0;
 let hearAgainUsed = false; // "Ek baar phir boliye" is asked at most once per sentence
 let chromeMissedVoiced = 0; // Chrome heard nothing although the recording had speech
@@ -44,7 +48,7 @@ const EXAMPLES = {
   dukaan: ['Ramesh ko 460 udhaar diya', 'Sunita ne 200 Paytm kiye', 'Imran ke 500 cash aa gaye', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe',
     'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do',
     'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao',
-    'Galle mein 3150 hain', 'Aaj ka haal batao', 'Sunita wali entry 300 nahi 350 thi', 'Galle se 500 nikale', 'Backup bhejo'],
+    'Galle mein 3150 hain', 'Din ka hisaab', 'Sunita ko 300 udhaar, Imran ne 500 diye', 'Aaj ka haal batao', 'Sunita wali entry 300 nahi 350 thi', 'Galle se 500 nikale', 'Backup bhejo'],
   ghar: ['Aaj ka haal batao','Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
     'Is mahine Zomato pe kitna gaya?', 'Last wala hata do'],
 };
@@ -60,6 +64,23 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
 
   // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
   if (listen && lastViaVoice && canListen() && navigator.onLine && !isIOS()) startListening();
+  else keepListening();
+}
+
+/* ------------------------------ hands-free (rush hour) ------------------------------ */
+// After each entry Bolo listens again by itself. "Bas" / "ruko", a mic tap, or five silent listens (about 40 s) stop it.
+const HF_STOP = /^\s*(bas|bas karo|band karo|band|ruko|ruk jao|stop|ho gaya|khatam|बस|रुको|बंद करो|थांबा)\s*[.!]?\s*$/i;
+function keepListening() {
+  if (!handsFree) return;
+  setTimeout(() => { if (handsFree && !listening && !pending && !ask && !phoneAsk && !queue.length) startListening(); }, 450);
+}
+function setHandsFree(on, msg) {
+  handsFree = on; hfQuiet = 0;
+  const b = $('#handsFree');
+  b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+  b.innerHTML = `🔁 Lagataar sunna: <b>${on ? 'chalu' : 'band'}</b>`;
+  if (on) { lastViaVoice = true; say(msg || 'Lagataar sunna chalu. Ek ke baad ek boliye. Rokna ho toh "bas" boliye.'); }
+  else { listening?.abort(); if (msg) { lastViaVoice = false; say(msg); } }
 }
 
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
@@ -77,8 +98,11 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
     if (ct && yesNo(ct).answer) text = ct;
   }
   showLive(text);
+  if (viaVoice) hfQuiet = 0;
+  if (handsFree && !pending && !ask && HF_STOP.test(text)) return setHandsFree(false, 'Theek hai, lagataar sunna band.');
   if (pending) return handleConfirmReply(text);
   if (ask) return handleAnswer(text);
+  if (phoneAsk && handlePhoneReply(text)) return;
   return handleCommand(text, alts, recording, source);
 }
 
@@ -122,6 +146,9 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   }
   hearAgainUsed = false;
   if (lastViaVoice) r.logId = logHeard(best, alts, r, source);
+  // Several entries in one breath: "Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha".
+  const many = splitEntries(best, ctx());
+  if (many) return startMany(many.map((x) => ({ ...x.result, logId: r.logId })));
   // Spoken input is messier than typed, so it goes to the AI sooner.
   // AI only when the offline parser can't build the entry itself (most sentences never reach it).
   if (needsAI(r) && ai.available && takeCloudCredit(localStorage, 'ai', AI_PER_DAY).ok) {
@@ -225,7 +252,7 @@ function handleAnswer(text, optionIndex = null) {
 
 function cancelAll(msg) {
   clearAuto();
-  pending = null; ask = null;
+  pending = null; ask = null; phoneAsk = null; queue = [];
   renderCard(null);
   if (msg) say(msg);
 }
@@ -292,13 +319,63 @@ function shortReadback(e) {
 let autoTimer = null;
 function clearAuto() { clearTimeout(autoTimer); autoTimer = null; $('#card .autobar')?.remove(); }
 
-function confirmEntry(e) {
+/** Fill in the book, the cash/UPI default and the "is this amount too big?" check. */
+function prepEntry(e) {
   e.book = ui.book;
   if (GALLA_ONLY.includes(e.intent)) { e.mode = 'cash'; e.splits = null; e.person = null; }
   if (!e.splits?.length && !['cash', 'upi'].includes(e.mode) && e.intent !== 'credit_given') { e.mode = 'cash'; e.modeDefaulted = true; }
   if (e.intent === 'credit_given') e.mode = null;
   const usual = store.usualAmount(ui.book);
   e.bigCheck = e.intent !== 'income' && !GALLA_ONLY.includes(e.intent) && usual && e.amount >= 10 * usual && e.amount >= 5000 && !e.bigOk ? { alt: Math.round(e.amount / 10) } : null;
+  return e;
+}
+
+/* ------------------------------ several entries in one breath ------------------------------ */
+/**
+ * The complete ones are read back together and saved with one "haan". Any that need a question
+ * (which Ramesh? which way?) or look too big are asked one by one afterwards.
+ */
+function startMany(list) {
+  const ready = [], later = [];
+  for (const e of list) {
+    if (isMoney(e.intent) && !needQuestion(e) && !prepEntry(e).bigCheck) ready.push(e); else later.push(e);
+  }
+  queue = later;
+  if (ready.length < 2) { queue = [...ready, ...later].slice(1); return route([...ready, ...later][0]); }
+  pending = { kind: 'multi', entries: ready };
+  ask = null;
+  clearAuto();
+  const lines = ready.map((e) => shortReadback(e).replace(/ Sahi\?$/, ''));
+  renderCard(`<div class="card-head"><span class="badge">🧾 ${ready.length} entries</span><button class="x" data-act="cancel" aria-label="Band karo">✕</button></div>` +
+    `<ol class="multi">${ready.map((e, i) => `<li><span>${ICON[e.intent] || '🧾'}</span> ${esc(lines[i])}</li>`).join('')}</ol>` +
+    (later.length ? `<p class="muted">Iske baad ${later.length} aur: ${later.map((e) => esc(e.person?.name || e.candidates?.[0]?.name || LABEL[e.intent] || 'entry')).join(', ')} (ek sawaal poochhunga)</p>` : '') +
+    '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sab sahi</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
+  say(`${ready.length} entries. ${lines.join('. ')}. Sahi hai?`, { listen: true });
+}
+
+function commitMany() {
+  const saved = pending.entries.map((e) => store.add(e));
+  pending = null;
+  failures = 0;
+  renderAll();
+  toast(`✓ ${saved.length} entries likh di`, true);
+  const parchi = saved.filter((e) => e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received'));
+  // Parchi buttons for those with a number; one short line for those without (tap a name to add it).
+  const withNo = parchi.filter((e) => store.customer(e.personId)?.phone);
+  const noNum = parchi.filter((e) => !store.customer(e.personId)?.phone);
+  showInfo('✓', `Likh diya: ${saved.map(describe).join(' / ')}`, withNo.map(parchiButton).join('') +
+    (noNum.length ? `<p class="muted">Number nahi hai: ${noNum.map((e) => `<button class="linkbtn" data-act="cust-open" data-id="${e.personId}">${esc(store.customer(e.personId).name)}</button>`).join(', ')}. Naam dabakar number jodiye, phir parchi seedha jayegi.</p>` : ''));
+  return say(`Likh diya, ${saved.length} entries.`);
+}
+
+/** After a save, the next entry from the same sentence, if any. */
+function nextInQueue() {
+  if (!queue.length || pending || ask) return;
+  route(queue.shift());
+}
+
+function confirmEntry(e) {
+  prepEntry(e);
   pending = e;
   ask = null;
   clearAuto();
@@ -335,8 +412,8 @@ function applyFix(e, text) {
 function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
-  if (pending.kind === 'customer' || pending.kind === 'fix') {
-    if (yn.answer === 'no') return cancelAll('Theek hai, kuch nahi badla.');
+  if (pending.kind === 'customer' || pending.kind === 'fix' || pending.kind === 'multi') {
+    if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.');
     pending = null;
     return handleCommand(text);
   }
@@ -355,16 +432,25 @@ function commit() {
   clearAuto();
   if (pending.kind === 'customer') return commitCustomer();
   if (pending.kind === 'fix') return commitFix();
+  if (pending.kind === 'multi') { commitMany().then(nextInQueue); return; }
   labelHeard(pending);
   const e = store.add(pending);
   pending = null;
   failures = 0;
   renderAll();
   toast(`✓ Likh diya: ${describe(e)}`, true);
-  // "Chhote jawab": a chime instead of a spoken sentence after every save.
-  const tell = (t) => { if (opt.short()) { chime(); $('#hint').textContent = t; } else say(t); };
+  // "Chhote jawab": a chime instead of a spoken sentence after every save. Then the next entry, if one was said.
+  const tell = (t) => { if (opt.short()) { chime(); $('#hint').textContent = t; nextInQueue(); keepListening(); } else say(t).then(nextInQueue); };
   if (e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received')) {
+    const c = store.customer(e.personId);
     showInfo('✓', `Likh diya: ${describe(e)}`, parchiButton(e));
+    // First entry for someone with no number: ask for it once, so the parchi can go to their WhatsApp.
+    if (c && !c.phone && !askedPhone(c.id) && !queue.length) {
+      markAskedPhone(c.id);
+      phoneAsk = { id: c.id, entryId: e.id, tries: 0 };
+      say(`${afterSave(e)} ${c.name} ka mobile number boliye, toh parchi seedha WhatsApp pe jayegi. Ya "baad mein" boliye.`, { listen: true });
+      return;
+    }
     tell(opt.short() ? afterSave(e) : `${afterSave(e)} Parchi bhejne ka button neeche hai.`);
     return;
   }
@@ -542,6 +628,7 @@ function renderCust() {
     body = '<form class="cform" data-form="cust" novalidate>' +
       `<label>Naam<input name="name" value="${esc(name)}" maxlength="40" autocomplete="off" placeholder="Jaise: Raju Yadav"></label>` +
       `<label>Mobile (WhatsApp ke liye)<input name="phone" value="${esc(fmtPhone(phone) || phone)}" inputmode="tel" maxlength="16" autocomplete="off" placeholder="98765 43210"></label>` +
+      (canPickContact() ? '<button type="button" class="linkbtn" data-cs="contact">📇 Phone ke contacts se chuno</button>' : '') +
       (s.error ? `<p class="warn">${esc(s.error)}</p>` : '') +
       `<div class="actions"><button class="btn yes">✓ Save</button>${back()}</div></form>`;
   } else if (s.mode === 'view') {
@@ -597,6 +684,17 @@ function onCustClick(ev) {
   const k = b.dataset.cs;
   const id = cust.id;
   if (k === 'close') return closeCust();
+  if (k === 'contact') {
+    const f = $('#cust form');
+    const typed = { name: f?.elements.name.value || '', phone: f?.elements.phone.value || '' };
+    pickContact().then((c) => {
+      if (!c || !cust) return;
+      cust.prefill = { name: typed.name.trim() || c.name, phone: c.phone || typed.phone };
+      cust.error = c.phone ? null : 'Is contact mein mobile number nahi mila.';
+      renderCust();
+    });
+    return;
+  }
   if (k === 'view') cust = { mode: 'view', id };
   else if (k === 'edit') cust = { mode: 'form', id };
   else if (k === 'merge') cust = { mode: 'merge', id };
@@ -650,8 +748,76 @@ function parchiLink(e) {
 
 function parchiButton(e) {
   const c = store.customer(e.personId);
-  return `<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko parchi bhejo</a>` +
-    (c.phone ? '' : `<p class="muted">${esc(c.name)} ka number nahi hai, WhatsApp mein contact chunna padega. <button class="linkbtn" data-act="cust-open" data-id="${c.id}">Number jodo</button></p>`);
+  if (c.phone) return `<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko parchi bhejo</a>`;
+  // No number yet: add it right here (typed, spoken, or from the phone's contacts), then the parchi goes straight to them.
+  return `<form class="phoneform" data-form="phone" data-id="${c.id}" data-entry="${e.id}" novalidate>` +
+      `<label>${esc(c.name)} ka mobile number (WhatsApp parchi ke liye)</label>` +
+      `<div class="row"><input name="phone" inputmode="tel" maxlength="16" autocomplete="off" placeholder="98765 43210">` +
+      '<button class="btn yes sm">Save</button></div>' +
+      (canPickContact() ? `<button type="button" class="linkbtn" data-act="phone-contact" data-id="${c.id}" data-entry="${e.id}">📇 Phone ke contacts se chuno</button>` : '') +
+    '</form>' +
+    `<a class="linkbtn" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">Number ke bina bhejo (WhatsApp mein contact chunna padega)</a>`;
+}
+
+/* ------------------------------ customer mobile numbers ------------------------------ */
+const ASKED_KEY = 'bolo.askedPhone';
+const canPickContact = () => 'contacts' in navigator && 'ContactsManager' in window;
+/** A mobile number in what was said or typed: "98765 43210", "nau aath saat…", "+91-98765-43210". */
+function phoneFrom(text) {
+  const t = fixSpokenNumbers(String(text || ''));
+  return findPhone(t)?.phone || normalizePhone(t.replace(/[^\d+]/g, '')) || null;
+}
+function askedList() { try { return JSON.parse(localStorage.getItem(ASKED_KEY) || '[]'); } catch { return []; } }
+function askedPhone(id) { return askedList().includes(id); }
+function markAskedPhone(id) { const a = askedList(); if (!a.includes(id)) { a.push(id); setPref(ASKED_KEY, JSON.stringify(a.slice(-500))); } }
+
+/** Pick a contact from the phone (Android Chrome). Returns { name, phone } or null. */
+async function pickContact() {
+  try {
+    const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+    if (!c) return null;
+    return { name: (c.name || [])[0] || '', phone: (c.tel || []).map((t) => normalizePhone(t)).find(Boolean) || '' };
+  } catch { return null; }
+}
+
+/** Save a number for a customer, then show the parchi button that now goes straight to them. */
+function savePhoneFor(id, entryId, phone) {
+  const r = store.updateCustomer(id, { phone });
+  if (r.error) return r;
+  phoneAsk = null;
+  renderAll();
+  const e = store.entry(entryId);
+  if (e) showInfo('📞', `${r.customer.name} ka number save: ${fmtPhone(r.customer.phone)}`, parchiButton(e));
+  else toast(`✓ ${r.customer.name} ka number save: ${fmtPhone(r.customer.phone)}`);
+  return r;
+}
+
+/** Bolo asked for a number after an entry. Returns true if this reply was about that. */
+function handlePhoneReply(text) {
+  const { id, entryId } = phoneAsk;
+  const c = store.customer(id);
+  if (!c) { phoneAsk = null; return false; }
+  const ph = phoneFrom(text);
+  if (ph) {
+    savePhoneFor(id, entryId, ph);
+    say(`${c.name} ka number ${sayDigits(ph)} save. Ab parchi ka button dabaiye.`);
+    return true;
+  }
+  const t = text.toLowerCase();
+  if (yesNo(text).answer === 'no' || /baad|later|skip|chhodo|rehne|nahi pata|pata nahi|बाद|नंतर|नको/.test(t)) {
+    phoneAsk = null;
+    say('Theek hai, baad mein jod lenge.');
+    return true;
+  }
+  // Only digits, but not a valid number (9 digits heard): ask once more. Anything with words is a new sentence.
+  const onlyDigits = /^[\d\s+\-().,]+$/.test(fixSpokenNumbers(text).replace(/\b(number|mera|uska|iska|hai|ka|ki)\b/gi, '').trim());
+  if (onlyDigits && phoneAsk.tries < 1) {
+    phoneAsk.tries++;
+    say('Number 10 digit ka hona chahiye. Phir se boliye.', { listen: true });
+    return true;
+  }
+  phoneAsk = null; // something else: treat it as a new sentence
+  return false;
 }
 
 /* ------------------------------ galla milan (cash count) ------------------------------ */
@@ -714,6 +880,47 @@ function showBriefing(speakNow) {
 
 }
 
+/* ------------------------------ end of the day ------------------------------ */
+/** The day in a few spoken lines: sales, udhaar vs wasooli, spending, the galla, and who to collect from tomorrow. */
+function nightSummary() {
+  const [today] = store.periodRange('today');
+  if (ui.book === 'ghar') {
+    const t = store.totals(today, Infinity, 'ghar');
+    const top = Object.entries(t.byCategory).sort((a, b) => b[1] - a[1])[0];
+    const m = store.totals(store.periodRange('month')[0], Infinity, 'ghar');
+    const text = t.expense
+      ? `Aaj ka hisaab. Kharcha ${R(t.expense)} rupaye${top ? `, sabse zyada ${CAT_WORD[top[0]] || top[0]} pe ${R(top[1])}` : ''}. Is mahine ab tak ${R(m.expense)}.`
+      : `Aaj koi kharcha nahi likha. Is mahine ab tak ${R(m.expense)}.`;
+    return { text, tiles: [['Aaj kharcha', t.expense], ['Is mahine', m.expense]], collect: [] };
+  }
+  const t = store.totals(today, Infinity, 'dukaan');
+  const parts = [t.sale ? `Aaj bikri ${R(t.sale)} rupaye${t.saleUpi && t.saleCash ? `, ${R(t.saleCash)} cash aur ${R(t.saleUpi)} UPI` : t.saleUpi ? ', sab UPI' : ''}` : 'Aaj koi bikri nahi likhi'];
+  if (t.credit || t.collected) parts.push(`Udhaar diya ${R(t.credit)}, wasooli ${R(t.collected)}`);
+  if (t.expense + t.purchase) parts.push(`Kharcha aur maal ${R(t.expense + t.purchase)}`);
+  const check = store.cashChecks(today).list[0];
+  const galla = store.galla();
+  if (check) parts.push(check.diff === 0 ? 'Galla barabar mila' : `Galla ${R(Math.abs(check.diff))} rupaye ${check.diff < 0 ? 'kam' : 'zyada'} mila`);
+  else parts.push(`Galle mein ${R(galla)} hone chahiye. Gin kar boliye, jaise "galle mein ${R(galla)} hain"`);
+  const collect = store.dues().slice(0, 3);
+  if (collect.length) parts.push(`Kal inse wasooli: ${collect.map((c) => `${c.name} ${R(c.balance)}`).join(', ')}`);
+  return {
+    text: `${parts.join('. ')}.`,
+    tiles: [['Bikri', t.sale], ['Udhaar diya', t.credit], ['Wasooli', t.collected], [check ? 'Galla (gina)' : 'Galla (hona chahiye)', check ? check.counted : galla]],
+    collect,
+  };
+}
+
+function showNight(speakNow) {
+  const n = nightSummary();
+  const tiles = `<div class="nightgrid">${n.tiles.map(([k, v]) => `<div><small>${esc(k)}</small><b>₹${R(v)}</b></div>`).join('')}</div>`;
+  const list = n.collect.map((c) => `<div class="row"><span>${esc(c.name)} <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : 'aaj'}</small></span>` +
+    `<b class="due">₹${R(c.balance)}</b><a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a></div>`).join('');
+  renderCard(`<div class="card-head"><span class="badge info">🌙 Din ka hisaab</span><button class="x" data-act="close" aria-label="Band karo">✕</button></div>` +
+    tiles + `<p class="say">${esc(n.text)}</p>${list ? `<h4>Kal inse wasooli</h4>${list}` : ''}` +
+    '<button class="btn ghost" data-act="night-speak">🔊 Suno</button>' + backupNudge());
+  if (speakNow) say(n.text, { cloud: 'prefer' });
+}
+
 function doRemind(r) {
   const dues = store.dues();
   if (r.person?.id) {
@@ -732,7 +939,8 @@ function answerQuery(r) {
   const periodWord = { today: 'Aaj', yesterday: 'Kal', week: 'Is hafte', month: 'Is mahine' }[q.period] || 'Aaj';
   const [from, to] = store.periodRange(q.period);
   let text, big = null, extra = '';
-  if (q.type === 'brief') { failures = 0; return showBriefing(true); }
+  // "Aaj ka haal": the morning briefing before 5 pm, the end-of-day summary after. "Din ka hisaab" is always the summary.
+  if (q.type === 'brief') { failures = 0; return q.night || new Date().getHours() >= 17 ? showNight(true) : showBriefing(true); }
   if (q.type === 'cash') {
     big = store.galla();
     const t = store.totals(...store.periodRange('today'), 'dukaan');
@@ -1136,7 +1344,11 @@ function setMic(state) {
 function setBusy(b, msg = 'Samajh raha hoon…') { $('#mic').classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
 
 async function startListening() {
-  if (listening) { listening.stop(); return; }
+  if (listening) {
+    // A tap while hands-free means "stop listening for now".
+    if (handsFree) { setHandsFree(false); $('#hint').textContent = 'Lagataar sunna band. Mic dabakar boliye.'; return; }
+    listening.stop(); return;
+  }
   stopSpeaking();
   if (!navigator.onLine) { openPad(); $('#hint').textContent = 'Internet nahi hai. Button se likhiye, sab save hoga.'; return; }
   if (!canListen()) {
@@ -1183,11 +1395,19 @@ async function startListening() {
     if (err.code === 'audio-capture' && record) { setPref('bolo.recMode', 'seq'); $('#hint').textContent = 'Mic phir se dabaiye.'; return; }
     if (err.code === 'no-speech') {
       if (waitingReply) { $('#hint').textContent = 'Haan ya Nahi dabaiye, ya mic dabakar boliye.'; return; }
+      // Hands-free: a quiet moment between customers is normal. Listen again; stop after five in a row.
+      if (handsFree) {
+        if (++hfQuiet >= 5) return setHandsFree(false, 'Kaafi der se kuch nahi suna, lagataar sunna band kiya.');
+        $('#hint').textContent = 'Sun raha hoon… (rokne ke liye "bas" boliye)';
+        return keepListening();
+      }
       failures++;
       if (failures >= 2) { openPad(); say('Shor zyada hai? Button se likh dijiye.'); } else say('Kuch sunai nahi diya. Phir se boliye.');
     } else if (err.code === 'not-allowed') {
+      if (handsFree) setHandsFree(false);
       $('#hint').textContent = 'Mic ki permission nahi mili. Neeche likhiye ya button se likhiye.';
     } else if (err.code === 'network') {
+      if (handsFree) setHandsFree(false);
       openPad(); $('#hint').textContent = 'Internet kamzor hai. Button se likhiye, sab save hoga.';
     } else {
       $('#hint').textContent = 'Mic chalu nahi hua. Phir se dabaiye.';
@@ -1543,6 +1763,9 @@ function bind() {
     if (b) { pending = null; ask = null; handleText(b.textContent, false); }
   });
   $('#padOpen').addEventListener('click', openPad);
+  // Hands-free needs listening without a tap, which iPhone Safari doesn't allow.
+  if (canListen() && !isIOS()) $('#handsFree').classList.remove('hidden');
+  $('#handsFree').addEventListener('click', () => setHandsFree(!handsFree));
   $('#bookSwitch').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-book]');
     if (!b) return;
@@ -1583,6 +1806,12 @@ function bind() {
       ask.entry.person = { id: c.id, name: c.name };
       const entry = ask.entry; ask = null; route(entry);
     } else if (act === 'brief-speak') { lastViaVoice = false; say(briefingText(), { cloud: 'prefer' }); }
+    else if (act === 'night-speak') { lastViaVoice = false; say(nightSummary().text, { cloud: 'prefer' }); }
+    else if (act === 'night') { lastViaVoice = false; showNight(true); }
+    else if (act === 'phone-contact') {
+      const { id, entry } = a.dataset;
+      pickContact().then((c) => { if (c?.phone) savePhoneFor(id, entry, c.phone); else if (c) toast('Is contact mein mobile number nahi mila'); });
+    }
     else if (act === 'cust-new') openCustomerForm();
     else if (act === 'cust-open') openCustomer(a.dataset.id);
     else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
@@ -1604,6 +1833,13 @@ function bind() {
     if (!f) return;
     ev.preventDefault();
     if (f.dataset.form === 'cust') { if (cust) saveCustForm(f); return; }
+    if (f.dataset.form === 'phone') {
+      const ph = normalizePhone(f.elements.phone.value);
+      if (!ph) { f.querySelector('input').setCustomValidity('x'); f.querySelector('label').textContent = CUST_ERR.phone(); return; }
+      stopSpeaking(); listening?.abort();
+      savePhoneFor(f.dataset.id, f.dataset.entry, ph);
+      return;
+    }
     if (f.dataset.form === 'entry') { if (ent) saveEntryForm(f); return; }
     if (f.dataset.form === 'opening') { const a = readAmount(f.querySelector('input').value); if (a != null) doOpening(a); return; }
     const v = f.querySelector('input').value.trim();
