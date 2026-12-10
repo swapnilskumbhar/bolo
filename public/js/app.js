@@ -2,7 +2,7 @@
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
-import { listenOnce, speak, stopSpeaking, canListen, isIOS, unlockAudio, dbg, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
+import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, dbg, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
@@ -63,7 +63,7 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
   await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
   // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
-  if (listen && lastViaVoice && canListen() && navigator.onLine && !isIOS()) startListening();
+  if (listen && lastViaVoice && canListen() && (navigator.onLine || isNative()) && !isIOS()) startListening();
   else keepListening();
 }
 
@@ -1350,7 +1350,8 @@ async function startListening() {
     listening.stop(); return;
   }
   stopSpeaking();
-  if (!navigator.onLine) { openPad(); $('#hint').textContent = 'Internet nahi hai. Button se likhiye, sab save hoga.'; return; }
+  // No internet: the website's voice can't work, so buttons. The Android app still tries (its recognizer may work offline).
+  if (!navigator.onLine && !isNative()) { openPad(); $('#hint').textContent = 'Internet nahi hai. Button se likhiye, sab save hoga.'; return; }
   if (!canListen()) {
     // No free recognition in this browser (Firefox, some iPhones): use the cloud if it is set up.
     if (ai.stt && canRecord()) return cloudListen();
@@ -1899,7 +1900,9 @@ checkAI();
   if (pref('bolo.briefDay', '') !== today) { setPref('bolo.briefDay', today); showBriefing(false); }
 }
 if (!canListen()) $('#hint').textContent = 'Voice ke liye Chrome kholiye. Tab tak neeche likh kar ya button se chalaiye.';
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Offline cache for the website. Not inside the Android app: its files are already on the phone, and a
+// service worker there could keep serving old files after an app update.
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Small hook so the demo can be driven from tests or the console.
 window.bolo = { handleText, store };

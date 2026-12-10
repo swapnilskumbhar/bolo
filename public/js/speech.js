@@ -9,7 +9,14 @@ import { mergePieces } from './parser.js';
 
 const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
-export const canListen = () => !!Rec;
+// Inside the Android app (Capacitor, ../native), hearing and speaking use Android's own engines,
+// which can work without internet when the phone has the language pack. The website is unchanged.
+const CAP = globalThis.Capacitor;
+export const isNative = () => !!CAP?.isNativePlatform?.();
+const NativeSR = isNative() ? CAP.registerPlugin('SpeechRecognition') : null;
+const NativeTTS = isNative() ? CAP.registerPlugin('TextToSpeech') : null;
+
+export const canListen = () => !!NativeSR || !!Rec;
 // iPhone/iPad Safari: recognition is less reliable (continuous mode repeats words, and after a stop
 // or abort it sometimes never fires onend). We guard against both below.
 const NAV = globalThis.navigator || {};
@@ -30,8 +37,9 @@ export function dbg(msg) {
   const box = globalThis.document?.getElementById('dbg');
   if (box) { box.textContent = (line + '\n' + box.textContent).slice(0, 4000); }
 }
-export const canSpeak = () => 'speechSynthesis' in globalThis;
-export const canRecord = () => !!(globalThis.MediaRecorder && globalThis.navigator?.mediaDevices?.getUserMedia);
+export const canSpeak = () => !!NativeTTS || 'speechSynthesis' in globalThis;
+// In the Android app the recognizer owns the mic, so no parallel recording for the cloud.
+export const canRecord = () => !NativeSR && !!(globalThis.MediaRecorder && globalThis.navigator?.mediaDevices?.getUserMedia);
 
 /* ------------------------------ recording ------------------------------ */
 
@@ -97,7 +105,63 @@ export function startRecorder({ autoStop = false, silenceMs = 1500, maxMs = 2000
  */
 // quickStop(text) may return a shorter wait (ms) for what was heard so far: a plain "haan" needs no
 // 1.5 s of silence before Bolo acts. Without it, the usual silence rule applies.
+/**
+ * listenOnce for the Android app: Android's SpeechRecognizer through the Capacitor plugin.
+ * Same promise shape as the web version (resolves the text, .alternatives, .stop(), .abort()).
+ * The plugin reports live text as "partialResults"; the final words come just after it says
+ * "stopped", so we wait a moment for them before finishing.
+ */
+function listenNative({ lang, onInterim, onStart, silenceMs, maxMs, quickStop }) {
+  let stopNow = () => {}, abortNow = () => {};
+  const promise = new Promise((resolve, reject) => {
+    let heard = '', alts = [], settled = false, silence = null, grace = null, ended = false;
+    const handles = [];
+    const cleanup = () => { clearTimeout(silence); clearTimeout(hard); clearTimeout(grace); handles.forEach((h) => h?.remove?.()); };
+    const finish = (code) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      dbg('native mic: done "' + heard + '"' + (code ? ' ' + code : ''));
+      if (!code && heard.trim()) { promise.alternatives = alts; resolve(heard.trim()); return; }
+      const e = new Error(code || 'no speech'); e.code = code || 'no-speech'; reject(e);
+    };
+    const endSoon = (ms) => { clearTimeout(grace); grace = setTimeout(() => finish(), ms); };
+    stopNow = () => { ended = true; NativeSR.stop().catch(() => {}); endSoon(900); };
+    abortNow = () => { NativeSR.stop().catch(() => {}); finish('aborted'); };
+    const hard = setTimeout(stopNow, maxMs);
+    (async () => {
+      try {
+        const perm = await NativeSR.checkPermissions();
+        if (perm.speechRecognition !== 'granted' && (await NativeSR.requestPermissions()).speechRecognition !== 'granted') return finish('not-allowed');
+        handles.push(await NativeSR.addListener('partialResults', (d) => {
+          const m = (d?.matches || []).filter(Boolean);
+          if (!m.length || settled) return;
+          heard = mergePieces([m[0]]); alts = m; onInterim(heard);
+          if (ended) return endSoon(150); // the final words, after the recognizer stopped
+          clearTimeout(silence);
+          silence = setTimeout(stopNow, quickStop?.(heard) ?? silenceMs);
+        }));
+        handles.push(await NativeSR.addListener('listeningState', (d) => {
+          if (d?.status === 'started') onStart();
+          if (d?.status === 'stopped') { ended = true; endSoon(900); }
+        }));
+        await NativeSR.start({ language: lang, maxResults: 4, partialResults: true, popup: false });
+        dbg('native mic: started ' + lang);
+      } catch (err) {
+        const msg = String(err?.message || err);
+        dbg('native mic: error ' + msg);
+        finish(/permission/i.test(msg) ? 'not-allowed' : 'busy');
+      }
+    })();
+  });
+  promise.recording = Promise.resolve(null);
+  promise.stop = () => stopNow();
+  promise.abort = () => abortNow();
+  return promise;
+}
+
 export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () => {}, silenceMs = 1500, maxMs = 20000, record = false, quickStop = null } = {}) {
+  if (NativeSR) return listenNative({ lang, onInterim, onStart, silenceMs, maxMs, quickStop });
   let rec;
   let stopNow = () => {}, abortNow = () => {};
   const recorder = record ? startRecorder({ maxMs: maxMs + 1000 }) : null;
@@ -387,6 +451,11 @@ export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {})
   if (!text) return;
   if (NOSPEAK) { dbg('voice: skipped (?nospeak)'); return; }
   stopSpeaking();
+  // Android app: the phone's own text-to-speech engine (works offline with the Hindi voice installed).
+  if (NativeTTS) {
+    try { dbg('voice: native "' + text.slice(0, 30) + '"'); await NativeTTS.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' }); return; }
+    catch (e) { dbg('voice: native failed ' + (e?.message || e)); return; }
+  }
   const useCloud = cloud.url && (mode === 'prefer' || (mode === 'auto' && !hasLocalVoice(lang)));
   if (useCloud) {
     try { dbg('voice: cloud "' + text.slice(0, 30) + '"'); await speakCloud(text, lang); dbg('voice: cloud done'); return; } catch (e) { dbg('voice: cloud failed ' + e.message); }
@@ -395,6 +464,7 @@ export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {})
 }
 
 export const stopSpeaking = () => {
+  try { NativeTTS?.stop().catch(() => {}); } catch { /* ignore */ }
   try { globalThis.speechSynthesis?.cancel(); } catch { /* ignore */ }
   try { if (cloud.audio) { cloud.audio.pause(); cloud.audio = null; } } catch { /* ignore */ }
 };

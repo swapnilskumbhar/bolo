@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.swapnilskumbhar.bolo.app",
+  "appName": "Bolo",
+  "webDir": "../public",
+  "android": { "allowMixedContent": false }
+}

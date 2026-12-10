@@ -5,3 +5,6 @@ node_modules/
 .claude/
 dataset/bolo-dataset.jsonl
 dataset/stress.jsonl
+
+# Built Android apps (rebuild with native/README.md)
+apk/
