@@ -5,47 +5,95 @@ Two ways to get Bolo on an Android phone as an app. Both use the same web app in
 | | Web wrapper (TWA) | Bolo app (Capacitor, this folder) |
 |---|---|---|
 | What it runs | the live site, inside Chrome | the files in `../public`, bundled in the APK |
-| Hearing and speaking | Chrome (needs internet) | Android's own speech recognizer and voice (can work offline if the phone has the Hindi language pack) |
+| Hearing | Chrome (needs internet) | **Vosk** small Hindi model, on the phone |
+| Speaking | Chrome / the phone's voice | **Piper** Hindi voice through sherpa-onnx, on the phone |
+| Data | the browser's localStorage | **SQLite** (`bolo.db`) in the app's private storage |
+| Internet | needed | not used: the APK has no internet permission |
 | Updates | automatic, whenever the site is pushed | rebuild and reinstall the APK |
 | Package | `io.github.swapnilskumbhar.bolo` | `io.github.swapnilskumbhar.bolo.app` |
 
-## Tools (already set up on the build machine)
+## How the Bolo app works
 
-- JDK 17: `E:\android-tools\jdk-17*`
-- Android SDK: `E:\android-tools\sdk` (platforms 34/35/36, build-tools 34)
-- Release key: `E:\android-tools\bolo-release.keystore`, alias `bolo`, password in `E:\android-tools\bolo-keystore-password.txt`.
-  **Back both files up somewhere safe.** Without them, an installed app can't be updated, only uninstalled and reinstalled.
+The web app is unchanged except where it talks to the phone. Three small Capacitor plugins
+live in `android/app/src/main/java/io/github/swapnilskumbhar/bolo/app/`:
 
-## Build the Bolo app (this folder)
+- **BoloSpeech** (Vosk): listens to the mic at 16 kHz and sends the words as they are recognised
+  (`partialResults`), then the final text and other readings. `public/js/speech.js` uses it.
+- **BoloVoice** (sherpa-onnx + Piper `hi_IN-priyamvada-medium`, int8): speaks a sentence and
+  resolves when it has finished playing. The voice reads Roman letters as English, so
+  `public/js/translit.js` turns Bolo's Hinglish replies into Devanagari first.
+- **BoloDb** (SQLite): a key-value table holding the same keys the website keeps in
+  localStorage. `public/js/storage.js` loads it into memory at start-up and writes every change
+  through. Data from an older install's localStorage is copied in on first start.
 
-```powershell
-$env:JAVA_HOME = (Get-ChildItem E:\android-tools -Directory -Filter 'jdk-17*').FullName
-$env:ANDROID_HOME = 'E:\android-tools\sdk'
+The models ship inside the APK and are copied to the app's private storage on first start
+(a few seconds, once per install or update). The app does not call the Bolo server: the
+AI/cloud fallbacks are website-only.
+
+Android's cloud auto-backup is off (`allowBackup="false"`), so the khata stays on the phone.
+Use Bolo's own **💾 Backup** to move it to a new phone.
+
+## Set up a Mac (once)
+
+```sh
+brew install openjdk@17
+# Android command-line tools, then the SDK pieces Capacitor 6 needs:
+mkdir -p ~/Library/Android/sdk/cmdline-tools
+curl -LO https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip
+unzip commandlinetools-mac-*_latest.zip && mv cmdline-tools ~/Library/Android/sdk/cmdline-tools/latest
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+yes | ~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+echo "sdk.dir=$HOME/Library/Android/sdk" > android/local.properties
+```
+
+## Build
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
 cd native
 npm install          # first time only
-npx cap copy android # copies ../public into the app
-cd android
-.\gradlew.bat assembleRelease
+npm run models       # first time only: Vosk model, Piper voice, sherpa-onnx library (~160 MB, checksummed)
+npm run build:debug  # copies ../public into the app and builds
+npm run install:phone
 ```
 
-Then align and sign `android/app/build/outputs/apk/release/app-release-unsigned.apk`:
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk` (about 110 MB: the two models
+are 80 MB of it). Only ARM phones are built (`arm64-v8a`, `armeabi-v7a`), not x86 emulators.
 
-```powershell
-$bt = 'E:\android-tools\sdk\build-tools\34.0.0'
-& "$bt\zipalign.exe" -f -p 4 app\build\outputs\apk\release\app-release-unsigned.apk ..\..\apk\aligned.apk
-& "$bt\apksigner.bat" sign --ks E:\android-tools\bolo-release.keystore --ks-key-alias bolo --ks-pass file:E:\android-tools\bolo-keystore-password.txt --out ..\..\apk\Bolo-app.apk ..\..\apk\aligned.apk
+## Release build and signing
+
+The original release key is `bolo-release.keystore` (alias `bolo`) on the first build machine
+(`E:\android-tools`). **Back it up.** An installed app can only be updated by an APK signed
+with the same key; otherwise it must be uninstalled first, which deletes its data.
+
+```sh
+cd native && npm run build:release
+BT=~/Library/Android/sdk/build-tools/34.0.0
+$BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk ../apk/aligned.apk
+$BT/apksigner sign --ks /path/to/bolo-release.keystore --ks-key-alias bolo --out ../apk/Bolo-app.apk ../apk/aligned.apk
 ```
-
-## Build the web wrapper
-
-The project is in `E:\android-tools\bolo-twa` (made by Bubblewrap, `E:\android-tools\twa\gen.mjs`).
-`.\gradlew.bat assembleRelease` there, then the same zipalign + apksigner steps.
 
 ## Install on a phone
 
-Send the APK to the phone (WhatsApp to yourself, USB, or Drive), open it, and allow
-"Install unknown apps" for that app when Android asks. The first time you tap the mic,
-allow the microphone.
+- **USB:** on the phone, Settings → About phone → tap *Build number* 7 times; then Settings →
+  Developer options → turn on *USB debugging*. Plug it in, allow the computer, then `npm run install:phone`.
+- **Without a cable:** send the APK to the phone (WhatsApp to yourself, or Drive), open it,
+  and allow "Install unknown apps" when Android asks.
 
-For offline voice in the Bolo app: Phone Settings → Google → Voice / Speech → Offline speech
-recognition → download Hindi (and Marathi, English India).
+The first time you tap the mic, allow the microphone.
+
+## Logs
+
+```sh
+adb logcat -s BoloSpeech BoloVoice Capacitor/Console
+```
+
+## Licences of the bundled models
+
+- Vosk `vosk-model-small-hi-0.22`: Apache 2.0.
+- Piper `hi_IN-priyamvada-medium`: trained on data under **CC BY-NC-SA 4.0 (non-commercial)**.
+  The other Hindi Piper voices are `pratham` (same licence) and `rohan` (IIT Madras IndicTTS
+  licence). Check the licence before selling the app; to change the voice, edit `VOICE` in
+  `scripts/fetch-models.sh` and `VOICE_FILE` in `BoloVoicePlugin.java`.

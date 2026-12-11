@@ -546,8 +546,8 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
     },
 
     /** Cash counts since `from`, newest first, with the total shortfall. */
-    cashChecks(from = 0) {
-      const list = state.cashChecks.filter((c) => c.ts >= from).sort((a, b) => b.ts - a.ts);
+    cashChecks(from = 0, to = Infinity) {
+      const list = state.cashChecks.filter((c) => c.ts >= from && c.ts < to).sort((a, b) => b.ts - a.ts);
       const short = list.filter((c) => c.diff < 0);
       return { list, shortDays: short.length, shortTotal: -short.reduce((a, c) => a + c.diff, 0) };
     },
@@ -575,12 +575,15 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       };
     },
 
+    /** The month that contains `now` (any month, for the Record screen's ‹ › buttons). */
     monthReport(now = Date.now()) {
       const from = startOfMonth(now);
-      const t = api.totals(from, Infinity, 'dukaan');
+      const end = new Date(from); end.setMonth(end.getMonth() + 1);
+      const to = end.getTime();
+      const t = api.totals(from, to, 'dukaan');
       const days = new Map();
       for (const e of state.entries) {
-        if (e.ts < from || e.book !== 'dukaan') continue;
+        if (e.ts < from || e.ts >= to || e.book !== 'dukaan') continue;
         const k = startOfDay(e.ts);
         const d = days.get(k) || { day: k, sale: 0, purchase: 0, expense: 0, collected: 0, credit: 0 };
         if (e.intent === 'sale') d.sale += e.amount;
@@ -591,7 +594,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
         days.set(k, d);
       }
       const outstanding = api.dues(now).reduce((a, c) => a + c.balance, 0);
-      return { from, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size, cash: api.cashChecks(from) };
+      return { from, to, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size, cash: api.cashChecks(from, to) };
     },
   };
   return api;

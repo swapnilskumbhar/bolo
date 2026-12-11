@@ -60,6 +60,7 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Naya grahak Raju, number 98765 43210 | Adds a customer with a WhatsApp number (read back digit by digit first) |
 | Imran ka number 91234 56780 hai | Saves a customer's number, so 📲 reminders open their chat directly |
 | Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
+| Imran ko parchi bhej do | The WhatsApp parchi for Imran's latest udhaar or payment (asks for the number if there isn't one) |
 | Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
 
 | Galle mein 3150 hain | **Galla milan:** compares the counted cash with what the entries say should be in the drawer ("₹250 kam hai") and tracks shortfalls through the week |
@@ -72,7 +73,9 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 
 **Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
 
-**Customers (Khata tab):** "➕ Naya grahak" adds one by hand. Tap a name to:
+**Screens:** the bar at the bottom switches between 🎙️ **Bolo** (talk, today's numbers, settings), 📒 **Khata**, 🧾 **Entries** and 📄 **Record**, each a full screen. Khata and Entries have search (Latin or Devanagari: "sunita" finds "सुनीता"), filters (baaki / advance / saaf; aaj / kal / 7 din / mahina; udhaar / jama / bikri…), sorting, and show 50 at a time, so long lists stay quick. Record can step back through past months. Android's back button closes an open sheet, then returns to Bolo.
+
+**Customers (Khata screen):** "➕ Naya grahak" adds one by hand. Tap a name to:
 - ✏️ **Badlo**: edit the name or number.
 - 🔀 **Jodo**: merge a misheard duplicate ("Rames") into the right customer, moving all their entries.
 - 🗑️ **Hatao**: remove the customer. Customers with past entries are archived, so old totals stay correct. Saying the same name again later brings them back.

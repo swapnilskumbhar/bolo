@@ -33,7 +33,19 @@ function consHasVowel(ch, j) {
   return isDevLetter(nx);
 }
 
+// English number words that the on-device recognizer (Vosk) writes in Devanagari: "नाइन एट सेवन"
+// for a phone number, "फाइव हंड्रेड" for 500. Read as the English words the number lexicon knows.
+const DEV_ENGLISH_NUMS = Object.fromEntries(Object.entries({
+  zero: 'जीरो ज़ीरो', one: 'वन', two: 'टू', three: 'थ्री', four: 'फोर फ़ोर', five: 'फाइव फ़ाइव फाईव', six: 'सिक्स',
+  seven: 'सेवन', eight: 'एट एइट', nine: 'नाइन', ten: 'टेन', eleven: 'इलेवन', twelve: 'ट्वेल्व', thirteen: 'थर्टीन',
+  fourteen: 'फोर्टीन', fifteen: 'फिफ्टीन', sixteen: 'सिक्सटीन', seventeen: 'सेवनटीन', eighteen: 'एटीन', nineteen: 'नाइनटीन',
+  twenty: 'ट्वेंटी ट्वेन्टी', thirty: 'थर्टी', forty: 'फोर्टी', fifty: 'फिफ्टी', sixty: 'सिक्सटी', seventy: 'सेवेंटी सेवनटी',
+  eighty: 'एटी', ninety: 'नाइंटी नाइन्टी', hundred: 'हंड्रेड हन्ड्रेड', thousand: 'थाउजेंड थाउज़ेंड थाउसेंड थाउजंड',
+  double: 'डबल', triple: 'ट्रिपल',
+}).flatMap(([en, devs]) => devs.split(' ').map((d) => [d, en])));
+
 export function transliterate(text) {
+  text = String(text).replace(/[\u0900-\u097F]+/g, (w) => DEV_ENGLISH_NUMS[w] ?? w);
   const ch = [...String(text)];
   let out = '';
   let syl = 0; // syllables written in the current word (for schwa deletion)
@@ -187,6 +199,8 @@ const GOODS_IN = L('aaya aaye aayi aya aye aagaya aagaye liya liye li mangaya ma
 const QUERY = L('kitna kitne kitni kiti kaun kon kiska kiske kiski kisne kiske kis batao bata dikhao how much what which who kaunsa कोण कोणाचे कोणाचा कोणाला कोणी');
 const UNDO = L('hata hatao hatado hatana mita mitao mitado undo cancel delete remove कैंसल टाका रद्द');
 const REMIND = L('yaad reminder reminders remind whatsapp tagada रिमाइंडर रिमाइन्डर आठवण');
+// "Imran ko parchi bhej do": the WhatsApp receipt for a customer's latest udhaar or payment.
+const PARCHI = L('parchi parchee parchiyan rasid raseed receipt reciept रसीद पर्ची परची रिसीट पावती');
 const REPORT = L('report record statement loan pdf रिपोर्ट रिकॉर्ड');
 const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
@@ -290,7 +304,7 @@ function splitDevSuffix(text) {
   return String(text || '').split(/(\s+)/).map((w) => {
     if (!/[ऀ-ॿ]/.test(w)) return w;
     const whole = canon(transliterate(w));
-    if (NOT_A_NAME.has(whole) || GALLA.has(whole) || VENDOR_MARK.has(whole) || NUM.has(whole)) return w;
+    if (NOT_A_NAME.has(whole) || GALLA.has(whole) || VENDOR_MARK.has(whole) || NUM.has(whole) || PARCHI.has(whole)) return w; // पर्ची is not पर + ची
     for (const suf of DEV_SUFFIXES) {
       if (!w.endsWith(suf)) continue;
       const stem = w.slice(0, -suf.length);
@@ -861,7 +875,7 @@ const SPLIT_AT = /\s*(?:[,;।]|\s(?:aur|and|phir|fir|then|ani|aani|aur phir|आ
 const MONEY_INTENTS = ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'];
 export function splitEntries(text, ctx = {}) {
   const whole = parse(text, ctx);
-  if (whole.corrected || ['customer', 'fix', 'query', 'remind', 'undo', 'backup'].includes(whole.intent)) return null;
+  if (whole.corrected || ['customer', 'fix', 'query', 'remind', 'parchi', 'undo', 'backup'].includes(whole.intent)) return null;
   const parts = collapseRepeats(fixSpokenNumbers(String(text || ''))).split(SPLIT_AT).map((s) => s.trim()).filter(Boolean);
   if (parts.length < 2) return null;
   const look = (s) => {
@@ -1045,6 +1059,13 @@ export function parse(text, ctx = {}) {
 
   /* ---------- commands and questions ---------- */
   if (removeWord && has(UNDO)) { result.intent = 'undo'; result.confidence = 0.95; return result; }
+  // Before reminders, so "WhatsApp pe parchi bhejo" is a parchi. With an amount it is an entry instead.
+  if (has(PARCHI) && noAmount) {
+    result.intent = 'parchi';
+    usePerson(mention || weakMention);
+    result.confidence = 0.9;
+    return result;
+  }
   // "yaad dilao" is a reminder; "yaad rakhna" at the end of an entry only means "note it".
   const remindHit = words.some((t, k) => REMIND.has(t.c) && (t.c !== 'yad' && t.c !== 'yaad' || /^dil/.test(words[k + 1]?.c || '')));
   if (remindHit) {
@@ -1309,6 +1330,10 @@ export function yesNo(text) {
     if (!rest.length || rest.every((w) => STOP.has(w.c))) return { answer: 'yes', rest: '' };
   }
   if (NO.has(first)) return { answer: 'no', rest: words.slice(1).filter((w) => !NO.has(w.c)).map((w) => w.raw).join(' ') };
+  // A short reply ending in "sahi hai" / "theek hai" with no "nahi" in it: "bilkul sahi hai", and
+  // "haan sahi hai" when the on-device recognizer hears the short "haan" as "aap" ("आप सही है").
+  const last2 = words.slice(-2).map((w) => w.c).join(' ');
+  if (words.length <= 4 && (last2 === 'sahi hai' || last2 === 'thik hai') && !words.some((w) => NO.has(w.c))) return { answer: 'yes', rest: '' };
   return { answer: null, rest: text };
 }
 
