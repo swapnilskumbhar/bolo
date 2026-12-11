@@ -466,7 +466,6 @@
   var tip = $('#tip');
   function showTip(ev, html) { tip.innerHTML = html; tip.style.opacity = 1; var x = Math.min(ev.pageX + 14, document.documentElement.scrollWidth - tip.offsetWidth - 10); tip.style.left = x + 'px'; tip.style.top = (ev.pageY + 14) + 'px'; }
   function hideTip() { tip.style.opacity = 0; }
-  window.__boloTip = { show: showTip, hide: hideTip };
   var NS = 'http://www.w3.org/2000/svg';
   function el(name, attrs, parent) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
   function txt(parent, x, y, s, attrs) { var a = { x: x, y: y, 'font-size': 14, fill: '#55635e', 'font-family': 'system-ui, sans-serif' }; for (var k in attrs || {}) a[k] = attrs[k]; var t = el('text', a, parent); t.textContent = s; return t; }

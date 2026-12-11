@@ -2,7 +2,7 @@
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
-import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, dbg, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
+import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
@@ -1735,12 +1735,8 @@ function bind() {
   // iPhone Safari counts a tap only when the finger lifts (touchend/click), not when it touches.
   // Sound must be unlocked and the mic started from those, so iPhone gets plain tap-to-talk.
   for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true });
-  if (/[?&]debug\b/.test(location.search)) {
-    document.body.insertAdjacentHTML('beforeend', '<pre id="dbg" style="position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;margin:0;padding:6px 8px;background:#111;color:#7f7;font:11px/1.35 monospace;z-index:9999;white-space:pre-wrap"></pre>');
-    dbg('debug on · ios=' + isIOS() + ' · ' + location.search + ' · ' + navigator.userAgent.slice(0, 90));
-  }
   if (isIOS()) {
-    $('#mic').addEventListener('click', () => { dbg('tap: mic (listening=' + !!listening + ')'); if (listening) listening.stop(); else startListening(); });
+    $('#mic').addEventListener('click', () => { if (listening) listening.stop(); else startListening(); });
   } else {
   $('#mic').addEventListener('pointerdown', () => { downAt = Date.now(); held = false; if (!listening) startListening(); else downAt = 0; });
   $('#mic').addEventListener('pointerup', () => { if (downAt && Date.now() - downAt > 450 && listening) { held = true; listening.stop(); } });

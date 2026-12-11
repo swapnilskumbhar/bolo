@@ -270,7 +270,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, ai: !!provider, provider: provider?.name || null, model: provider?.model || null,
         stt: stt?.name || null, tts: tts?.name || null });
     }
-    if (pathname === '/api/usage') return send(res, 200, usage());
     if (pathname === '/api/parse' && req.method === 'POST') return await handleParse(req, res);
     if (pathname === '/api/stt' && req.method === 'POST') return await handleStt(req, res);
     if (pathname === '/api/tts' && req.method === 'POST') return await handleTts(req, res);

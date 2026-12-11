@@ -23,20 +23,6 @@ const NAV = globalThis.navigator || {};
 const IOS = /iP(hone|ad|od)/.test(NAV.userAgent || '') || (NAV.platform === 'MacIntel' && NAV.maxTouchPoints > 1);
 export const isIOS = () => IOS;
 
-/* Debug log: open the app with ?debug to see what the mic and voice are doing, on the phone itself. */
-const DEBUG = /[?&]debug\b/.test(globalThis.location?.search || '');
-const t0dbg = Date.now();
-// iPhone test switches: ?nospeak (no voice read-back at all), ?onerec (reuse one recognizer).
-const FLAG = (k) => new RegExp('[?&]' + k + '(=|&|$)').test(globalThis.location?.search || '');
-const NOSPEAK = FLAG('nospeak');
-const ONEREC = FLAG('onerec');
-let sharedRec = null;
-export function dbg(msg) {
-  if (!DEBUG) return;
-  const line = ((Date.now() - t0dbg) / 1000).toFixed(1) + 's ' + msg;
-  const box = globalThis.document?.getElementById('dbg');
-  if (box) { box.textContent = (line + '\n' + box.textContent).slice(0, 4000); }
-}
 export const canSpeak = () => !!NativeTTS || 'speechSynthesis' in globalThis;
 // In the Android app the recognizer owns the mic, so no parallel recording for the cloud.
 export const canRecord = () => !NativeSR && !!(globalThis.MediaRecorder && globalThis.navigator?.mediaDevices?.getUserMedia);
@@ -121,7 +107,6 @@ function listenNative({ lang, onInterim, onStart, silenceMs, maxMs, quickStop })
       if (settled) return;
       settled = true;
       cleanup();
-      dbg('native mic: done "' + heard + '"' + (code ? ' ' + code : ''));
       if (!code && heard.trim()) { promise.alternatives = alts; resolve(heard.trim()); return; }
       const e = new Error(code || 'no speech'); e.code = code || 'no-speech'; reject(e);
     };
@@ -146,10 +131,8 @@ function listenNative({ lang, onInterim, onStart, silenceMs, maxMs, quickStop })
           if (d?.status === 'stopped') { ended = true; endSoon(900); }
         }));
         await NativeSR.start({ language: lang, maxResults: 4, partialResults: true, popup: false });
-        dbg('native mic: started ' + lang);
       } catch (err) {
         const msg = String(err?.message || err);
-        dbg('native mic: error ' + msg);
         finish(/permission/i.test(msg) ? 'not-allowed' : 'busy');
       }
     })();
@@ -167,7 +150,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
   const recorder = record ? startRecorder({ maxMs: maxMs + 1000 }) : null;
   const promise = new Promise((resolve, reject) => {
     if (!Rec) { const e = new Error('Speech recognition not supported'); e.code = 'unsupported'; recorder?.stop(); reject(e); return; }
-    rec = IOS && ONEREC ? (sharedRec ||= new Rec()) : new Rec();
+    rec = new Rec();
     rec.lang = lang;
     rec.interimResults = true;
     // Keep listening through short pauses ("Aaj 4500 ki bikri… 3000 cash…"); we stop
@@ -190,12 +173,11 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     // Started but never came alive (mic busy, or Safari refused a start without a tap).
     const startGuard = setTimeout(() => {
       if (started || settled) return;
-      dbg('mic: never started (5s guard)');
       settled = true; cleanup();
       try { rec.abort(); } catch { /* stopped */ }
       const e = new Error('recognition did not start'); e.code = 'busy'; reject(e);
     }, 5000);
-    rec.onstart = () => { started = true; clearTimeout(startGuard); dbg('mic: started'); onStart(); };
+    rec.onstart = () => { started = true; clearTimeout(startGuard); onStart(); };
     rec.onresult = (ev) => {
       let interim = '';
       segments = [];
@@ -222,7 +204,6 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
     };
     const cleanup = () => { clearTimeout(silence); clearTimeout(hardStop); clearTimeout(startGuard); clearTimeout(endGuard); recorder?.stop(); };
     rec.onerror = (ev) => {
-      dbg('mic: error ' + ev.error + (settled ? ' (ignored)' : ''));
       if (settled) return;
       if (ev.error === 'no-speech' && (finalText.trim() || interimText.trim())) return; // we already have words; onend resolves
       settled = true;
@@ -232,12 +213,11 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       reject(e);
     };
     function finish(ev) {
-      dbg('mic: ' + (ev ? 'onend' : 'end forced by guard') + (settled ? ' (ignored)' : '') + ' text="' + finalText.trim() + '"');
       if (settled) return;
       settled = true;
       cleanup();
       // iPhone can keep the mic open after onend, which mutes our voice and starves the next listen.
-      if (IOS && !ONEREC) { try { rec.abort(); } catch { /* already closed */ } }
+      if (IOS) { try { rec.abort(); } catch { /* already closed */ } }
       // Stopped before Chrome made the last words final (a pause inside a phone number, or a quick
       // "haan"): keep what was already on screen instead of saying "Kuch sunai nahi diya".
       if (interimText.trim()) { finalText = mergePieces([finalText, interimText]); segments.push([interimText]); }
@@ -245,8 +225,7 @@ export function listenOnce({ lang = 'hi-IN', onInterim = () => {}, onStart = () 
       else { const e = new Error('no speech'); e.code = 'no-speech'; reject(e); }
     }
     rec.onend = finish;
-    dbg('mic: start() lang=' + lang + ' continuous=' + rec.continuous);
-    try { rec.start(); } catch (err) { dbg('mic: start() threw ' + err.message); settled = true; cleanup(); err.code = 'busy'; reject(err); }
+    try { rec.start(); } catch (err) { settled = true; cleanup(); err.code = 'busy'; reject(err); }
   });
   promise.recording = recorder ? recorder.done : Promise.resolve(null);
   promise.stop = () => stopNow();
@@ -378,10 +357,9 @@ export function setCloudVoice(url) { cloud.url = url || null; }
  * tap: it speaks nothing (volume 0) and plays a silent clip, which unlocks both voices for the page.
  */
 let voiceWorked = false, unlockTries = 0;
-export function unlockAudio(ev) {
+export function unlockAudio() {
   if (voiceWorked || unlockTries >= 20) return;
   unlockTries++;
-  dbg('voice: unlock on ' + (ev?.type || '?'));
   try {
     if (canSpeak()) {
       const u = new SpeechSynthesisUtterance(' ');
@@ -411,12 +389,11 @@ async function speakLocal(text, lang) {
     u.rate = 0.98;
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
-    u.onstart = () => { voiceWorked = true; dbg('voice: playing'); };
-    u.onend = () => { dbg('voice: ended'); finish(); };
-    u.onerror = (e) => { dbg('voice: error ' + (e?.error || '')); finish(); };
+    u.onstart = () => { voiceWorked = true; };
+    u.onend = finish;
+    u.onerror = finish;
     // Some browsers never fire onend; don't hang the voice loop.
-    setTimeout(() => { if (!done) dbg('voice: no end event, timed out'); finish(); }, Math.min(15000, 1500 + text.length * 90));
-    dbg('voice: speak "' + text.slice(0, 30) + '" voice=' + (v ? v.name : 'none') + ' voices=' + voices.length + ' speaking=' + s.speaking + ' paused=' + s.paused);
+    setTimeout(finish, Math.min(15000, 1500 + text.length * 90));
     if (s.paused) s.resume(); // iPhone can leave the queue paused
     s.speak(u);
   });
@@ -449,16 +426,15 @@ async function speakCloud(text, lang) {
  */
 export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {}) {
   if (!text) return;
-  if (NOSPEAK) { dbg('voice: skipped (?nospeak)'); return; }
   stopSpeaking();
   // Android app: the phone's own text-to-speech engine (works offline with the Hindi voice installed).
   if (NativeTTS) {
-    try { dbg('voice: native "' + text.slice(0, 30) + '"'); await NativeTTS.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' }); return; }
-    catch (e) { dbg('voice: native failed ' + (e?.message || e)); return; }
+    try { await NativeTTS.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' }); return; }
+    catch { return; }
   }
   const useCloud = cloud.url && (mode === 'prefer' || (mode === 'auto' && !hasLocalVoice(lang)));
   if (useCloud) {
-    try { dbg('voice: cloud "' + text.slice(0, 30) + '"'); await speakCloud(text, lang); dbg('voice: cloud done'); return; } catch (e) { dbg('voice: cloud failed ' + e.message); }
+    try { await speakCloud(text, lang); return; } catch { /* fall back to the phone's voice */ }
   }
   await speakLocal(text, lang);
 }

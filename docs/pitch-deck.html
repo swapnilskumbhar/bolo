@@ -30,13 +30,14 @@
 <body>
 
 <section class="slide">
-  <p class="tag">India Runs on Voice · Round 2 · Theme: Livelihoods and small business</p>
+  <p class="tag">India Runs on Voice · Finale, 13 Dec 2026 · Theme: Livelihoods and small business</p>
   <h1 style="margin-top:28mm;font-size:60px">Bolo · bol ke hisaab</h1>
   <p class="lead">A voice-first money book for India's small shops (and households).</p>
   <p class="lead">Say it once, hear it back, say "haan". The entry is saved.</p>
+  <p class="lead">92–96% of sentences are understood offline, with no AI (0.4 ms each on a laptop). Tested on 2.4 lakh sentences.</p>
   <div class="say">"Ramesh ko 460 udhaar diya" → "Kaunse Ramesh? Patil ya Sharma?" → "Patil" → "Ramesh Patil ko 460 udhaar. Kul baaki 860 ho jayega. Sahi hai?" → "Haan"</div>
   <h3>Links</h3>
-  <p>Live app (open in Chrome, works on a phone): <b>https://swapnilskumbhar.github.io/bolo/</b><br>Code (public GitHub): <b>https://github.com/swapnilskumbhar/bolo</b><br>Demo video (YouTube, under 3 min): <b>https://youtu.be/snQg3j3Lyqk</b><br>Run locally: <code>docker compose up --build</code>, then open http://localhost:3000 (no API key needed)</p>
+  <p>Live app (open in Chrome, works on a phone): <b>https://swapnilskumbhar.github.io/bolo/</b><br>Code (public GitHub): <b>https://github.com/swapnilskumbhar/bolo</b><br>How it works, with the test numbers: <b>https://swapnilskumbhar.github.io/bolo/how/</b><br>Demo video (YouTube, under 3 min): <b>https://youtu.be/snQg3j3Lyqk</b><br>Run locally: <code>docker compose up --build</code>, then open http://localhost:3000 (no API key needed)</p>
   <p>Team: Swapnil Kumbhar (solo)</p>
 </section>
 
@@ -81,7 +82,7 @@
         <li>It speaks the new balance: "Likh diya. Ramesh Patil ka kul baaki 860."</li>
       </ol>
       <h3>Questions answered by voice</h3>
-      <div class="say">Galle mein kitna cash hona chahiye?<br>Aaj kitna kamaya? · Aaj UPI pe kitna aaya?<br>Kiska 15 din se zyada baaki hai? → WhatsApp reminder<br>Mahine ka record banao → printable monthly record<br>Is mahine Zomato pe kitna gaya? (Ghar mode)</div>
+      <div class="say">Galle mein kitna cash hona chahiye?<br>Aaj kitna kamaya? · Aaj UPI pe kitna aaya?<br>Kiska 15 din se zyada baaki hai? → WhatsApp reminder<br>Din ka hisaab → end-of-day summary, spoken<br>Mahine ka record banao → printable monthly record<br>Is mahine Zomato pe kitna gaya? (Ghar mode)</div>
     </div>
     <div>
       <h3>Built for money, so it never saves silently</h3>
@@ -92,6 +93,7 @@
         <li><b>Self-corrections:</b> "500, sorry 600" saves 600.</li>
         <li><b>Indian number words:</b> dedh, dhai, sawa, saade, paune, sau, hazaar, lakh, 2k.</li>
         <li><b>Payment modes:</b> Paytm, PhonePe, GPay and "scan kiya" count as UPI. Split payments such as "3000 cash, 1500 PhonePe" are supported, and only the cash part counts toward the drawer.</li>
+        <li><b>Several entries in one sentence:</b> "Sunita ko 300 udhaar aur Imran se 200 aaye" becomes two entries, each confirmed.</li>
         <li><b>Overpayment</b> is kept as an advance.</li>
         <li><b>Undo:</b> "Last wala hata do".</li>
         <li><b>When voice fails</b> (noise, two misses, no internet): a big-button screen with icon, number pad, name and cash/UPI.</li>
@@ -102,15 +104,18 @@
 </section>
 
 <section class="slide">
-  <h2>3. What the Round 2 prototype does today</h2>
+  <h2>3. What Bolo does today</h2>
   <div class="cols">
     <div>
       <ul>
         <li>Mobile-first web app (PWA) with no framework and no build step. It opens fast on low-end Android phones.</li>
         <li>Voice input through the browser's speech recognition (hi-IN, mr-IN, en-IN). Spoken read-back through the browser's speech output.</li>
         <li><b>Offline rule-based parser, written for this project.</b> It turns Devanagari into Latin script, reads Indian number words, and detects intents (sale, purchase, udhaar given, payment received, spend, query, undo, reminder), names (with fuzzy and phonetic matching and Marathi suffixes such as "Sunitala"), quantities and units, cash vs UPI, splits and corrections.</li>
-        <li><b>Optional AI parser:</b> sentences the offline parser is unsure about go to Claude Haiku 5.5 with a strict JSON schema. With no key, the app says "AI key not set" and keeps working.</li>
+        <li><b>Optional AI parser:</b> sentences the offline parser is unsure about go to Claude Haiku 5.5 with a strict JSON schema. In our tests that is 4–8% of sentences. With no key, the app says "AI key not set" and keeps working.</li>
         <li>Ledger: customer balances, dues aged oldest-first, expected drawer cash, cash/UPI totals, and a monthly record that can be printed as a PDF.</li>
+        <li><b>Customers with phone numbers:</b> Bolo asks for the number once (or picks it from contacts), then sends each entry as a WhatsApp parchi.</li>
+        <li><b>Hands-free mode:</b> Bolo keeps listening after each reply, so the owner never touches the phone during a rush.</li>
+        <li><b>Android app:</b> an installable APK with the phone's own speech recognition, in testing on real phones.</li>
         <li>Two modes: <b>Dukaan</b> (shop) and <b>Ghar</b> (personal spends by category, with an alert when a category is more than 30% above last month).</li>
       </ul>
     </div>
@@ -118,8 +123,8 @@
       <h3>Engineering facts</h3>
       <ul>
         <li>Runs with one command, <code>docker compose up</code>, on port 3000, with no secret keys.</li>
-        <li>About 2,300 lines written in Round 2: parser, ledger, voice loop, UI, server and tests.</li>
-        <li>23 automated tests cover the parser and ledger: Hindi script input, splits, corrections, number words, advances and undo.</li>
+        <li>About 8,300 lines of code: parser, ledger, voice loop, UI, server, tests and dataset tools.</li>
+        <li>65 automated tests cover the parser and ledger, and they fail if the hand-checked score drops below 98%.</li>
         <li>Data stays on the phone. The server only serves the app and, if enabled, forwards one sentence to the AI parser, with a per-IP rate limit.</li>
       </ul>
       <h3>Example sentences it handles</h3>
@@ -130,7 +135,39 @@
 </section>
 
 <section class="slide">
-  <h2>4. Who it is for, and how many</h2>
+  <h2>4. How well it understands, measured</h2>
+  <div class="cols">
+    <div>
+      <h3>Three test sets, 2.4 lakh sentences</h3>
+      <table>
+        <thead><tr><th style="width:22%">Set</th><th style="width:14%">Sentences</th><th>What is in it</th><th style="width:20%">Right</th></tr></thead>
+        <tbody>
+          <tr><td><b>Hand-checked</b></td><td>421</td><td>Sentences checked one by one, including bugs found in phone tests. The tests fail below 98%.</td><td><b>99.3%</b></td></tr>
+          <tr><td><b>Generated</b></td><td>67,127</td><td>589 sentence patterns × names × amounts × languages. Labels come from the pattern, not from Bolo.</td><td><b>99.8%</b></td></tr>
+          <tr><td><b>Hard set</b></td><td>1,70,871</td><td>Written by a separate agent that never saw Bolo's rules. 28 kinds of mishearing: repeated words, numbers said digit by digit, phone numbers, half-heard amounts. Hinglish, Hindi, English, Marathi and mixed.</td><td><b>71.8% → 90.4%</b><br><span class="small">first run → after ten rounds of fixes</span></td></tr>
+        </tbody>
+      </table>
+      <p class="small">90.4% is after we fixed what the hard set showed us, so it is no longer a blind score; 71.8% was. All three sets are written sentences, not yet recordings from real shops.</p>
+      <h3>When it is wrong, the owner hears it</h3>
+      <p>On the hard set: 90.4% right, 7.5% read back with a mistake (the owner says "nahi"), 1.0% an unneeded or wrong question, 1.1% other. Nothing is saved without "haan".</p>
+    </div>
+    <div>
+      <h3>Fast and cheap because most of it needs no AI</h3>
+      <ul>
+        <li><b>0.4 ms</b> on average to turn a sentence into an entry (measured on a laptop). It runs in the app itself, with no server call.</li>
+        <li><b>92–96%</b> of sentences are handled by the offline parser. Only the 4–8% it is unsure of go to the AI parser.</li>
+        <li>Re-testing all three sets takes about a minute, so every change is checked against all 2.4 lakh sentences.</li>
+      </ul>
+      <h3>Real bugs become test cases</h3>
+      <div class="say">"4 hajar charso pacchis" → was ₹44,42,54,425, now ₹4,425<br>Android repeating words ("Sunita ko 300 Sunita ko 300") → was double the money, now ₹300<br>"aath zero zero" → 800 · "nau aath nau aath…" → a phone number, not money</div>
+      <p class="small">Each bug a friend found while testing on a phone was fixed and added to the hand-checked set, so it cannot come back.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo · Accuracy and speed</span><span>5</span></div>
+</section>
+
+<section class="slide">
+  <h2>5. Who it is for, and how many</h2>
   <div class="cols">
     <div>
       <h3>Primary users: small shop owners</h3>
@@ -159,27 +196,27 @@
       <p class="small">Figures marked as estimates are industry or census numbers and should be read as orders of magnitude.</p>
     </div>
   </div>
-  <div class="foot"><span>Bolo · Market</span><span>5</span></div>
+  <div class="foot"><span>Bolo · Market</span><span>6</span></div>
 </section>
 
 <section class="slide">
-  <h2>5. What Bolo depends on, and what happens if it gets costly or stops working</h2>
+  <h2>6. What Bolo depends on, and what happens if it gets costly or stops working</h2>
   <table>
     <thead><tr><th style="width:17%">Dependency</th><th style="width:15%">Used for</th><th style="width:20%">Cost today</th><th style="width:22%">Risk</th><th>Fallback (already built or planned)</th></tr></thead>
     <tbody>
       <tr><td><b>Browser speech recognition</b> (Web Speech API; in Chrome it uses Google's speech service)</td><td>Turning speech into text</td><td>Free to Bolo</td><td>No service guarantee. Needs internet. Not in every browser. Accuracy drops in noisy shops.</td><td><b>Built:</b> big-button screen and text box, which open automatically after two misses or with no internet. <b>Planned:</b> Bhashini (Government of India's language platform) speech APIs, or self-hosted open Indic models (AI4Bharat, Whisper). Paid Indic speech-to-text from Google Cloud or Sarvam as a last option: Google lists about $0.016 per minute for standard models, roughly ₹85 a month for 60 minutes of audio per shop.</td></tr>
       <tr><td><b>Browser speech output</b> (speechSynthesis)</td><td>Spoken read-back</td><td>Free, voices on the device</td><td>Voice quality varies by phone. Some phones have no Hindi voice.</td><td>The same text is always shown on the confirm card. Open Indic text-to-speech voices can be bundled later.</td></tr>
-      <tr><td><b>Claude Haiku 5.5</b> (Anthropic API), or OpenAI as an alternative</td><td>Only sentences the offline parser is unsure of</td><td>$0.10 per million input tokens and $0.50 per million output tokens: about ₹0.02 per sentence. If 10–20% of entries go to AI, a busy shop costs about ₹5 a month.</td><td>Price rise, outage, key missing or revoked</td><td><b>Built:</b> the offline parser handles everything without a key. The app starts and runs with no key and shows "AI key not set". OpenAI is already supported as a second provider (set OPENAI_API_KEY), and any OpenAI-compatible endpoint, including a self-hosted open model, works through OPENAI_BASE_URL.</td></tr>
+      <tr><td><b>Claude Haiku 5.5</b> (Anthropic API), or OpenAI as an alternative</td><td>Only sentences the offline parser is unsure of</td><td>$0.10 per million input tokens and $0.50 per million output tokens: about ₹0.02 per sentence. In our tests 4–8% of sentences go to AI, so a busy shop (40 entries a day) costs about ₹2 a month.</td><td>Price rise, outage, key missing or revoked</td><td><b>Built:</b> the offline parser handles everything without a key. The app starts and runs with no key and shows "AI key not set". OpenAI is already supported as a second provider (set OPENAI_API_KEY), and any OpenAI-compatible endpoint, including a self-hosted open model, works through OPENAI_BASE_URL.</td></tr>
       <tr><td><b>WhatsApp links</b> (wa.me)</td><td>Payment reminders</td><td>Free, no API account</td><td>Link format or policy change</td><td>SMS link or the phone's share sheet with the same message.</td></tr>
       <tr><td><b>Hosting</b></td><td>Serving the app</td><td>One small Node container, a few hundred rupees a month or a free tier</td><td>Provider change</td><td>Standard Docker image. Runs on any VPS or cloud, or offline as a PWA once loaded.</td></tr>
     </tbody>
   </table>
   <p style="margin-top:8px"><b>Bottom line:</b> about ₹0 per shop per month without AI, and under ₹10 with AI on unclear sentences. The only dependency that could cost real money at scale is speech-to-text, and it has three tiers of fallback.</p>
-  <div class="foot"><span>Bolo · Dependencies and risk</span><span>6</span></div>
+  <div class="foot"><span>Bolo · Dependencies and risk</span><span>7</span></div>
 </section>
 
 <section class="slide">
-  <h2>6. Launch plan (go-to-market)</h2>
+  <h2>7. Launch plan (go-to-market)</h2>
   <div class="cols">
     <div>
       <h3>Phase 0: pilot (first 6–8 weeks)</h3>
@@ -224,16 +261,16 @@
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Bolo · Go-to-market</span><span>7</span></div>
+  <div class="foot"><span>Bolo · Go-to-market</span><span>8</span></div>
 </section>
 
 <section class="slide">
-  <h2>7. Risks we are watching, and what comes next</h2>
+  <h2>8. Risks we are watching, and what comes next</h2>
   <div class="cols">
     <div>
       <h3>Risks and how Bolo handles them</h3>
       <ul>
-        <li><b>Wrong amount or direction from speech.</b> Every entry is read back and confirmed. Unclear direction gets a question, amounts far above the usual get a check, and "last wala hata do" undoes. All balances are rebuilt from entries, so undo is exact.</li>
+        <li><b>Wrong amount or direction from speech.</b> Every entry is read back and confirmed. Unclear direction gets a question, amounts far above the usual get a check, and "last wala hata do" undoes. All balances are rebuilt from entries, so undo is exact. On the hard test set, most misses are read back wrong rather than saved silently, so the owner catches them.</li>
         <li><b>Habit.</b> The value has to show up in week one: a daily summary, the drawer cash check, and reminders that bring back real money.</li>
         <li><b>Noise and weak internet.</b> The big-button screen works with no speech and no network.</li>
         <li><b>Privacy.</b> The ledger stays on the phone. Bolo stores no audio. Speech is processed by the browser's speech service, and that is stated to users. Cloud backup will be opt-in.</li>
@@ -252,7 +289,7 @@
       <p class="lead">India's shops already run on voice: "Ramesh ka 500 likh lo". Bolo turns those words into books.</p>
     </div>
   </div>
-  <div class="foot"><span>Bolo · Risks and next steps</span><span>8</span></div>
+  <div class="foot"><span>Bolo · Risks and next steps</span><span>9</span></div>
 </section>
 
 </body>

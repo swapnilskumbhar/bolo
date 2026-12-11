@@ -97,7 +97,7 @@ At the confirm step, say **haan / theek hai / sahi hai** to save, **nahi** to ca
 | **Speaking** | The phone's own voice | A cloud voice (Google Standard, Sarvam Bulbul or OpenAI) for the morning briefing, and on phones with no Hindi voice. Repeated phrases are cached. |
 | **Understanding** | Bolo's offline parser | An AI model only for sentences the parser is unsure of. |
 
-Cost for a busy shop (40 entries a day): about **₹13–20 a month**. The cost math is in the chat history; check `/api/usage` for what a day actually cost.
+Cost for a busy shop (40 entries a day): about **₹13–20 a month**. The cost math is in the chat history; the server logs each hour's usage and estimated cost.
 
 **Safety limits:**
 - Each phone gets at most 80 cloud hearings a day.
@@ -173,7 +173,7 @@ Chrome mic (Web Speech API, hi-IN / mr-IN / en-IN)
 | `public/js/store.js` | Ledger, dues, drawer cash, monthly report |
 | `public/js/app.js` | Voice loop, follow-up questions, confirm card, button fallback, screens |
 | `public/js/speech.js` | Speech recognition and speech output wrappers |
-| `server.js` | Static server, `/api/health`, `/api/usage`, optional `/api/parse` (AI), `/api/stt` and `/api/tts` (cloud voice), all rate-limited |
+| `server.js` | Static server, `/api/health`, optional `/api/parse` (AI), `/api/stt` and `/api/tts` (cloud voice), all rate-limited |
 | `lib/voice.js` | Cloud speech providers (OpenAI, Sarvam, Google), daily budget, phrase cache |
 | `public/js/hybrid.js` | When to pay for the cloud (tested) |
 | `test/` | Parser, ledger and accuracy tests: `npm test` |
