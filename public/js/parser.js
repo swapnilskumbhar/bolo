@@ -222,6 +222,7 @@ const OPEN_ACCOUNT = L('kholo khol kholna kholdo open ughda ughada ughad उघ�
 // Words said around a sentence that are never part of a name.
 const FILLER = L('zara jara jaldi jaldise lagech turant thanks thank please plz pls bas itna itnahi hi ok okay theek thik chalo bolo suno dekho listen samjhe samjha haan haa accha achha acha arre are yaar ' +
   'ज़रा जरा जल्दी लगेच प्लीज़ प्लीज बस ठीक चलो सुनो देखो बघा समझे');
+const ABOUT = L('ka ki ke kya hai he hain sab pura poora abhi ab total');
 const DETAIL = L('hisab hisaab khata details detail entries record account हिशोब हिशेब');
 // End-of-day cash count ("galle mein 3150 hain") and the morning briefing ("aaj ka haal batao").
 const GALLA = L('galla galle gala gale gali galli drawer till गल्ला गल्ल्यात गल्ल्यातून गल्ल्याला गल्ल्यामध्ये');
@@ -707,6 +708,9 @@ function leadingName(toks) {
   return { idx: firstIdx, span: endIdx - firstIdx + 1, matches: [], newName: titleCase(raw), post, known: false, weak: false, bare: true };
 }
 
+/** Could this word be (part of) a name? False for words Bolo already gives a meaning. */
+export const isNameWord = (w) => { const c = canon(transliterate(w)); return /^[a-z]+$/.test(c) && !NOT_A_NAME.has(c) && !NUM.has(c); };
+
 /** Map a free-text name (from the AI or a typed answer) to a customer list. */
 export function resolvePersonName(name, customers) {
   if (!name) return null;
@@ -871,19 +875,45 @@ export function mergePieces(pieces) {
  * with an amount. Anything else stays with the part before it, so "4500 ki bikri, 3000 cash 1500 UPI"
  * and "momos 500, Zomato 2k, auto 80" are still one entry each, and corrections are never split.
  */
+/**
+ * On-device speech has no commas: "Sunita ko 300 udhaar Imran ne 500 diye". Once a customer has been named
+ * (name + ko / ne / se), the next "name + ko / ne / se" starts another entry. Without this, the amounts were added up
+ * and the total was put against the first name.
+ */
+function splitAtNames(part, customers) {
+  const w = part.split(/\s+/).filter(Boolean), c = w.map((x) => canon(transliterate(x)));
+  const post = (i) => ['ko', 'ne', 'se'].includes(c[i]);
+  const known = (i) => customers.some((p) => p.name.split(/\s+/).some((x) => nameKey(x) === nameKey(w[i])));
+  const name = (i) => i < w.length && !post(i) && !NOT_A_NAME.has(c[i]) && !NUM.has(c[i]) && /^[a-z]{3,}$/.test(c[i]);
+  const out = [];
+  let from = 0, named = false;
+  for (let i = 0; i < w.length; i++) {
+    const at = name(i) && post(i + 1) ? 1 : name(i) && name(i + 1) && post(i + 2) && !known(i + 1) ? 2
+      : known(i) && i + 1 < w.length && (known(i + 1) || HONORIFIC.has(c[i + 1])) && post(i + 2) ? 2 : 0;
+    if (!at) continue;
+    if (named) { out.push(w.slice(from, i).join(' ')); from = i; }
+    named = true;
+    i += at;
+  }
+  out.push(w.slice(from).join(' '));
+  return out;
+}
 const SPLIT_AT = /\s*(?:[,;।]|\s(?:aur|and|phir|fir|then|ani|aani|aur phir|आणि|और|फिर|अणि)\s)\s*/i;
 const MONEY_INTENTS = ['sale', 'purchase', 'credit_given', 'payment_received', 'expense', 'income', 'cash_out', 'cash_in'];
 export function splitEntries(text, ctx = {}) {
   const whole = parse(text, ctx);
   if (whole.corrected || ['customer', 'fix', 'query', 'remind', 'parchi', 'undo', 'backup'].includes(whole.intent)) return null;
-  const parts = collapseRepeats(fixSpokenNumbers(String(text || ''))).split(SPLIT_AT).map((s) => s.trim()).filter(Boolean);
+  const parts = collapseRepeats(fixSpokenNumbers(String(text || ''))).split(SPLIT_AT).map((s) => s.trim()).filter(Boolean)
+    .flatMap((s) => { const p = splitAtNames(s, ctx.customers || []); return p.map((x) => ({ s: x, byName: p.length > 1 })); });
   if (parts.length < 2) return null;
-  const look = (s) => {
+  const look = ({ s, byName }) => {
     const r = parse(s, ctx);
     const who = !!(r.person || r.candidates);
     return {
       s, r,
-      person: who && r.amount != null && !r.corrected,
+      // Cut out by its name, it is an entry of its own even if its amount was lost (Bolo asks for it). Joined to the
+      // next part, it would take the next customer's money.
+      person: who && !r.corrected && (r.amount != null || (byName && ['credit_given', 'payment_received'].includes(r.intent))),
       // a clear sale / kharcha / payment of its own, not a guess from a bare amount
       money: !who && r.amount != null && MONEY_INTENTS.includes(r.intent) && r.confidence >= 0.9,
     };
@@ -1084,7 +1114,13 @@ export function parse(text, ctx = {}) {
   }
   const chatter = amountsAll.length > 0 && words.some((t) => ['hal', 'haal'].includes(t.c));
   const loanGiven = words.some((t) => t.c === 'loan') && (has(GIVE) || has(CREDIT_STRONG)) && amountsAll.length > 0;
-  const queryish = has(QUERY) || (has(REPORT) && !loanGiven) || (has(BRIEF) && !chatter) || (hasQ && amountsAll.length === 0);
+  // "Mukesh ka hisaab kya hai", "Sunita ka khata": asking about a customer, with no "kitna" or "batao" in it.
+  // Nothing else may be in the sentence: "Sunita ne poora hisaab kar diya" is a payment.
+  const aboutPerson = noAmount && anyMention?.known && (has(DETAIL) || words.some((t) => t.c === 'kya')) && words.every((t) => {
+    const at = toks.indexOf(t);
+    return (at >= anyMention.idx && at < anyMention.idx + anyMention.span) || DETAIL.has(t.c) || ABOUT.has(t.c) || HONORIFIC.has(t.c) || FILLER.has(t.c);
+  });
+  const queryish = aboutPerson || has(QUERY) || (has(REPORT) && !loanGiven) || (has(BRIEF) && !chatter) || (hasQ && amountsAll.length === 0);
   if (queryish) {
     result.intent = 'query';
     const days = nums.find((t) => t.kind === 'days');

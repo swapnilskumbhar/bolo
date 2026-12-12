@@ -124,6 +124,8 @@ export function readCommand(text, ctx = {}) {
 
   if (/ kya kya (bol|kar|kah)| what can i say /.test(S) || (has(W('madad help')) && only(W('madad help'), DO))) return { do: 'help' };
 
+  if (/ kaise (kam|samajh|samjh|sun|chal)/.test(S) || / how .*work/.test(S)) return { do: 'how' };
+
   // Wiping everything is never done by voice: one misheard "haan" would lose the whole khata.
 // Loose on purpose: the parser would read a missed one as "undo" and delete the last entry.
   const wiping = W('mitao mita mitado delete hatao hata hatado clear'), named = customers.some((c) => w.some((x) => matchCustomers([x], [c]).length));
@@ -236,6 +238,8 @@ export function readCommand(text, ctx = {}) {
   if (has(W('naam nam')) && has(W('lagao sort')) && only(...sortFill)) return { do: 'khata', sort: 'name' };
   if (has(first) && has(due) && has(W('purana purane purani')) && only(due, W('purana purane purani'), ...sortFill)) return { do: 'khata', sort: 'old' };
   if (has(first) && has(due) && has(W('zyada jyada bada')) && only(due, W('zyada jyada bada sabse'), ...sortFill)) return { do: 'khata', sort: 'due' };
+  // "Kul milakar kitne grahak hain hamare paas?"
+  if (has(CUST) && has(W('kitne kitna kitni')) && only(CUST, W('kitne kitna kitni kul total milakar mila kar milake hamare humare mere apne pas paas'), ALL, DO, GLUE)) return { do: 'khata' };
   if (has(OPEN) && !has(NEW) && has(KHATA, CUST) && only(KHATA, CUST, LIST, ALL, OPEN, DO, GLUE)) return { do: 'khata' };
   if ((tab === 'khata' || tab === 'entries') && has(ALL) && has(OPEN) && only(ALL, OPEN, DO)) return { do: tab };
 

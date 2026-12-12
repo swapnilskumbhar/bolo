@@ -2,11 +2,13 @@
 // follow-up questions, the button fallback, and the khata / record screens.
 import { parse, transliterate, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
-import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
+import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice, rehear } from './speech.js';
+import { toDevanagari } from './translit.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 // localStorage on the website, SQLite on the phone in the Android app (see storage.js).
 import { storage } from './storage.js';
 import { plugin } from './native.js';
+import { misheardName, nameSpan, canLearn, applyLearned, fixHeard } from './learn.js';
 import { readCommand, withOpenCustomer } from './commands.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
@@ -91,6 +93,17 @@ function setHandsFree(on, msg) {
 // The sentence Bolo acted on stays above the card until it is saved. Tap it, fix the wrong word, and it is
 // read again as if said that way. The recognizer's other guesses are offered too: often one of them is right.
 let heard = null; // { text, alts, logId, edit }
+let corrected = null; // { from, to } or { phrase }: a correction not yet confirmed with "haan"
+/** After the "haan": remember how this name sounds to the recognizer (learn.js). */
+function learnFrom(fix, personId) {
+  corrected = null;
+  const c = fix && personId && store.customer(personId);
+  if (!c) return;
+  const phrase = fix.phrase || misheardName(fix.from, fix.to, c.name);
+  if (!phrase || !canLearn(phrase, store.customers(), c.id)) return;
+  store.learnName(c.id, phrase);
+  setTimeout(() => toast(`🧠 Yaad rakha: “${phrase}” matlab ${c.name}`), 1800);
+}
 function setHeard(text, alts = [], logId = null) {
   heard = text ? { text, alts: [...new Set(alts)].filter((a) => a && a !== text).slice(0, 3), logId, edit: false } : null;
   renderHeard();
@@ -121,6 +134,7 @@ function editHeard() {
 function resubmit(text) {
   const v = String(text || '').trim();
   if (!v) return;
+  const from = heard?.text;
   if (heard?.logId) {
     const log = heardLog(), x = log.find((h) => h.id === heard.logId);
     if (x) { x.fixed = v; try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ } }
@@ -129,7 +143,9 @@ function resubmit(text) {
   pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
   renderCard(null);
   lastViaVoice = false;
-  return handleCommand(v);
+  const done = handleCommand(v);
+  corrected = from ? { from, to: v } : null;
+  return done;
 }
 /** The amount or the name on the card, tapped: a box in its place. */
 function editField(field) {
@@ -147,6 +163,8 @@ function saveField(field, value) {
   const e = pending;
   if (!e) return;
   lastViaVoice = false;
+  // A name Bolo made up from what it heard, replaced by the real one. A known customer picked by mistake teaches nothing.
+  if (field === 'person' && e.person?.isNew && heard) { const phrase = nameSpan(heard.text); if (phrase) corrected = { phrase }; }
   if (e.kind === 'customer') {
     if (field === 'phone') {
       const ph = normalizePhone(value);
@@ -174,8 +192,10 @@ function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; 
 
 /* ------------------------------ input ------------------------------ */
 async function handleText(raw, viaVoice, alts = [], recording = null, source = null) {
-  let text = String(raw || '').trim();
+  const known = (t) => applyLearned(fixHeard(t), store.customers());
+  let text = known(String(raw || '').trim());
   if (!text) return;
+  alts = alts.map(known);
   lastViaVoice = viaVoice;
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
@@ -184,6 +204,12 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
     const ct = await cloudHear(recording);
     if (ct && yesNo(ct).answer) text = ct;
   }
+  // On the phone: the same audio again, choosing only among the answers Bolo is waiting for.
+  if (viaVoice && (pending || ask?.q.options) && !replyMakesSense(text)) {
+    const t = await rehear(pending ? YES_NO : ask.q.options.flatMap((o) => o.split(/\s+/)).map((o) => toDevanagari(o)));
+    logHeard(text, alts, { intent: 'reply' }, t ? `rehear: ${t}` : 'reply');
+    if (pending ? yesNo(t).answer : ask && t && matchOption(t, ask.q.options) >= 0) text = t;
+  }
   showLive(text);
   if (viaVoice) hfQuiet = 0;
   if (handsFree && !pending && !ask && HF_STOP.test(text)) return setHandsFree(false, 'Theek hai, lagataar sunna band.');
@@ -191,6 +217,19 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   if (ask) return handleAnswer(text);
   if (phoneAsk && handlePhoneReply(text)) return;
   return handleCommand(text, alts, recording, source);
+}
+
+const YES_NO = ['हाँ', 'हां', 'हाँ सही है', 'सही', 'सही है', 'हाँ जी', 'ठीक है', 'बिल्कुल सही', 'हाँ लिख दो', 'नहीं', 'ना', 'नहीं नहीं', 'गलत', 'गलत है', 'रहने दो'];
+/**
+ * Is this reply usable as it is? Longer replies always are: they are a correction or a new sentence. Only one or two
+ * words that mean nothing here ("काफी" for "sahi") are worth hearing again, so a stray word can't turn into a "haan".
+ */
+function replyMakesSense(text) {
+  if (yesNo(text).answer || text.trim().split(/\s+/).length > 2) return true;
+  if (ask) return matchOption(text, ask.q.options) >= 0 || !!readDirection(text);
+  if (WANTS_EDIT.test(text) || HF_STOP.test(text) || readAmount(text) != null || readMode(text) || readCommand(text, commandCtx())) return true;
+  const r = parse(text, ctx());
+  return r.intent !== 'unclear' || !!r.person?.id || !!r.candidates;
 }
 
 /** Send recorded audio to cloud speech-to-text (within the daily cap). Returns text or null. */
@@ -210,6 +249,7 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
     text = withOpenCustomer(text, name); alts = alts.map((a) => withOpenCustomer(a, name));
   }
   setHeard(text, alts);
+  corrected = null;
   const cmd = readCommand(text, commandCtx());
   if (cmd) return runCommand(cmd);
   let r = parse(text, ctx());
@@ -526,6 +566,13 @@ function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
   if (WANTS_EDIT.test(text)) { editHeard(); return say('Galat shabd theek kijiye.'); }
+  // "Nahi, Suresh" on a new customer's card: that is the name.
+  if (pending.kind === 'customer' && pending.op === 'add' && yn.answer === 'no' && yn.rest) return saveField('person', yn.rest);
+  // A stray word is not a reason to throw the card away: keep it and ask again.
+  if (!replyMakesSense(text)) {
+    pending.unheard = (pending.unheard || 0) + 1;
+    return say(pending.unheard < 3 ? 'Haan ya nahi boliye.' : 'Haan ya Nahi ka button dabaiye.', { listen: pending.unheard < 3 });
+  }
   if (pending.kind === 'customer' || pending.kind === 'fix' || pending.kind === 'multi' || pending.kind === 'app') {
     if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.', { keepHeard: true });
     pending = null;
@@ -556,6 +603,7 @@ function commit() {
   if (pending.kind === 'multi') { commitMany().then(nextInQueue); return; }
   labelHeard(pending);
   const e = store.add(pending);
+  learnFrom(corrected, e.personId);
   pending = null;
   failures = 0;
   renderAll();
@@ -686,6 +734,7 @@ function runCommand(c) {
       closeSheets(); setTab('home');
       showInfo('💡', 'Aise boliye:', HELP.map(([h, list]) => `<h4>${h}</h4>${list.map((x) => `<p class="muted">“${esc(x)}”</p>`).join('')}`).join(''));
       return say('Hisaab likhna, screen kholna, dhoondna, naam badalna, sab bolkar ho jata hai. Kuch udaharan screen par hain.');
+    case 'how': location.href = 'how/index.html'; return;
     case 'wipe': return none('Poora khata mitana bolkar nahi hota, taaki galti se na mite. Neeche ka button dabaiye.');
     case 'back': return say(globalThis.boloBack() ? 'Theek hai.' : 'Aap pehle se Bolo screen par hain.');
     case 'screen': {
@@ -870,7 +919,15 @@ function doCustomer(r) {
     return say(`${p.name}: ${balanceText(store.balance(p.id)).replace('₹', '')}.`);
   }
   if (op === 'add') {
-    if (!p?.name) { cancelAll(); openCustomerForm(null, { phone: r.customer.phone || '' }); return say('Naye grahak ka naam boliye ya likhiye.'); }
+    if (!p?.name) {
+      const { phone } = r.customer;
+      return askApp('Naye grahak ka naam boliye, ya likhiye.', null, (t) => {
+        const q = resolvePersonName(t, store.customers());
+        if (!q?.name) return false;
+        doCustomer({ text: t, customer: { op: 'add', phone }, person: q });
+        return true;
+      });
+    }
     if (p.id) {
       if (!r.customer.phone) { cancelAll(); openCustomer(p.id); return say(`${p.name} pehle se khate mein hai.`); }
       op = 'phone';
@@ -910,7 +967,7 @@ function renderCustomerConfirm() {
 }
 
 function commitCustomer() {
-  const c = pending;
+  const c = pending, fix = corrected;
   pending = null;
   let r;
   if (c.op === 'add') r = store.addCustomer(c.person.name, c.phone);
@@ -920,6 +977,7 @@ function commitCustomer() {
   renderAll();
   if (r.error) { const t = custError(r); showInfo('⚠️', t); return say(t); }
   failures = 0;
+  if (c.op === 'add') learnFrom(fix, r.customer.id);
   const name = r.customer.name;
   if (c.op === 'delete') { toast(`🗑️ ${name} ko khate se hata diya`); return say(`${name} ko hata diya.`); }
   if (c.op === 'add') { toast(`✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${name}`); return say(`${name} khate mein jud gaye.`); }
@@ -985,6 +1043,7 @@ function renderCust() {
       '<button class="btn sm opt" data-cs="edit">✏️ Badlo</button><button class="btn sm opt" data-cs="merge">🔀 Jodo</button>' +
       '<button class="btn sm opt" data-cs="delete">🗑️ Hatao</button></div>' +
       (s.note ? `<p class="warn">${esc(s.note)}</p>` : '') +
+      (store.customer(c.id).heardAs?.length ? `<p class="muted heardas">🧠 Bolo yeh naam aise bhi samajhta hai: ${store.customer(c.id).heardAs.map((h) => `<button class="chip" data-cs="forget" data-h="${esc(h)}" aria-label="${esc(h)} bhool jao">${esc(h)} ✕</button>`).join(' ')}</p>` : '') +
       `<h4>Entries (${list.length})</h4>` + (list.map((e) => entryRow(e, false)).join('') || '<p class="muted">Abhi koi entry nahi.</p>');
   } else if (s.mode === 'confirmDelete') {
     if (c.balance !== 0) {
@@ -1039,7 +1098,8 @@ function onCustClick(ev) {
     });
     return;
   }
-  if (k === 'view') cust = { mode: 'view', id };
+  if (k === 'forget') store.forgetName(id, b.dataset.h);
+  else if (k === 'view') cust = { mode: 'view', id };
   else if (k === 'edit') cust = { mode: 'form', id };
   else if (k === 'merge') cust = { mode: 'merge', id };
   else if (k === 'merge-to') cust = { mode: 'confirmMerge', id, target: b.dataset.id };

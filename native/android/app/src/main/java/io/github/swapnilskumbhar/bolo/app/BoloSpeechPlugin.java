@@ -53,8 +53,11 @@ public class BoloSpeechPlugin extends Plugin {
     private volatile String loadError = null;
     private volatile Session session;
 
+    private volatile byte[] lastAudio; // the last sentence, for rehear()
+
     private static final class Session {
         volatile boolean stop = false;
+        final java.io.ByteArrayOutputStream audio = new java.io.ByteArrayOutputStream();
     }
 
     @Override
@@ -123,6 +126,35 @@ public class BoloSpeechPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * rehear({ phrases }) -> { text }: the last sentence again, choosing only among these phrases, or "" if none fits.
+     * Its audio is kept in memory only, and only until the next time the mic is used.
+     */
+    @PluginMethod
+    public void rehear(PluginCall call) {
+        JSArray phrases = call.getArray("phrases");
+        byte[] audio = lastAudio;
+        if (phrases == null || audio == null || model == null) { call.resolve(new JSObject().put("text", "")); return; }
+        new Thread(() -> {
+            phrases.put("[unk]");
+            try (Recognizer rz = new Recognizer(model, RATE, phrases.toString())) {
+                StringBuilder said = new StringBuilder();
+                byte[] part = new byte[RATE / 5]; // 100 ms
+                for (int at = 0; at < audio.length; at += part.length) {
+                    int n = Math.min(part.length, audio.length - at);
+                    System.arraycopy(audio, at, part, 0, n);
+                    if (rz.acceptWaveForm(part, n)) append(said, clean(new JSONObject(rz.getResult()).optString("text")));
+                }
+                append(said, clean(new JSONObject(rz.getFinalResult()).optString("text")));
+                Log.i(TAG, "heard again, " + (said.length() == 0 ? "no match" : "matched"));
+                call.resolve(new JSObject().put("text", said.toString()));
+            } catch (Throwable e) {
+                Log.e(TAG, "rehear failed", e);
+                call.resolve(new JSObject().put("text", ""));
+            }
+        }, "bolo-vosk-rehear").start();
+    }
+
     private boolean waitForModel() {
         try {
             loaded.await(60, TimeUnit.SECONDS);
@@ -138,6 +170,7 @@ public class BoloSpeechPlugin extends Plugin {
         int maxResults = Math.max(1, Math.min(5, call.getInt("maxResults", 4)));
         Session s = new Session();
         session = s;
+        lastAudio = null;
         new Thread(() -> run(s, call, maxResults), "bolo-vosk-listen").start();
     }
 
@@ -179,6 +212,7 @@ public class BoloSpeechPlugin extends Plugin {
                 int n = rec.read(buf, 0, buf.length);
                 if (n < 0) break;
                 if (n == 0) continue;
+                for (int i = 0; i < n; i++) { s.audio.write(buf[i] & 0xff); s.audio.write(buf[i] >> 8); } // little-endian
                 String now;
                 if (rz.acceptWaveForm(buf, n)) {
                     List<String> a = alternatives(rz.getResult());
@@ -196,6 +230,7 @@ public class BoloSpeechPlugin extends Plugin {
                 if ((shown.isEmpty() && ms > NO_SPEECH_MS) || ms > MAX_MS) break;
             }
             rec.stop();
+            lastAudio = s.audio.toByteArray();
             // The last words, and other readings of them.
             List<String> alts = alternatives(rz.getFinalResult());
             List<String> out = new ArrayList<>();

@@ -18,6 +18,16 @@ export { isNative };
 const NativeSR = plugin('BoloSpeech');
 const NativeTTS = plugin('BoloVoice');
 
+/**
+ * Hear the last sentence again, this time choosing only among these phrases (Android app). For a reply whose
+ * answers are known, "Sahi hai?" or "Patil ya Sharma?", when free listening wrote something unrelated.
+ * Returns the phrase, or '' when none of them fits.
+ */
+export async function rehear(phrases) {
+  if (!NativeSR) return '';
+  try { return (await NativeSR.rehear({ phrases })).text || ''; } catch { return ''; }
+}
+
 export const canListen = () => !!NativeSR || !!Rec;
 // iPhone/iPad Safari: recognition is less reliable (continuous mode repeats words, and after a stop
 // or abort it sometimes never fires onend). We guard against both below.

@@ -25,6 +25,7 @@
   .say { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
   header.top .say { background: rgba(255,255,255,.16); color: #fff; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 0; }
+  .back { display: inline-block; color: #fff; opacity: .9; text-decoration: none; font-weight: 650; margin-bottom: 10px; }
   .cta a { text-decoration: none; font-weight: 650; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.5); color: #fff; }
   .cta a.main { background: #fff; color: var(--brand); border-color: #fff; }
   .short { margin-top: 24px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 14px 18px; display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; font-size: 16px; max-width: 860px; }
@@ -113,6 +114,7 @@
 
 <header class="top">
   <div class="wrap">
+    <a class="back" href="../index.html">‹ Back to Bolo</a>
     <div class="kicker">Built for the Scaler × Wispr Flow "India Runs on Voice" finale</div>
     <h1>Bolo: a khata you can talk to</h1>
     <p class="sub">A kirana shopkeeper says <span class="say">Sunita ko teen sau udhaar</span>. Bolo writes ₹300 against Sunita's name, reads it back, and saves it when they say "haan". It understands Hindi, Marathi, English, or all three in one sentence.</p>
@@ -155,9 +157,9 @@
 
 <section id="see">
   <h2>Try it</h2>
-  <p class="lede">On the left is the real app. On the right, the same parser file the app uses runs in your browser and shows each step.</p>
+  <p class="lede" id="seeLede">On the left is the real app. On the right, the same parser file the app uses runs in your browser and shows each step.</p>
   <div class="see">
-    <div class="phone"><iframe src="../" title="Bolo app" loading="lazy" allow="microphone"></iframe></div>
+    <div class="phone" id="livePhone"></div>
     <div>
       <div class="card" style="margin-top:0">
         <div class="try">
@@ -175,7 +177,7 @@
 
 <section id="usp">
   <h2>What's different</h2>
-  <p class="lede">Nine things that make Bolo different from typing into a khata app or talking to a general voice assistant.</p>
+  <p class="lede">Ten things that make Bolo different from typing into a khata app or talking to a general voice assistant.</p>
   <div class="grid g2">
     <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every money entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> It waits for "haan". One word wrong? Tap what Bolo heard and fix it, pick another of its guesses, or tap the name or the amount. In quick mode, a sure entry saves after 3 seconds unless they say "nahi".</p></div></div>
     <div class="card usp"><div class="ic">2</div><div><h4>It asks one question instead of guessing</h4><p>Two customers called Ramesh? <span class="say">Kaunse Ramesh? Patil ya Sharma?</span> "300-400" said as a guess? <span class="say">Kitne rupaye?</span> "Imran 500"? <span class="say">Aapne diye ya aapko mile?</span></p></div></div>
@@ -186,6 +188,7 @@
     <div class="card usp"><div class="ic">7</div><div><h4>It keeps up with a rush</h4><p>Say several entries in one go: <span class="say">Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha</span> becomes three entries and one "haan". With <b>Lagataar sunna</b> on, Bolo listens again after every entry, no tap needed. At closing, <span class="say">din ka hisaab</span> reads out the day.</p></div></div>
     <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
     <div class="card usp"><div class="ic">9</div><div><h4>The app itself runs by voice</h4><p><span class="say">Khata kholo</span>, <span class="say">sirf baaki wale dikhao</span>, <span class="say">Imran ka naam Imran Khan karo</span>, <span class="say">last entry UPI kar do</span>. The mic is on every screen. With Sunita's page open, <span class="say">isko 500 udhaar</span> means Sunita. Anything that changes the khata is read back first. Wiping the khata is never done by voice: one misheard "haan" would lose everything.</p></div></div>
+    <div class="card usp"><div class="ic">10</div><div><h4>It learns the names it can't hear</h4><p>A speech model only writes words it knows, so some names never come out right. Fix one once, and after your "haan" Bolo remembers how that name sounds to it: <span class="say">भरोसा था</span> means Harshita from then on. This stays on the phone, and can be undone on the customer's page.</p></div></div>
   </div>
 </section>
 
@@ -408,6 +411,7 @@
     <tbody>
       <tr><td>No score yet on recordings from real shops</td><td class="num">n/a</td><td>The app keeps a voice log; with permission, those sentences become test cases</td></tr>
       <tr><td>Android app: the on-phone speech model mishears more than a cloud one would, mostly in long sentences and English words (<span class="say">entry</span> heard as <span class="say">andar</span>)</td><td class="num">not scored</td><td>Bolo checks up to four guesses, reads every entry back, and treats known mishearings as what was meant</td></tr>
+      <tr><td>Names outside the speech model's vocabulary</td><td class="num">not scored</td><td>Tap the name and correct it once; Bolo learns it. The first time will still be wrong</td></tr>
       <tr><td>Website: voice needs internet</td><td class="num">n/a</td><td>With no network, it switches to number buttons; nothing is lost</td></tr>
       <tr><td>Android app: the Hindi voice's licence allows non-commercial use only</td><td class="num">n/a</td><td>Fine for a demo. It has to be replaced before Bolo is sold</td></tr>
       <tr><td>App commands in English (<span class="say">Merge Sunita into Lakshmi</span>)</td><td class="num">33%</td><td>Hindi and Hinglish came first, as the app hears Hindi; the same actions have buttons</td></tr>
@@ -440,6 +444,18 @@
 
 <div class="tip" id="tip"></div>
 
+<script>
+// On the website the real app runs beside the text. Inside the Android app it must not: a second copy of Bolo
+// would write to the same khata.
+(function () {
+  var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  var box = document.getElementById('livePhone');
+  if (native) { box.parentNode.style.gridTemplateColumns = '1fr'; box.remove(); document.getElementById('seeLede').textContent = "The same parser the app uses, showing each step."; }
+  else box.innerHTML = '<iframe src="../" title="Bolo app" loading="lazy" allow="microphone"></iframe>';
+  // Android's back button asks the page first (MainActivity): go back to the khata.
+  window.boloBack = function () { location.href = '../index.html'; return true; };
+})();
+</script>
 <!-- Charts: plain script, so they still draw if the parser below fails to load -->
 <script>
 (function () {
