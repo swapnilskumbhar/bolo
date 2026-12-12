@@ -1,37 +1,37 @@
 {
- "runAt": "2026-12-12T12:59:37.681Z",
- "commit": "6d3eef2",
- "parserChanged": false,
- "seconds": 18.213,
+ "runAt": "2026-12-12T13:07:31.930Z",
+ "commit": "326b922",
+ "parserChanged": true,
+ "seconds": 19.124,
  "generatedFile": "bolo-dataset.jsonl",
  "scores": {
   "gold": {
    "n": 576,
-   "ok": 535,
-   "pct": 92.9,
-   "core": 93.1,
-   "response": 93.9
+   "ok": 566,
+   "pct": 98.3,
+   "core": 98.3,
+   "response": 99
   },
   "generated": {
    "n": 68831,
-   "ok": 68000,
-   "pct": 98.8,
-   "core": 98.9,
-   "response": 99.1
+   "ok": 68495,
+   "pct": 99.5,
+   "core": 99.5,
+   "response": 99.6
   },
   "generated_clean": {
    "n": 60107,
-   "ok": 59539,
-   "pct": 99.1,
-   "core": 99.2,
-   "response": 99.2
+   "ok": 59934,
+   "pct": 99.7,
+   "core": 99.7,
+   "response": 99.7
   },
   "generated_noise": {
    "n": 8724,
-   "ok": 8461,
-   "pct": 97,
-   "core": 97.2,
-   "response": 98.1
+   "ok": 8561,
+   "pct": 98.1,
+   "core": 98.2,
+   "response": 99.1
   },
   "gold_money": {
    "n": 421,
@@ -42,10 +42,10 @@
   },
   "gold_app": {
    "n": 155,
-   "ok": 117,
-   "pct": 75.5,
-   "core": 76.1,
-   "response": 77.4
+   "ok": 148,
+   "pct": 95.5,
+   "core": 95.5,
+   "response": 96.1
   },
   "generated_money": {
    "n": 67127,
@@ -56,24 +56,24 @@
   },
   "generated_app": {
    "n": 1704,
-   "ok": 992,
-   "pct": 58.2,
-   "core": 63.2,
-   "response": 64.3
+   "ok": 1487,
+   "pct": 87.3,
+   "core": 87.7,
+   "response": 88
   },
   "gold_clean": {
    "n": 522,
-   "ok": 486,
-   "pct": 93.1,
-   "core": 93.3,
-   "response": 93.7
+   "ok": 515,
+   "pct": 98.7,
+   "core": 98.7,
+   "response": 98.9
   },
   "gold_noise": {
    "n": 54,
-   "ok": 49,
-   "pct": 90.7,
-   "core": 90.7,
-   "response": 96.3
+   "ok": 51,
+   "pct": 94.4,
+   "core": 94.4,
+   "response": 100
   },
   "real_voice": {
    "n": 0,
@@ -85,17 +85,17 @@
  },
  "gold": {
   "n": 576,
-  "ok": 535,
-  "pct": 92.9,
-  "core": 93.1,
-  "response": 93.9,
+  "ok": 566,
+  "pct": 98.3,
+  "core": 98.3,
+  "response": 99,
   "byIntent": {
    "app_command": {
     "n": 139,
-    "ok": 101,
-    "pct": 72.7,
-    "core": 73.4,
-    "response": 74.8
+    "ok": 132,
+    "pct": 95,
+    "core": 95,
+    "response": 95.7
    },
    "credit_given": {
     "n": 86,
@@ -227,40 +227,40 @@
   "byLang": {
    "hinglish": {
     "n": 321,
-    "ok": 309,
-    "pct": 96.3,
-    "core": 96.3,
-    "response": 97.2
+    "ok": 317,
+    "pct": 98.8,
+    "core": 98.8,
+    "response": 99.4
    },
    "hindi": {
     "n": 162,
-    "ok": 158,
-    "pct": 97.5,
-    "core": 97.5,
-    "response": 98.1
+    "ok": 160,
+    "pct": 98.8,
+    "core": 98.8,
+    "response": 99.4
    },
    "english": {
     "n": 60,
-    "ok": 46,
-    "pct": 76.7,
-    "core": 78.3,
-    "response": 80
+    "ok": 56,
+    "pct": 93.3,
+    "core": 93.3,
+    "response": 95
    },
    "marathi": {
     "n": 33,
-    "ok": 22,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 33,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    }
   },
   "byGroup": {
    "app": {
     "n": 155,
-    "ok": 117,
-    "pct": 75.5,
-    "core": 76.1,
-    "response": 77.4
+    "ok": 148,
+    "pct": 95.5,
+    "core": 95.5,
+    "response": 96.1
    },
    "credit": {
     "n": 65,
@@ -539,17 +539,17 @@
   "byNoise": {
    "clean": {
     "n": 522,
-    "ok": 486,
-    "pct": 93.1,
-    "core": 93.3,
-    "response": 93.7
+    "ok": 515,
+    "pct": 98.7,
+    "core": 98.7,
+    "response": 98.9
    },
    "misheard_command": {
     "n": 21,
-    "ok": 19,
-    "pct": 90.5,
-    "core": 90.5,
-    "response": 90.5
+    "ok": 21,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "repeated_words": {
     "n": 8,
@@ -611,26 +611,26 @@
   "byScript": {
    "latin": {
     "n": 383,
-    "ok": 356,
-    "pct": 93,
-    "core": 93.2,
-    "response": 94.3
+    "ok": 375,
+    "pct": 97.9,
+    "core": 97.9,
+    "response": 98.7
    },
    "dev": {
     "n": 193,
-    "ok": 179,
-    "pct": 92.7,
-    "core": 92.7,
-    "response": 93.3
+    "ok": 191,
+    "pct": 99,
+    "core": 99,
+    "response": 99.5
    }
   },
   "byBook": {
    "dukaan": {
     "n": 513,
-    "ok": 472,
-    "pct": 92,
-    "core": 92.2,
-    "response": 93.2
+    "ok": 503,
+    "pct": 98.1,
+    "core": 98.1,
+    "response": 98.8
    },
    "ghar": {
     "n": 63,
@@ -643,28 +643,28 @@
   "byAmountForm": {
    "no amount": {
     "n": 576,
-    "ok": 535,
-    "pct": 92.9,
-    "core": 93.1,
-    "response": 93.9
+    "ok": 566,
+    "pct": 98.3,
+    "core": 98.3,
+    "response": 99
    }
   },
   "byNameKind": {
    "no name": {
     "n": 576,
-    "ok": 535,
-    "pct": 92.9,
-    "core": 93.1,
-    "response": 93.9
+    "ok": 566,
+    "pct": 98.3,
+    "core": 98.3,
+    "response": 99
    }
   }
  },
  "generated": {
   "n": 68831,
-  "ok": 68000,
-  "pct": 98.8,
-  "core": 98.9,
-  "response": 99.1,
+  "ok": 68495,
+  "pct": 99.5,
+  "core": 99.5,
+  "response": 99.6,
   "byIntent": {
    "expense": {
     "n": 12580,
@@ -738,10 +738,10 @@
    },
    "app_command": {
     "n": 1704,
-    "ok": 992,
-    "pct": 58.2,
-    "core": 63.2,
-    "response": 64.3
+    "ok": 1487,
+    "pct": 87.3,
+    "core": 87.7,
+    "response": 88
    },
    "income": {
     "n": 1686,
@@ -796,31 +796,31 @@
   "byLang": {
    "hinglish": {
     "n": 29312,
-    "ok": 29006,
-    "pct": 99,
-    "core": 99.1,
-    "response": 99.2
+    "ok": 29259,
+    "pct": 99.8,
+    "core": 99.8,
+    "response": 99.9
    },
    "hindi": {
     "n": 20823,
-    "ok": 20614,
-    "pct": 99,
-    "core": 99.1,
-    "response": 99.3
+    "ok": 20748,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 99.8
    },
    "english": {
     "n": 12665,
-    "ok": 12451,
-    "pct": 98.3,
-    "core": 98.5,
-    "response": 98.6
+    "ok": 12492,
+    "pct": 98.6,
+    "core": 98.7,
+    "response": 98.7
    },
    "marathi": {
     "n": 6031,
-    "ok": 5929,
-    "pct": 98.3,
-    "core": 98.3,
-    "response": 98.5
+    "ok": 5996,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.7
    }
   },
   "byGroup": {
@@ -917,10 +917,10 @@
    },
    "app": {
     "n": 1704,
-    "ok": 992,
-    "pct": 58.2,
-    "core": 63.2,
-    "response": 64.3
+    "ok": 1487,
+    "pct": 87.3,
+    "core": 87.7,
+    "response": 88
    },
    "staff_pay": {
     "n": 1695,
@@ -1108,17 +1108,17 @@
   "byNoise": {
    "clean": {
     "n": 60107,
-    "ok": 59539,
-    "pct": 99.1,
-    "core": 99.2,
-    "response": 99.2
+    "ok": 59934,
+    "pct": 99.7,
+    "core": 99.7,
+    "response": 99.7
    },
    "punctuation": {
     "n": 4169,
-    "ok": 4060,
-    "pct": 97.4,
-    "core": 97.6,
-    "response": 97.6
+    "ok": 4132,
+    "pct": 99.1,
+    "core": 99.1,
+    "response": 99.1
    },
    "repeated_words": {
     "n": 1981,
@@ -1164,10 +1164,10 @@
    },
    "misheard_command": {
     "n": 141,
-    "ok": 94,
-    "pct": 66.7,
-    "core": 70.9,
-    "response": 71.6
+    "ok": 122,
+    "pct": 86.5,
+    "core": 86.5,
+    "response": 87.2
    },
    "name_split": {
     "n": 111,
@@ -1180,26 +1180,26 @@
   "byScript": {
    "latin": {
     "n": 42719,
-    "ok": 42197,
-    "pct": 98.8,
-    "core": 98.9,
-    "response": 99
+    "ok": 42491,
+    "pct": 99.5,
+    "core": 99.5,
+    "response": 99.6
    },
    "dev": {
     "n": 26112,
-    "ok": 25803,
-    "pct": 98.8,
-    "core": 98.9,
-    "response": 99.1
+    "ok": 26004,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 99.8
    }
   },
   "byBook": {
    "dukaan": {
     "n": 57396,
-    "ok": 56569,
-    "pct": 98.6,
-    "core": 98.7,
-    "response": 98.9
+    "ok": 57064,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.6
    },
    "ghar": {
     "n": 11435,
@@ -1226,10 +1226,10 @@
    },
    "no amount": {
     "n": 9081,
-    "ok": 8339,
-    "pct": 91.8,
-    "core": 92.8,
-    "response": 93.2
+    "ok": 8834,
+    "pct": 97.3,
+    "core": 97.4,
+    "response": 97.6
    },
    "fraction": {
     "n": 3016,
@@ -1284,17 +1284,17 @@
   "byNameKind": {
    "no name": {
     "n": 39046,
-    "ok": 38807,
-    "pct": 99.4,
-    "core": 99.4,
-    "response": 99.5
+    "ok": 38945,
+    "pct": 99.7,
+    "core": 99.7,
+    "response": 99.8
    },
    "known": {
     "n": 8340,
-    "ok": 8179,
-    "pct": 98.1,
-    "core": 98.3,
-    "response": 98.9
+    "ok": 8234,
+    "pct": 98.7,
+    "core": 98.8,
+    "response": 99.3
    },
    "new": {
     "n": 5230,
@@ -1305,17 +1305,17 @@
    },
    "known_two_word": {
     "n": 3849,
-    "ok": 3797,
-    "pct": 98.6,
-    "core": 98.8,
-    "response": 99
+    "ok": 3825,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.5
    },
    "known_honorific": {
     "n": 2261,
-    "ok": 2071,
-    "pct": 91.6,
-    "core": 93.4,
-    "response": 94
+    "ok": 2217,
+    "pct": 98.1,
+    "core": 98.1,
+    "response": 98.8
    },
    "ambiguous": {
     "n": 2213,
@@ -1326,10 +1326,10 @@
    },
    "known_fused": {
     "n": 1804,
-    "ok": 1743,
-    "pct": 96.6,
-    "core": 96.6,
-    "response": 97.3
+    "ok": 1788,
+    "pct": 99.1,
+    "core": 99.2,
+    "response": 99.9
    },
    "new_honorific": {
     "n": 1708,
@@ -1347,10 +1347,10 @@
    },
    "correction": {
     "n": 1601,
-    "ok": 1479,
-    "pct": 92.4,
-    "core": 92.4,
-    "response": 92.4
+    "ok": 1562,
+    "pct": 97.6,
+    "core": 97.6,
+    "response": 97.6
    },
    "new_fused": {
     "n": 1112,
@@ -1419,12 +1419,9 @@
     "expense": 1
    },
    "app_command": {
-    "app_command": 104,
-    "query": 6,
-    "unclear": 24,
-    "credit_given": 2,
-    "undo": 2,
-    "expense": 1
+    "app_command": 132,
+    "unclear": 5,
+    "query": 2
    },
    "parchi": {
     "parchi": 2
@@ -1492,36 +1489,32 @@
     "sale": 4
    },
    "app_command": {
-    "app_command": 1052,
-    "credit_given": 58,
-    "query": 77,
-    "unclear": 486,
+    "app_command": 1494,
+    "unclear": 188,
+    "credit_given": 4,
     "purchase": 4,
-    "expense": 9,
-    "payment_received": 13,
-    "sale": 2,
-    "undo": 3
+    "query": 6,
+    "expense": 7,
+    "payment_received": 1
    }
   }
  },
  "failureReasons": {
   "gold": {
-   "app_command: wrong type": 35,
-   "credit_given: wrong person": 3,
-   "app_command: wrong name": 2,
-   "app_command: wrong q": 1
+   "app_command: wrong type": 7,
+   "credit_given: wrong person": 3
   },
   "generated": {
-   "app_command: wrong type": 609,
-   "app_command: wrong q": 85,
+   "app_command: wrong type": 204,
    "credit_given: wrong person": 25,
    "fix: wrong person": 19,
-   "app_command: wrong name": 18,
    "payment_received: wrong person": 15,
    "payment_received: wrong intent": 13,
    "unclear: wrong type": 8,
    "customer: wrong op": 8,
+   "app_command: wrong q": 8,
    "customer: wrong person": 7,
+   "app_command: wrong name": 5,
    "expense: wrong type": 4,
    "remind: wrong person": 4,
    "expense: wrong amount": 3,
@@ -1540,34 +1533,29 @@
    {
     "tpl": null,
     "group": "app",
-    "lang": "hinglish",
+    "lang": "hindi",
     "field": "type",
     "intent": "app_command",
-    "count": 35,
+    "count": 7,
     "gotTypes": {
-     "query person_balance": 2,
-     "not_understood": 24,
-     "ask amount": 3,
-     "query spend": 1,
-     "query today": 2,
-     "query report": 1,
-     "undo": 2
+     "not_understood": 5,
+     "query today": 2
     },
     "examples": [
-     {
-      "sentence": "grahakon ki list dikhao",
-      "expected": "app khata · all",
-      "got": "query person_balance · today · Grahakon"
-     },
      {
       "sentence": "मेन स्क्रीन पर जाओ",
       "expected": "app screen · home",
       "got": "not_understood"
      },
      {
-      "sentence": "खाते उघडा",
-      "expected": "app khata · all",
-      "got": "ask amount · credit_given · Ughda"
+      "sentence": "jinka hisaab saaf hai unko dikhao",
+      "expected": "app khata · clear",
+      "got": "query today · today"
+     },
+     {
+      "sentence": "Pinky aur Sunita ko ek kar do",
+      "expected": "app merge",
+      "got": "not_understood"
      }
     ],
     "of": 155
@@ -1600,81 +1588,9 @@
      }
     ],
     "of": 65
-   },
-   {
-    "tpl": null,
-    "group": "app",
-    "lang": "hinglish",
-    "field": "name",
-    "intent": "app_command",
-    "count": 2,
-    "gotTypes": {
-     "app rename": 2
-    },
-    "examples": [
-     {
-      "sentence": "Sunita ka naam badal ke Sunita Devi kar do",
-      "expected": "app rename · Sunita · \"Sunita Devi\"",
-      "got": "app rename · Sunita · \"Ke Sunita Devi\""
-     },
-     {
-      "sentence": "Lakshmi ka naam theek karo",
-      "expected": "app rename · Lakshmi · (no name)",
-      "got": "app rename · Lakshmi · \"Theek\""
-     }
-    ],
-    "of": 155
-   },
-   {
-    "tpl": null,
-    "group": "app",
-    "lang": "english",
-    "field": "q",
-    "intent": "app_command",
-    "count": 1,
-    "gotTypes": {
-     "app search": 1
-    },
-    "examples": [
-     {
-      "sentence": "Search for Pinky",
-      "expected": "app search · in khata · \"Pinky\"",
-      "got": "app search · in entries · \"for pinky\""
-     }
-    ],
-    "of": 155
    }
   ],
   "generated": [
-   {
-    "tpl": "app.marathi.11",
-    "group": "app",
-    "lang": "marathi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 33,
-    "gotTypes": {
-     "not_understood": 33
-    },
-    "examples": [
-     {
-      "sentence": "पिंकीचे नाव पिंकी जोशी करा",
-      "expected": "app rename · Pinky · \"Pinky Joshi\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "रमेश पाटीलचे नाव रमेश जोशी करा",
-      "expected": "app rename · Ramesh Patil · \"Ramesh Joshi\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "रमेश पाटीलचे नाव रमेश देवी करा",
-      "expected": "app rename · Ramesh Patil · \"Ramesh Devi\"",
-      "got": "not_understood"
-     }
-    ],
-    "of": 37
-   },
    {
     "tpl": "app.english.18",
     "group": "app",
@@ -1703,35 +1619,6 @@
      }
     ],
     "of": 31
-   },
-   {
-    "tpl": "app.hinglish.62",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 29,
-    "gotTypes": {
-     "ask amount": 29
-    },
-    "examples": [
-     {
-      "sentence": "Ramesh Patil ka khata Pinky didi mein mila do",
-      "expected": "app merge · Ramesh Patil → Pinky",
-      "got": "ask amount · credit_given · Ramesh Patil"
-     },
-     {
-      "sentence": "Pinky didi ka khata Lakshmi ji mein mila do",
-      "expected": "app merge · Pinky → Lakshmi",
-      "got": "ask amount · credit_given · Pinky"
-     },
-     {
-      "sentence": "Ramesh Patil ka khata Ramesh Sharma mein mila do",
-      "expected": "app merge · Ramesh Patil → Ramesh Sharma",
-      "got": "ask amount · credit_given · Ramesh Patil"
-     }
-    ],
-    "of": 29
    },
    {
     "tpl": "app.english.20",
@@ -1792,93 +1679,6 @@
     "of": 31
    },
    {
-    "tpl": "app.marathi.10",
-    "group": "app",
-    "lang": "marathi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 23,
-    "gotTypes": {
-     "not_understood": 23
-    },
-    "examples": [
-     {
-      "sentence": "ऑगस्ट महिन्याचा रेकॉर्ड दाखवा",
-      "expected": "app month · month 8",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "मार्च महिन्याचा रेकॉर्ड दाखवा",
-      "expected": "app month · month 3",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "जुलै महिन्याचा रेकॉर्ड दाखवा",
-      "expected": "app month · month 7",
-      "got": "not_understood"
-     }
-    ],
-    "of": 23
-   },
-   {
-    "tpl": "app.english.14",
-    "group": "app",
-    "lang": "english",
-    "field": "q",
-    "intent": "app_command",
-    "count": 22,
-    "gotTypes": {
-     "app search": 22
-    },
-    "examples": [
-     {
-      "sentence": "Search for Imran",
-      "expected": "app search · in khata · \"Imran\"",
-      "got": "app search · in entries · \"for imran\""
-     },
-     {
-      "sentence": "Search for Gupta ji",
-      "expected": "app search · in khata · \"Gupta Ji\"",
-      "got": "app search · in entries · \"for gupta\""
-     },
-     {
-      "sentence": "Search for Lakshmi",
-      "expected": "app search · in khata · \"Lakshmi\"",
-      "got": "app search · in entries · \"for lakshmi\""
-     }
-    ],
-    "of": 22
-   },
-   {
-    "tpl": "app.hindi.34",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 21,
-    "gotTypes": {
-     "not_understood": 21
-    },
-    "examples": [
-     {
-      "sentence": "लक्ष्मी दीदी को इमरान में जोड़ो",
-      "expected": "app merge · Lakshmi → Imran",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "सुनीता भाभी को रमेश शर्मा में जोड़ो",
-      "expected": "app merge · Sunita → Ramesh Sharma",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "पिंकी दीदी को लक्ष्मी में जोड़ो",
-      "expected": "app merge · Pinky → Lakshmi",
-      "got": "not_understood"
-     }
-    ],
-    "of": 36
-   },
-   {
     "tpl": "app.english.13",
     "group": "app",
     "lang": "english",
@@ -1906,35 +1706,6 @@
      }
     ],
     "of": 20
-   },
-   {
-    "tpl": "app.english.17",
-    "group": "app",
-    "lang": "english",
-    "field": "type",
-    "intent": "app_command",
-    "count": 17,
-    "gotTypes": {
-     "query report": 17
-    },
-    "examples": [
-     {
-      "sentence": "Open the record for December",
-      "expected": "app month · month 12",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "Open the record for August",
-      "expected": "app month · month 8",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "Open the record for February",
-      "expected": "app month · month 2",
-      "got": "query report · today"
-     }
-    ],
-    "of": 17
    },
    {
     "tpl": "app.english.15",
@@ -1967,468 +1738,33 @@
     "of": 14
    },
    {
-    "tpl": "app.hinglish.57",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 14,
-    "gotTypes": {
-     "not_understood": 14
-    },
-    "examples": [
-     {
-      "sentence": "Achha Gupta ji ka naam badlo",
-      "expected": "app rename · Gupta Ji · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Pinky didi ka naam badlo",
-      "expected": "app rename · Pinky · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Lakshmi ji ka naam badlo",
-      "expected": "app rename · Lakshmi · (no name)",
-      "got": "not_understood"
-     }
-    ],
-    "of": 24
-   },
-   {
-    "tpl": "app.marathi.9",
+    "tpl": "app.marathi.10",
     "group": "app",
     "lang": "marathi",
     "field": "type",
     "intent": "app_command",
-    "count": 13,
+    "count": 11,
     "gotTypes": {
-     "not_understood": 13
+     "not_understood": 11
     },
     "examples": [
      {
-      "sentence": "इमरानला शोधा",
-      "expected": "app search · in khata · \"Imran\"",
+      "sentence": "ऑगस्ट महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 8",
       "got": "not_understood"
      },
      {
-      "sentence": "सुनीताला शोधा",
-      "expected": "app search · in khata · \"Sunita\"",
+      "sentence": "सप्टेंबर महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 9",
       "got": "not_understood"
      },
      {
-      "sentence": "रमेश शर्माला शोधा",
-      "expected": "app search · in khata · \"Ramesh Sharma\"",
-      "got": "not_understood"
-     }
-    ],
-    "of": 13
-   },
-   {
-    "tpl": "app.hinglish.56",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "name",
-    "intent": "app_command",
-    "count": 13,
-    "gotTypes": {
-     "app rename": 13
-    },
-    "examples": [
-     {
-      "sentence": "Ramesh Sharma ka naam badal ke Ramesh Yadav kar do",
-      "expected": "app rename · Ramesh Sharma · \"Ramesh Yadav\"",
-      "got": "app rename · Ramesh Sharma · \"Ke Ramesh Yadav\""
-     },
-     {
-      "sentence": "Ramesh Patil ka naam badal ke Ramesh Verma kar do",
-      "expected": "app rename · Ramesh Patil · \"Ramesh Verma\"",
-      "got": "app rename · Ramesh Patil · \"Ke Ramesh Verma\""
-     },
-     {
-      "sentence": "Lakshmi ka naam badal ke Lakshmi More kar do",
-      "expected": "app rename · Lakshmi · \"Lakshmi More\"",
-      "got": "app rename · Lakshmi · \"Ke Lakshmi More\""
-     }
-    ],
-    "of": 28
-   },
-   {
-    "tpl": "app.hindi.32",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 13,
-    "gotTypes": {
-     "not_understood": 13
-    },
-    "examples": [
-     {
-      "sentence": "अरे रमेश शर्मा का नाम बदलो",
-      "expected": "app rename · Ramesh Sharma · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "पिंकी दीदी का नाम बदलो",
-      "expected": "app rename · Pinky · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "तो इमरान का नाम बदलो",
-      "expected": "app rename · Imran · (no name)",
-      "got": "not_understood"
-     }
-    ],
-    "of": 28
-   },
-   {
-    "tpl": "app.hindi.35",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 13,
-    "gotTypes": {
-     "ask amount": 13
-    },
-    "examples": [
-     {
-      "sentence": "इमरान भाई को लक्ष्मी जी में मिला दो",
-      "expected": "app merge · Imran → Lakshmi",
-      "got": "ask amount · payment_received · Imran"
-     },
-     {
-      "sentence": "लक्ष्मी जी को इमरान में मिला दो",
-      "expected": "app merge · Lakshmi → Imran",
-      "got": "ask amount · payment_received · Lakshmi"
-     },
-     {
-      "sentence": "हां लक्ष्मी को गुप्ता जी में मिला दो",
-      "expected": "app merge · Lakshmi → Gupta Ji",
-      "got": "ask amount · payment_received · Lakshmi"
-     }
-    ],
-    "of": 40
-   },
-   {
-    "tpl": "app.hinglish.58",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 12,
-    "gotTypes": {
-     "not_understood": 12
-    },
-    "examples": [
-     {
-      "sentence": "Lakshmi aunty ka naam badalna hai",
-      "expected": "app rename · Lakshmi · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Pinky didi ka naam badalna hai",
-      "expected": "app rename · Pinky · (no name)",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "haan toh Pinky ka naam badalna hai",
-      "expected": "app rename · Pinky · (no name)",
+      "sentence": "एप्रिल महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 4",
       "got": "not_understood"
      }
     ],
     "of": 23
-   },
-   {
-    "tpl": "app.hinglish.61",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 12,
-    "gotTypes": {
-     "not_understood": 12
-    },
-    "examples": [
-     {
-      "sentence": "Gupta Ji ko Pinky didi mein jodo",
-      "expected": "app merge · Gupta Ji → Pinky",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Imran bhai ko Ramesh Patil mein jodo",
-      "expected": "app merge · Imran → Ramesh Patil",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "arre bhai Imran bhai ko Gupta Ji mein jodo",
-      "expected": "app merge · Imran → Gupta Ji",
-      "got": "not_understood"
-     }
-    ],
-    "of": 27
-   },
-   {
-    "tpl": "app.hinglish.56",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 11,
-    "gotTypes": {
-     "not_understood": 11
-    },
-    "examples": [
-     {
-      "sentence": "Sunita didi ka naam badal ke Sunita Yadav kar do",
-      "expected": "app rename · Sunita · \"Sunita Yadav\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Pinky didi ka naam badal ke Pinky Devi kar do",
-      "expected": "app rename · Pinky · \"Pinky Devi\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Sunita ji ka naam badal ke Sunita Joshi kar do",
-      "expected": "app rename · Sunita · \"Sunita Joshi\"",
-      "got": "not_understood"
-     }
-    ],
-    "of": 28
-   },
-   {
-    "tpl": "app.hindi.38",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 11,
-    "gotTypes": {
-     "not_understood": 11
-    },
-    "examples": [
-     {
-      "sentence": "अरे भाई गुप्ता जी वाली एंट्री कैश कर दो",
-      "expected": "app entry-fix · Gupta Ji · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "हां इमरान वाली एंट्री कैश कर दो",
-      "expected": "app entry-fix · Imran · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "इमरान भाई वाली एंट्री कैश कर दो",
-      "expected": "app entry-fix · Imran · cash",
-      "got": "not_understood"
-     }
-    ],
-    "of": 25
-   },
-   {
-    "tpl": "app.hinglish.73",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 11,
-    "gotTypes": {
-     "ask amount": 11
-    },
-    "examples": [
-     {
-      "sentence": "Pichli entry Sunita ji ke naam likh do",
-      "expected": "app entry-fix · to Sunita",
-      "got": "ask amount · credit_given · Sunita"
-     },
-     {
-      "sentence": "pichli entry Lakshmi aunty ke naam likh do",
-      "expected": "app entry-fix · to Lakshmi",
-      "got": "ask amount · credit_given · Lakshmi"
-     },
-     {
-      "sentence": "arre bhai pichli entry Ramesh Patil ke naam likh do",
-      "expected": "app entry-fix · to Ramesh Patil",
-      "got": "ask amount · credit_given · Ramesh Patil"
-     }
-    ],
-    "of": 22
-   },
-   {
-    "tpl": "app.hinglish.42",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "q",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "app search": 10
-    },
-    "examples": [
-     {
-      "sentence": "haan Sunita ka khata dhoondo",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in khata · \"haan sunita\""
-     },
-     {
-      "sentence": "imran bhai ka khata dhoondo",
-      "expected": "app search · in khata · \"Imran\"",
-      "got": "app search · in khata · \"imran bhai\""
-     },
-     {
-      "sentence": "Sunita bhabhi ka khata dhoondo",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in khata · \"sunita bhabhi\""
-     }
-    ],
-    "of": 21
-   },
-   {
-    "tpl": "app.hindi.24",
-    "group": "app",
-    "lang": "hindi",
-    "field": "q",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "app search": 10
-    },
-    "examples": [
-     {
-      "sentence": "सुनीता भाभी का खाता ढूंढो",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in khata · \"sunita bhabhi\""
-     },
-     {
-      "sentence": "इमरान भाई का खाता ढूंढो",
-      "expected": "app search · in khata · \"Imran\"",
-      "got": "app search · in khata · \"imran bhai\""
-     },
-     {
-      "sentence": "अरे भाई गुप्ता जी का खाता ढूंढो",
-      "expected": "app search · in khata · \"Gupta Ji\"",
-      "got": "app search · in khata · \"are bhai gupta\""
-     }
-    ],
-    "of": 21
-   },
-   {
-    "tpl": "app.hindi.36",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "not_understood": 10
-    },
-    "examples": [
-     {
-      "sentence": "पिंकी दीदी वाली एंट्री यूपीआई कर दो",
-      "expected": "app entry-fix · Pinky · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "सुनीता दीदी वाली एंट्री यूपीआई कर दो",
-      "expected": "app entry-fix · Sunita · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "इमरान भाई वाली एंट्री यूपीआई कर दो",
-      "expected": "app entry-fix · Imran · upi",
-      "got": "not_understood"
-     }
-    ],
-    "of": 27
-   },
-   {
-    "tpl": "app.hinglish.72",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "not_understood": 10
-    },
-    "examples": [
-     {
-      "sentence": "last entry Sunita ji ke naam karo",
-      "expected": "app entry-fix · to Sunita",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Last entry Lakshmi aunty ke naam karo",
-      "expected": "app entry-fix · to Lakshmi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "haan ji last entry Sunita didi ke naam karo",
-      "expected": "app entry-fix · to Sunita",
-      "got": "not_understood"
-     }
-    ],
-    "of": 22
-   },
-   {
-    "tpl": "app.hindi.40",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "not_understood": 10
-    },
-    "examples": [
-     {
-      "sentence": "आखिरी एंट्री पिंकी दीदी के नाम करो",
-      "expected": "app entry-fix · to Pinky",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "आखिरी एंट्री सुनीता भाभी के नाम करो",
-      "expected": "app entry-fix · to Sunita",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "आखिरी एंट्री लक्ष्मी आंटी के नाम करो",
-      "expected": "app entry-fix · to Lakshmi",
-      "got": "not_understood"
-     }
-    ],
-    "of": 25
-   },
-   {
-    "tpl": "app.hinglish.74",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 10,
-    "gotTypes": {
-     "not_understood": 10
-    },
-    "examples": [
-     {
-      "sentence": "achha Ramesh Sharma wali entry Imran ke naam karo",
-      "expected": "app entry-fix · Ramesh Sharma · to Imran",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Ramesh Sharma wali entry Sunita didi ke naam karo",
-      "expected": "app entry-fix · Ramesh Sharma · to Sunita",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Achha Sunita wali entry Imran ke naam karo",
-      "expected": "app entry-fix · Sunita · to Imran",
-      "got": "not_understood"
-     }
-    ],
-    "of": 29
    },
    {
     "tpl": "app.english.10",
@@ -2462,93 +1798,6 @@
     "of": 10
    },
    {
-    "tpl": "app.hinglish.41",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "q",
-    "intent": "app_command",
-    "count": 9,
-    "gotTypes": {
-     "app search": 9
-    },
-    "examples": [
-     {
-      "sentence": "Sunita bhabhi ko dhoondo",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in entries · \"sunita bhabhi\""
-     },
-     {
-      "sentence": "achha Pinky ko dhoondo",
-      "expected": "app search · in khata · \"Pinky\"",
-      "got": "app search · in entries · \"achha pinky\""
-     },
-     {
-      "sentence": "Pinky didi ko dhoondo",
-      "expected": "app search · in khata · \"Pinky\"",
-      "got": "app search · in entries · \"pinky didi\""
-     }
-    ],
-    "of": 17
-   },
-   {
-    "tpl": "app.hindi.23",
-    "group": "app",
-    "lang": "hindi",
-    "field": "q",
-    "intent": "app_command",
-    "count": 9,
-    "gotTypes": {
-     "app search": 9
-    },
-    "examples": [
-     {
-      "sentence": "देखो इमरान को ढूंढो",
-      "expected": "app search · in khata · \"Imran\"",
-      "got": "app search · in entries · \"dekho imran\""
-     },
-     {
-      "sentence": "लक्ष्मी दीदी को ढूंढो",
-      "expected": "app search · in khata · \"Lakshmi\"",
-      "got": "app search · in entries · \"lakshmi didi\""
-     },
-     {
-      "sentence": "पिंकी दीदी को ढूंढो",
-      "expected": "app search · in khata · \"Pinky\"",
-      "got": "app search · in entries · \"pinki didi\""
-     }
-    ],
-    "of": 23
-   },
-   {
-    "tpl": "app.hinglish.69",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 9,
-    "gotTypes": {
-     "not_understood": 9
-    },
-    "examples": [
-     {
-      "sentence": "Haan ji Ramesh Patil ki entry cash mein badlo",
-      "expected": "app entry-fix · Ramesh Patil · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Imran bhai ki entry cash mein badlo",
-      "expected": "app entry-fix · Imran · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "haan ji Ramesh Sharma ki entry cash mein badlo",
-      "expected": "app entry-fix · Ramesh Sharma · cash",
-      "got": "not_understood"
-     }
-    ],
-    "of": 26
-   },
-   {
     "tpl": "app.english.9",
     "group": "app",
     "lang": "english",
@@ -2580,36 +1829,7 @@
     "of": 9
    },
    {
-    "tpl": "app.hinglish.55",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 8,
-    "gotTypes": {
-     "not_understood": 8
-    },
-    "examples": [
-     {
-      "sentence": "Lakshmi aunty ka naam Lakshmi Yadav rakh do",
-      "expected": "app rename · Lakshmi · \"Lakshmi Yadav\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Imran bhai ka naam Imran Khan rakh do",
-      "expected": "app rename · Imran · \"Imran Khan\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "toh Pinky ka naam Pinky Khan rakh do",
-      "expected": "app rename · Pinky · \"Pinky Khan\"",
-      "got": "not_understood"
-     }
-    ],
-    "of": 28
-   },
-   {
-    "tpl": "app.hindi.30",
+    "tpl": "app.hindi.34",
     "group": "app",
     "lang": "hindi",
     "field": "type",
@@ -2620,285 +1840,22 @@
     },
     "examples": [
      {
-      "sentence": "अच्छा इमरान का नाम इमरान देवी करो",
-      "expected": "app rename · Imran · \"Imran Devi\"",
+      "sentence": "सुनीता भाभी को रमेश शर्मा में जोड़ों",
+      "expected": "app merge · Sunita → Ramesh Sharma",
       "got": "not_understood"
      },
      {
-      "sentence": "पिंकी दीदी का नाम पिंकी वर्मा करो",
-      "expected": "app rename · Pinky · \"Pinky Verma\"",
+      "sentence": "पिंकी दीदी को लक्ष्मी में जोड़ों",
+      "expected": "app merge · Pinky → Lakshmi",
       "got": "not_understood"
      },
      {
-      "sentence": "हां सुनीता का नाम सुनीता यादव करो",
-      "expected": "app rename · Sunita · \"Sunita Yadav\"",
-      "got": "not_understood"
-     }
-    ],
-    "of": 39
-   },
-   {
-    "tpl": "app.hindi.31",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 8,
-    "gotTypes": {
-     "not_understood": 8
-    },
-    "examples": [
-     {
-      "sentence": "इमरान भाई का नाम इमरान यादव रखो",
-      "expected": "app rename · Imran · \"Imran Yadav\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "सुनीता भाभी का नाम सुनीता वर्मा रखो",
-      "expected": "app rename · Sunita · \"Sunita Verma\"",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "पिंकी दीदी का नाम पिंकी खान रखो",
-      "expected": "app rename · Pinky · \"Pinky Khan\"",
+      "sentence": "सुनीता जी को पिंकी में जोड़ों",
+      "expected": "app merge · Sunita → Pinky",
       "got": "not_understood"
      }
     ],
-    "of": 35
-   },
-   {
-    "tpl": "app.hinglish.68",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 8,
-    "gotTypes": {
-     "not_understood": 8
-    },
-    "examples": [
-     {
-      "sentence": "Sunita didi wali entry cash kar do",
-      "expected": "app entry-fix · Sunita · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "achha Imran bhai wali entry cash kar do",
-      "expected": "app entry-fix · Imran · cash",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Sunita bhabhi wali entry cash kar do",
-      "expected": "app entry-fix · Sunita · cash",
-      "got": "not_understood"
-     }
-    ],
-    "of": 19
-   },
-   {
-    "tpl": "app.hinglish.43",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "q",
-    "intent": "app_command",
-    "count": 7,
-    "gotTypes": {
-     "app search": 7
-    },
-    "examples": [
-     {
-      "sentence": "achha Sunita ko khojo",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in entries · \"achha sunita\""
-     },
-     {
-      "sentence": "imran bhai ko khojo",
-      "expected": "app search · in khata · \"Imran\"",
-      "got": "app search · in entries · \"imran bhai\""
-     },
-     {
-      "sentence": "Sunita bhabhi ko khojo",
-      "expected": "app search · in khata · \"Sunita\"",
-      "got": "app search · in entries · \"sunita bhabhi\""
-     }
-    ],
-    "of": 20
-   },
-   {
-    "tpl": "app.hinglish.63",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 7,
-    "gotTypes": {
-     "ask amount": 7
-    },
-    "examples": [
-     {
-      "sentence": "Sunita ko Lakshmi didi ke khate mein jod do",
-      "expected": "app merge · Sunita → Lakshmi",
-      "got": "ask amount · credit_given · Sunita"
-     },
-     {
-      "sentence": "haan ji Sunita ko Ramesh Patil ke khate mein jod do",
-      "expected": "app merge · Sunita → Ramesh Patil",
-      "got": "ask amount · credit_given · Sunita"
-     },
-     {
-      "sentence": "toh Ramesh Patil ko Gupta ji ke khate mein jod do",
-      "expected": "app merge · Ramesh Patil → Gupta Ji",
-      "got": "ask amount · credit_given · Ramesh Patil"
-     }
-    ],
-    "of": 27
-   },
-   {
-    "tpl": "app.hinglish.64",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 7,
-    "gotTypes": {
-     "not_understood": 7
-    },
-    "examples": [
-     {
-      "sentence": "Haan gupta ji wali entry upi kar do",
-      "expected": "app entry-fix · Gupta Ji · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "haan toh Pinky didi wali entry UPI kar do",
-      "expected": "app entry-fix · Pinky · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "pinky didi wali entry upi kar do",
-      "expected": "app entry-fix · Pinky · upi",
-      "got": "not_understood"
-     }
-    ],
-    "of": 19
-   },
-   {
-    "tpl": "app.hinglish.65",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 7,
-    "gotTypes": {
-     "not_understood": 7
-    },
-    "examples": [
-     {
-      "sentence": "haan toh Sunita bhabhi ki entry UPI mein badlo",
-      "expected": "app entry-fix · Sunita · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Sunita bhabhi ki entry UPI mein badlo",
-      "expected": "app entry-fix · Sunita · upi",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "Pinky didi ki entry UPI mein badlo",
-      "expected": "app entry-fix · Pinky · upi",
-      "got": "not_understood"
-     }
-    ],
-    "of": 22
-   },
-   {
-    "tpl": "app.hindi.25",
-    "group": "app",
-    "lang": "hindi",
-    "field": "q",
-    "intent": "app_command",
-    "count": 6,
-    "gotTypes": {
-     "app search": 6
-    },
-    "examples": [
-     {
-      "sentence": "हां 2250 वाली एंट्री ढूंढो",
-      "expected": "app search · in entries · \"2250\"",
-      "got": "app search · in entries · \"han 2250\""
-     },
-     {
-      "sentence": "देखो 920 वाली एंट्री ढूंढो",
-      "expected": "app search · in entries · \"920\"",
-      "got": "app search · in entries · \"dekho 920\""
-     },
-     {
-      "sentence": "हां जी 390 वाली एंट्री ढूंढो",
-      "expected": "app search · in entries · \"390\"",
-      "got": "app search · in entries · \"han 390\""
-     }
-    ],
-    "of": 37
-   },
-   {
-    "tpl": "app.hindi.12",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 5,
-    "gotTypes": {
-     "query spend": 5
-    },
-    "examples": [
-     {
-      "sentence": "कल की सारी एंट्री दिखाओ",
-      "expected": "app entries · yesterday · all",
-      "got": "query spend · yesterday · Shopping"
-     },
-     {
-      "sentence": "इस महीने की सारी एंट्री दिखाओ",
-      "expected": "app entries · month · all",
-      "got": "query spend · month · Shopping"
-     },
-     {
-      "sentence": "आज की सारी एंट्री दिखाओ",
-      "expected": "app entries · today · all",
-      "got": "query spend · today · Shopping"
-     }
-    ],
-    "of": 5
-   },
-   {
-    "tpl": "app.hindi.15",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 5,
-    "gotTypes": {
-     "query today": 2,
-     "query dues": 1,
-     "query spend": 2
-    },
-    "examples": [
-     {
-      "sentence": "भैया आज की माल की एंट्री दिखाओ",
-      "expected": "app entries · today · purchase",
-      "got": "query today · today"
-     },
-     {
-      "sentence": "भैया इस हफ्ते की उधार की एंट्री दिखाओ",
-      "expected": "app entries · week · credit_given",
-      "got": "query dues · week"
-     },
-     {
-      "sentence": "अरे भाई इस महीने की खर्चे की एंट्री दिखाओ",
-      "expected": "app entries · month · expense",
-      "got": "query spend · month"
-     }
-    ],
-    "of": 39
+    "of": 36
    },
    {
     "tpl": "app.english.11",
@@ -2930,33 +1887,33 @@
     "of": 5
    },
    {
-    "tpl": "app.hinglish.54",
+    "tpl": "app.english.14",
     "group": "app",
-    "lang": "hinglish",
-    "field": "type",
+    "lang": "english",
+    "field": "q",
     "intent": "app_command",
     "count": 5,
     "gotTypes": {
-     "not_understood": 5
+     "app search": 5
     },
     "examples": [
      {
-      "sentence": "Imran bhai ka naam Imran Joshi karo",
-      "expected": "app rename · Imran · \"Imran Joshi\"",
-      "got": "not_understood"
+      "sentence": "Umm Search for Ramesh Sharma",
+      "expected": "app search · in khata · \"Ramesh Sharma\"",
+      "got": "app search · in entries · \"umm ramesh sharma\""
      },
      {
-      "sentence": "Pinky didi ka naam Pinky Verma karo",
-      "expected": "app rename · Pinky · \"Pinky Verma\"",
-      "got": "not_understood"
+      "sentence": "Umm Search for Sunita",
+      "expected": "app search · in khata · \"Sunita\"",
+      "got": "app search · in entries · \"umm sunita\""
      },
      {
-      "sentence": "Ok Pinky ka naam Pinky Devi karo",
-      "expected": "app rename · Pinky · \"Pinky Devi\"",
-      "got": "not_understood"
+      "sentence": "Umm Search for Lakshmi",
+      "expected": "app search · in khata · \"Lakshmi\"",
+      "got": "app search · in entries · \"umm lakshmi\""
      }
     ],
-    "of": 27
+    "of": 22
    },
    {
     "tpl": "customer_delete.hindi.0",
@@ -3015,180 +1972,6 @@
      }
     ],
     "of": 136
-   },
-   {
-    "tpl": "app.hindi.4",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "not_understood": 4
-    },
-    "examples": [
-     {
-      "sentence": "होम स्क्रीन पर जाओ",
-      "expected": "app screen · home",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "सुनो होम स्क्रीन पर जाओ",
-      "expected": "app screen · home",
-      "got": "not_understood"
-     },
-     {
-      "sentence": "खून स्क्रीन पर जाओ",
-      "expected": "app screen · home",
-      "got": "not_understood"
-     }
-    ],
-    "of": 4
-   },
-   {
-    "tpl": "app.hinglish.27",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "query today": 4
-    },
-    "examples": [
-     {
-      "sentence": "bhaiya is hafte ki sirf maal wali entry dikhao",
-      "expected": "app entries · week · purchase",
-      "got": "query today · week"
-     },
-     {
-      "sentence": "arre bhai aaj ki sirf jama wali entry dikhao",
-      "expected": "app entries · today · payment_received",
-      "got": "query today · today"
-     },
-     {
-      "sentence": "Bhaiya kal ki sirf maal wali entry dikhao",
-      "expected": "app entries · yesterday · purchase",
-      "got": "query today · yesterday"
-     }
-    ],
-    "of": 28
-   },
-   {
-    "tpl": "app.hinglish.44",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "q",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "app search": 4
-    },
-    "examples": [
-     {
-      "sentence": "bhaiya 890 wali entry dhoondo",
-      "expected": "app search · in entries · \"890\"",
-      "got": "app search · in entries · \"bhaiya 890\""
-     },
-     {
-      "sentence": "haan 690 wali entry dhoondo",
-      "expected": "app search · in entries · \"690\"",
-      "got": "app search · in entries · \"haan 690\""
-     },
-     {
-      "sentence": "dekho 4200 wali entry dhoondo",
-      "expected": "app search · in entries · \"4200\"",
-      "got": "app search · in entries · \"dekho 4200\""
-     }
-    ],
-    "of": 27
-   },
-   {
-    "tpl": "app.hinglish.50",
-    "group": "app",
-    "lang": "hinglish",
-    "field": "type",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "query report": 4
-    },
-    "examples": [
-     {
-      "sentence": "Haan toh February mahine ka record dikhao",
-      "expected": "app month · month 2",
-      "got": "query report · month"
-     },
-     {
-      "sentence": "Ok January mahine ka record dikhao",
-      "expected": "app month · month 1",
-      "got": "query report · month"
-     },
-     {
-      "sentence": "haan July mahine ka record dikhao",
-      "expected": "app month · month 7",
-      "got": "query report · month"
-     }
-    ],
-    "of": 17
-   },
-   {
-    "tpl": "app.hindi.26",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "query report": 4
-    },
-    "examples": [
-     {
-      "sentence": "दिसंबर का रिकॉर्ड दिखाओ",
-      "expected": "app month · month 12",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "अरे जनवरी का रिकॉर्ड दिखाओ",
-      "expected": "app month · month 1",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "हां नवंबर का रिकॉर्ड दिखाओ",
-      "expected": "app month · month 11",
-      "got": "query report · today"
-     }
-    ],
-    "of": 20
-   },
-   {
-    "tpl": "app.hindi.27",
-    "group": "app",
-    "lang": "hindi",
-    "field": "type",
-    "intent": "app_command",
-    "count": 4,
-    "gotTypes": {
-     "query report": 4
-    },
-    "examples": [
-     {
-      "sentence": "अरे भाई नवंबर की रिपोर्ट दिखाओ",
-      "expected": "app month · month 11",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "दिसंबर की रिपोर्ट दिखाओ",
-      "expected": "app month · month 12",
-      "got": "query report · today"
-     },
-     {
-      "sentence": "अरे अप्रैल की रिपोर्ट दिखाओ",
-      "expected": "app month · month 4",
-      "got": "query report · today"
-     }
-    ],
-    "of": 22
    },
    {
     "tpl": "customer_phone.hinglish.0",
@@ -3336,7 +2119,7 @@
     "of": 287
    },
    {
-    "tpl": "app.marathi.2",
+    "tpl": "app.marathi.7",
     "group": "app",
     "lang": "marathi",
     "field": "type",
@@ -3347,51 +2130,942 @@
     },
     "examples": [
      {
-      "sentence": "मागे जा",
-      "expected": "app back",
+      "sentence": "या महिन्यातल्या एंट्री दाखवा",
+      "expected": "app entries · month · all",
       "got": "not_understood"
      },
      {
-      "sentence": "बरं मागे जा",
-      "expected": "app back",
+      "sentence": "बरं या महिन्यातल्या एंट्री दाखवा",
+      "expected": "app entries · month · all",
       "got": "not_understood"
      },
      {
-      "sentence": "मागे जा।",
-      "expected": "app back",
+      "sentence": "बरं या महिन्यातल्या एन्ट्री दाखवा",
+      "expected": "app entries · month · all",
       "got": "not_understood"
      }
     ],
     "of": 3
    },
    {
-    "tpl": "app.hinglish.17",
+    "tpl": "app.hindi.46",
     "group": "app",
-    "lang": "hinglish",
+    "lang": "hindi",
+    "field": "name",
+    "intent": "app_command",
+    "count": 3,
+    "gotTypes": {
+     "app shop-add": 3
+    },
+    "examples": [
+     {
+      "sentence": "नई दुकान कृष्णा मेडिकल जोड़ो",
+      "expected": "app shop-add · \"Krishna Medical\"",
+      "got": "app shop-add · \"Krishna Medikal\""
+     },
+     {
+      "sentence": "नई दुकान साई जनरल स्टोर जोड़ो",
+      "expected": "app shop-add · \"Sai General Store\"",
+      "got": "app shop-add · \"Sai Janral Store\""
+     },
+     {
+      "sentence": "नई दूकान साई जनरल स्टोर जोड़ो",
+      "expected": "app shop-add · \"Sai General Store\"",
+      "got": "app shop-add · \"Sai Janral Store\""
+     }
+    ],
+    "of": 14
+   },
+   {
+    "tpl": "app.hindi.46",
+    "group": "app",
+    "lang": "hindi",
     "field": "type",
     "intent": "app_command",
     "count": 3,
     "gotTypes": {
-     "query spend": 3
+     "ask amount": 2,
+     "not_understood": 1
     },
     "examples": [
      {
-      "sentence": "Saari entries dikhao",
-      "expected": "app entries · all · all",
-      "got": "query spend · today · Shopping"
+      "sentence": "नई दुकान ओम किराना जोड़ों",
+      "expected": "app shop-add · \"Om Kirana\"",
+      "got": "ask amount · expense"
      },
      {
-      "sentence": "Haan saari entries dikhao",
-      "expected": "app entries · all · all",
-      "got": "query spend · today · Shopping"
+      "sentence": "नई दुकान कृष्णा मेडिकल जोड़ों",
+      "expected": "app shop-add · \"Krishna Medical\"",
+      "got": "not_understood"
      },
      {
-      "sentence": "Haan saari entries dikhao.",
-      "expected": "app entries · all · all",
-      "got": "query spend · today · Shopping"
+      "sentence": "अरे नई दुकान बालाजी किराना जोड़ों",
+      "expected": "app shop-add · \"Balaji Kirana\"",
+      "got": "ask amount · expense"
      }
     ],
-    "of": 3
+    "of": 14
+   },
+   {
+    "tpl": "ghar_multi.hinglish.0",
+    "group": "ghar_multi",
+    "lang": "hinglish",
+    "field": "amount",
+    "intent": "expense",
+    "count": 2,
+    "gotTypes": {
+     "expense": 2
+    },
+    "examples": [
+     {
+      "sentence": "Sabzi saath aur doodh 630",
+      "expected": "expense · ₹690",
+      "got": "expense · ₹630 · Groceries"
+     },
+     {
+      "sentence": "SabziSabzi saath aur doodh 630",
+      "expected": "expense · ₹690",
+      "got": "expense · ₹630 · Groceries"
+     }
+    ],
+    "of": 209
+   },
+   {
+    "tpl": "not_understood.english.0",
+    "group": "not_understood",
+    "lang": "english",
+    "field": "type",
+    "intent": "unclear",
+    "count": 2,
+    "gotTypes": {
+     "query today": 2
+    },
+    "examples": [
+     {
+      "sentence": "What is the weather today",
+      "expected": "not_understood",
+      "got": "query today · today"
+     },
+     {
+      "sentence": "What is the weather today.",
+      "expected": "not_understood",
+      "got": "query today · today"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "credit.marathi.2",
+    "group": "credit",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 2,
+    "gotTypes": {
+     "credit_given": 2
+    },
+    "examples": [
+     {
+      "sentence": "इन रामच्या खात्यावर 460 लिहा",
+      "expected": "credit_given · ₹460 · Imran",
+      "got": "credit_given · ₹460 · Ram"
+     },
+     {
+      "sentence": "लछमीच्या खात्यावर पाचशे लिहा",
+      "expected": "credit_given · ₹500 · Lakshmi",
+      "got": "credit_given · ₹500 · Lachhmi"
+     }
+    ],
+    "of": 210
+   },
+   {
+    "tpl": "credit.english.1",
+    "group": "credit",
+    "lang": "english",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 2,
+    "gotTypes": {
+     "credit_given": 2
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki took goods worth 240 on credit",
+      "expected": "credit_given · ₹240 · Pinky",
+      "got": "credit_given · ₹240 · Pin"
+     },
+     {
+      "sentence": "Pin ki took goods worth 850 on credit",
+      "expected": "credit_given · ₹850 · Pinky",
+      "got": "credit_given · ₹850 · Pin"
+     }
+    ],
+    "of": 214
+   },
+   {
+    "tpl": "payment.hinglish.6",
+    "group": "payment",
+    "lang": "hinglish",
+    "field": "intent",
+    "intent": "payment_received",
+    "count": 2,
+    "gotTypes": {
+     "expense": 2
+    },
+    "examples": [
+     {
+      "sentence": "Vijay Kumar pura hisaab kar diya 940",
+      "expected": "payment_received · ₹940 · Vijay Kumar",
+      "got": "expense · ₹940 · Dukaan kharcha"
+     },
+     {
+      "sentence": "Shabnam pura hisaab kar diya pachanve",
+      "expected": "payment_received · ₹95 · Shabnam",
+      "got": "expense · ₹95 · Dukaan kharcha"
+     }
+    ],
+    "of": 164
+   },
+   {
+    "tpl": "payment.hindi.6",
+    "group": "payment",
+    "lang": "hindi",
+    "field": "intent",
+    "intent": "payment_received",
+    "count": 2,
+    "gotTypes": {
+     "expense": 2
+    },
+    "examples": [
+     {
+      "sentence": "अच्छा नेहा पूरा हिसाब कर दिया 550",
+      "expected": "payment_received · ₹550 · Neha",
+      "got": "expense · ₹550 · Dukaan kharcha"
+     },
+     {
+      "sentence": "रवि वर्मा पूरा हिसाब कर दिया दो सौ",
+      "expected": "payment_received · ₹200 · Ravi Verma",
+      "got": "expense · ₹200 · Dukaan kharcha"
+     }
+    ],
+    "of": 168
+   },
+   {
+    "tpl": "payment.hindi.13",
+    "group": "payment",
+    "lang": "hindi",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 2,
+    "gotTypes": {
+     "payment_received": 2
+    },
+    "examples": [
+     {
+      "sentence": "लछमी से 100 रुपए कैश मिले",
+      "expected": "payment_received · ₹100 · Lakshmi · cash",
+      "got": "payment_received · ₹100 · Lachhmi · cash"
+     },
+     {
+      "sentence": "इन राम भाई से 97 कैश मिले",
+      "expected": "payment_received · ₹97 · Imran · cash",
+      "got": "payment_received · ₹97 · Ram · cash"
+     }
+    ],
+    "of": 168
+   },
+   {
+    "tpl": "payment.marathi.2",
+    "group": "payment",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 2,
+    "gotTypes": {
+     "payment_received": 2
+    },
+    "examples": [
+     {
+      "sentence": "इन रामने दोन हजार अडीचशे जमा केले",
+      "expected": "payment_received · ₹2,250 · Imran",
+      "got": "payment_received · ₹2,250 · Ram"
+     },
+     {
+      "sentence": "लछमीने 950 जमा केले",
+      "expected": "payment_received · ₹950 · Lakshmi",
+      "got": "payment_received · ₹950 · Lachhmi"
+     }
+    ],
+    "of": 167
+   },
+   {
+    "tpl": "customer_show.hinglish.2",
+    "group": "customer_show",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "customer",
+    "count": 2,
+    "gotTypes": {
+     "query person_balance": 2
+    },
+    "examples": [
+     {
+      "sentence": "achha Pin ki ki details dikhao",
+      "expected": "customer show · Pinky",
+      "got": "query person_balance · today · Pin"
+     },
+     {
+      "sentence": "Dekho Pin ki ki details dikhao",
+      "expected": "customer show · Pinky",
+      "got": "query person_balance · today · Pin"
+     }
+    ],
+    "of": 50
+   },
+   {
+    "tpl": "fix_change.hinglish.2",
+    "group": "fix_change",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "fix",
+    "count": 2,
+    "gotTypes": {
+     "fix change": 2
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki wala 700 badal ke 900 karo",
+      "expected": "fix change · Pinky · old 700 · new 900",
+      "got": "fix change · Pin · old 700 · new 900"
+     },
+     {
+      "sentence": "Pin ki wala 600 badal ke 6,800 karo",
+      "expected": "fix change · Pinky · old 600 · new 6,800",
+      "got": "fix change · Pin · old 600 · new 6,800"
+     }
+    ],
+    "of": 135
+   },
+   {
+    "tpl": "remind.marathi.0",
+    "group": "remind",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "remind",
+    "count": 2,
+    "gotTypes": {
+     "remind": 2
+    },
+    "examples": [
+     {
+      "sentence": "अरे पिन कीला आठवण करून द्या",
+      "expected": "remind · Pinky",
+      "got": "remind · all"
+     },
+     {
+      "sentence": "हं लछमीला आठवण करून द्या",
+      "expected": "remind · Lakshmi",
+      "got": "remind · Lachhmi"
+     }
+    ],
+    "of": 34
+   },
+   {
+    "tpl": "correction_amount.hinglish.5",
+    "group": "correction_amount",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "payment_received",
+    "count": 2,
+    "gotTypes": {
+     "payment_received": 2
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki se saat hajar nau sau sorry 2250 mile",
+      "expected": "payment_received · ₹2,250 · Pinky",
+      "got": "payment_received · ₹2,250 · Pin"
+     },
+     {
+      "sentence": "Bhaiya Pin ki se 65 sorry nau sau tees mile",
+      "expected": "payment_received · ₹930 · Pinky",
+      "got": "payment_received · ₹930 · Pin"
+     }
+    ],
+    "of": 177
+   },
+   {
+    "tpl": "correction_amount.marathi.0",
+    "group": "correction_amount",
+    "lang": "marathi",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 2,
+    "gotTypes": {
+     "credit_given": 2
+    },
+    "examples": [
+     {
+      "sentence": "अरे लछमीला दोन हजार चारशे नाही 5500 उधार दिले",
+      "expected": "credit_given · ₹5,500 · Lakshmi",
+      "got": "credit_given · ₹5,500 · Lachhmi"
+     },
+     {
+      "sentence": "पिन कीला 900 नाही 3,250 उधार दिले",
+      "expected": "credit_given · ₹3,250 · Pinky",
+      "got": "credit_given · ₹3,250 · Pin Kila"
+     }
+    ],
+    "of": 175
+   },
+   {
+    "tpl": "app.hinglish.6",
+    "group": "app",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Bolo screen par jao",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "haan ji bolo screen par jao",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.english.3",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Open the home page",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "umm Open the home page",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.marathi.4",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "आजच्या एंट्री दाखवा",
+      "expected": "app entries · today · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "आजच्या एन्ट्री दाखवा",
+      "expected": "app entries · today · all",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.marathi.8",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "ask person": 2
+    },
+    "examples": [
+     {
+      "sentence": "फक्त उधारी वाले दाखवा",
+      "expected": "app khata · due",
+      "got": "ask person · credit_given"
+     },
+     {
+      "sentence": "हं फक्त उधारी वाले दाखवा",
+      "expected": "app khata · due",
+      "got": "ask person · credit_given"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hinglish.38",
+    "group": "app",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "query dues": 2
+    },
+    "examples": [
+     {
+      "sentence": "sabse purana udhaar upar dikhao",
+      "expected": "app khata · sort old",
+      "got": "query dues · today"
+     },
+     {
+      "sentence": "Bhaiya sabse purana udhaar upar dikhao",
+      "expected": "app khata · sort old",
+      "got": "query dues · today"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.36",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "लक्ष्मी आंटी वाली एंट्री यूपीआई कर दो",
+      "expected": "app entry-fix · Lakshmi · upi",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "लक्ष्मी आंटी वाली एन्ट्री यूपीआई कर दो",
+      "expected": "app entry-fix · Lakshmi · upi",
+      "got": "not_understood"
+     }
+    ],
+    "of": 27
+   },
+   {
+    "tpl": "app.hindi.40",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "आखिरी एंट्री लक्ष्मी आंटी के नाम करो",
+      "expected": "app entry-fix · to Lakshmi",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "आखिरी एन्ट्री लक्ष्मी आंटी के नाम करो",
+      "expected": "app entry-fix · to Lakshmi",
+      "got": "not_understood"
+     }
+    ],
+    "of": 25
+   },
+   {
+    "tpl": "app.hindi.47",
+    "group": "app",
+    "lang": "hindi",
+    "field": "name",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "app shop-rename": 2
+    },
+    "examples": [
+     {
+      "sentence": "दुकान का नाम साई जनरल स्टोर रखो",
+      "expected": "app shop-rename · \"Sai General Store\"",
+      "got": "app shop-rename · \"Sai Janral Store\""
+     },
+     {
+      "sentence": "दुकान का नाम कृष्णा मेडिकल रखो",
+      "expected": "app shop-rename · \"Krishna Medical\"",
+      "got": "app shop-rename · \"Krishna Medikal\""
+     }
+    ],
+    "of": 11
+   },
+   {
+    "tpl": "app.english.31",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Turn off continuous listening",
+      "expected": "app setting · handsfree off",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "okay Turn off continuous listening",
+      "expected": "app setting · handsfree off",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.60",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "ask amount": 2
+    },
+    "examples": [
+     {
+      "sentence": "सारा डाटा डिलीट कर दो",
+      "expected": "app wipe",
+      "got": "ask amount · expense"
+     },
+     {
+      "sentence": "सारा डाटा डिलीट कर दो।",
+      "expected": "app wipe",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.4",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "खून स्क्रीन पर जाओ",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "सुनो खून स्क्रीन पर जाओ",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 4
+   },
+   {
+    "tpl": "credit.hinglish.3",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "Lakshmi didi ka saath likh lo",
+      "expected": "credit_given · ₹60 · Lakshmi",
+      "got": "ask amount · credit_given · Lakshmi"
+     }
+    ],
+    "of": 208
+   },
+   {
+    "tpl": "shop_expense.hindi.0",
+    "group": "shop_expense",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "expense",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "तो बिजली का बिल साठ भरा",
+      "expected": "expense · ₹60",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 146
+   },
+   {
+    "tpl": "staff_pay.hinglish.3",
+    "group": "staff_pay",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "expense",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "chaukidar ko saath diye",
+      "expected": "expense · ₹60",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 123
+   },
+   {
+    "tpl": "staff_pay.hindi.3",
+    "group": "staff_pay",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "expense",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "कारीगर को साठ दिए",
+      "expected": "expense · ₹60",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 114
+   },
+   {
+    "tpl": "ghar_spend.hindi.10",
+    "group": "ghar_spend",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "expense",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "हां डॉक्टर की फीस साठ",
+      "expected": "expense · ₹60 · Health",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 115
+   },
+   {
+    "tpl": "ghar_multi.hindi.0",
+    "group": "ghar_multi",
+    "lang": "hindi",
+    "field": "amount",
+    "intent": "expense",
+    "count": 1,
+    "gotTypes": {
+     "expense": 1
+    },
+    "examples": [
+     {
+      "sentence": "सब्जी साठ और दूध 7500",
+      "expected": "expense · ₹7,560",
+      "got": "expense · ₹7,500 · Groceries"
+     }
+    ],
+    "of": 211
+   },
+   {
+    "tpl": "ask_direction.hindi.0",
+    "group": "ask_direction",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "unclear",
+    "count": 1,
+    "gotTypes": {
+     "not_understood": 1
+    },
+    "examples": [
+     {
+      "sentence": "अर्जुन साठ",
+      "expected": "ask direction · Arjun · ₹60",
+      "got": "not_understood"
+     }
+    ],
+    "of": 288
+   },
+   {
+    "tpl": "correction_person.hinglish.1",
+    "group": "correction_person",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "Imran bhai ko nahi Ramesh Sharma ko saath udhaar",
+      "expected": "credit_given · ₹60 · Ramesh Sharma",
+      "got": "ask amount · credit_given · Ramesh Sharma"
+     }
+    ],
+    "of": 201
+   },
+   {
+    "tpl": "not_understood.hinglish.2",
+    "group": "not_understood",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "unclear",
+    "count": 1,
+    "gotTypes": {
+     "query today": 1
+    },
+    "examples": [
+     {
+      "sentence": "dukaan kitne baje khulegi",
+      "expected": "not_understood",
+      "got": "query today · today"
+     }
+    ],
+    "of": 1
+   },
+   {
+    "tpl": "credit.hinglish.0",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki ko chhe hajar udhaar diya",
+      "expected": "credit_given · ₹6,000 · Pinky",
+      "got": "credit_given · ₹6,000 · Pin"
+     }
+    ],
+    "of": 203
+   },
+   {
+    "tpl": "credit.hinglish.2",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki didi ke khate mein 2250 likh do",
+      "expected": "credit_given · ₹2,250 · Pinky",
+      "got": "credit_given · ₹2,250 · Pin"
+     }
+    ],
+    "of": 213
+   },
+   {
+    "tpl": "credit.hinglish.3",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki ka 2300 likh lo",
+      "expected": "credit_given · ₹2,300 · Pinky",
+      "got": "credit_given · ₹2,300 · Pin"
+     }
+    ],
+    "of": 208
+   },
+   {
+    "tpl": "credit.hinglish.8",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Likh lo Pin ki didi 830",
+      "expected": "credit_given · ₹830 · Pinky",
+      "got": "credit_given · ₹830 · Pin"
+     }
+    ],
+    "of": 209
+   },
+   {
+    "tpl": "credit.hinglish.9",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Haan ji Pin ki didi ko 6400 ka maal diya, paise baad mein denge",
+      "expected": "credit_given · ₹6,400 · Pinky",
+      "got": "credit_given · ₹6,400 · Pin"
+     }
+    ],
+    "of": 212
+   },
+   {
+    "tpl": "credit.hinglish.10",
+    "group": "credit",
+    "lang": "hinglish",
+    "field": "person",
+    "intent": "credit_given",
+    "count": 1,
+    "gotTypes": {
+     "credit_given": 1
+    },
+    "examples": [
+     {
+      "sentence": "Pin ki ke khate mein 9700 chadha do",
+      "expected": "credit_given · ₹9,700 · Pinky",
+      "got": "credit_given · ₹9,700 · Pin"
+     }
+    ],
+    "of": 207
    }
   ]
  },
@@ -3399,66 +3073,66 @@
   "gold": {
    "khata": {
     "n": 20,
-    "ok": 13,
-    "pct": 65,
-    "core": 65,
-    "response": 65
+    "ok": 19,
+    "pct": 95,
+    "core": 95,
+    "response": 95
    },
    "entries": {
     "n": 15,
-    "ok": 12,
-    "pct": 80,
-    "core": 80,
-    "response": 80
+    "ok": 15,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "entry-fix": {
     "n": 11,
-    "ok": 8,
-    "pct": 72.7,
-    "core": 72.7,
-    "response": 72.7
+    "ok": 10,
+    "pct": 90.9,
+    "core": 90.9,
+    "response": 90.9
    },
    "search": {
     "n": 10,
-    "ok": 8,
-    "pct": 80,
-    "core": 90,
-    "response": 90
+    "ok": 10,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "rename": {
     "n": 10,
-    "ok": 6,
-    "pct": 60,
-    "core": 60,
-    "response": 70
+    "ok": 9,
+    "pct": 90,
+    "core": 90,
+    "response": 90
    },
    "month": {
     "n": 9,
-    "ok": 6,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "setting": {
     "n": 9,
-    "ok": 8,
-    "pct": 88.9,
-    "core": 88.9,
-    "response": 88.9
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "screen": {
     "n": 6,
-    "ok": 4,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 5,
+    "pct": 83.3,
+    "core": 83.3,
+    "response": 83.3
    },
    "back": {
     "n": 6,
-    "ok": 4,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 6,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "merge": {
     "n": 6,
@@ -3469,17 +3143,17 @@
    },
    "wipe": {
     "n": 5,
-    "ok": 3,
-    "pct": 60,
-    "core": 60,
-    "response": 60
+    "ok": 5,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "shop-open": {
     "n": 4,
-    "ok": 3,
-    "pct": 75,
-    "core": 75,
-    "response": 75
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "shop-rename": {
     "n": 4,
@@ -3511,24 +3185,24 @@
    },
    "restore": {
     "n": 3,
-    "ok": 1,
-    "pct": 33.3,
-    "core": 33.3,
-    "response": 33.3
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "shops": {
     "n": 3,
-    "ok": 2,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "settings": {
     "n": 3,
-    "ok": 1,
-    "pct": 33.3,
-    "core": 33.3,
-    "response": 33.3
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "help": {
     "n": 3,
@@ -3611,45 +3285,45 @@
   "generated": {
    "rename": {
     "n": 291,
-    "ok": 108,
-    "pct": 37.1,
-    "core": 37.1,
-    "response": 41.6
+    "ok": 234,
+    "pct": 80.4,
+    "core": 80.4,
+    "response": 80.4
    },
    "search": {
     "n": 289,
-    "ok": 157,
-    "pct": 54.3,
-    "core": 83.7,
-    "response": 83.7
+    "ok": 247,
+    "pct": 85.5,
+    "core": 88.2,
+    "response": 88.2
    },
    "entries": {
     "n": 220,
-    "ok": 161,
-    "pct": 73.2,
-    "core": 73.2,
-    "response": 73.2
+    "ok": 192,
+    "pct": 87.3,
+    "core": 87.3,
+    "response": 87.3
    },
    "entry-fix": {
     "n": 214,
-    "ok": 118,
-    "pct": 55.1,
-    "core": 55.1,
-    "response": 55.1
+    "ok": 207,
+    "pct": 96.7,
+    "core": 96.7,
+    "response": 96.7
    },
    "merge": {
     "n": 188,
-    "ok": 77,
-    "pct": 41,
-    "core": 41,
-    "response": 41
+    "ok": 150,
+    "pct": 79.8,
+    "core": 79.8,
+    "response": 79.8
    },
    "month": {
     "n": 159,
-    "ok": 97,
-    "pct": 61,
-    "core": 61,
-    "response": 61
+    "ok": 147,
+    "pct": 92.5,
+    "core": 92.5,
+    "response": 92.5
    },
    "ask": {
     "n": 79,
@@ -3660,10 +3334,10 @@
    },
    "khata": {
     "n": 53,
-    "ok": 34,
-    "pct": 64.2,
-    "core": 64.2,
-    "response": 64.2
+    "ok": 45,
+    "pct": 84.9,
+    "core": 84.9,
+    "response": 84.9
    },
    "shop-add": {
     "n": 50,
@@ -3674,10 +3348,10 @@
    },
    "setting": {
     "n": 28,
-    "ok": 21,
-    "pct": 75,
-    "core": 75,
-    "response": 75
+    "ok": 23,
+    "pct": 82.1,
+    "core": 82.1,
+    "response": 82.1
    },
    "shop-rename": {
     "n": 26,
@@ -3688,38 +3362,38 @@
    },
    "back": {
     "n": 19,
-    "ok": 11,
-    "pct": 57.9,
-    "core": 57.9,
-    "response": 57.9
+    "ok": 18,
+    "pct": 94.7,
+    "core": 94.7,
+    "response": 94.7
    },
    "screen": {
     "n": 17,
-    "ok": 6,
-    "pct": 35.3,
-    "core": 35.3,
-    "response": 35.3
+    "ok": 10,
+    "pct": 58.8,
+    "core": 58.8,
+    "response": 58.8
    },
    "restore": {
     "n": 12,
-    "ok": 9,
-    "pct": 75,
-    "core": 75,
-    "response": 75
+    "ok": 11,
+    "pct": 91.7,
+    "core": 91.7,
+    "response": 91.7
    },
    "wipe": {
     "n": 11,
-    "ok": 5,
-    "pct": 45.5,
-    "core": 45.5,
-    "response": 45.5
+    "ok": 9,
+    "pct": 81.8,
+    "core": 81.8,
+    "response": 81.8
    },
    "shops": {
     "n": 9,
-    "ok": 6,
-    "pct": 66.7,
-    "core": 66.7,
-    "response": 66.7
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "book": {
     "n": 9,
@@ -3730,10 +3404,10 @@
    },
    "shop-open": {
     "n": 7,
-    "ok": 5,
-    "pct": 71.4,
-    "core": 71.4,
-    "response": 71.4
+    "ok": 7,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "help": {
     "n": 7,
@@ -3751,10 +3425,10 @@
    },
    "settings": {
     "n": 6,
-    "ok": 5,
-    "pct": 83.3,
-    "core": 83.3,
-    "response": 83.3
+    "ok": 6,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    },
    "entry-open": {
     "n": 2,
@@ -3774,16 +3448,16 @@
  },
  "hybrid": {
   "gold": {
-   "failuresFlaggedForAI": 65.9,
-   "correctFlaggedForAI": 3.9,
-   "failuresFlaggedForCloudHearing": 65.9,
-   "correctFlaggedForCloudHearing": 2.6
+   "failuresFlaggedForAI": 50,
+   "correctFlaggedForAI": 3.7,
+   "failuresFlaggedForCloudHearing": 80,
+   "correctFlaggedForCloudHearing": 2.5
   },
   "generated": {
-   "failuresFlaggedForAI": 64.6,
+   "failuresFlaggedForAI": 61.3,
    "correctFlaggedForAI": 3.9,
-   "failuresFlaggedForCloudHearing": 66.8,
-   "correctFlaggedForCloudHearing": 4.3
+   "failuresFlaggedForCloudHearing": 72.3,
+   "correctFlaggedForCloudHearing": 4.2
   }
  }
 }

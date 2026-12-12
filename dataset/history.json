@@ -77,5 +77,24 @@
   "realVoice": null,
   "realVoiceN": 0,
   "file": "bolo-dataset.jsonl"
+ },
+ {
+  "date": "2026-12-12",
+  "at": "2026-12-12T13:07:31.930Z",
+  "commit": "326b922",
+  "parserChanged": true,
+  "gold": 98.3,
+  "goldN": 576,
+  "goldMoney": 99.3,
+  "goldApp": 95.5,
+  "generatedMoney": 99.8,
+  "generatedApp": 87.3,
+  "generated": 99.5,
+  "generatedN": 68831,
+  "clean": 99.7,
+  "noise": 98.1,
+  "realVoice": null,
+  "realVoiceN": 0,
+  "file": "bolo-dataset.jsonl"
  }
 ]

@@ -52,6 +52,21 @@ test('customers, entries, shops and settings', () => {
   is('sab mita do', { do: 'wipe' }); // refused out loud; never taken for "undo"
 });
 
+test('"hata" or "delete" in a sentence never deletes the wrong thing', () => {
+  // The parser would read each of these as "undo" and remove the last entry without asking.
+  for (const t of ['haan sab mita do', 'arre poora khata mita do', 'भैया सब मिटा दो', 'saari entry hata do', 'Delete everything', 'सगळं पुसून टाका']) is(t, { do: 'wipe' });
+  for (const t of ['galti se hata diya, wapas lao', 'galti se delete ho gaya wapas lao', 'hatai hui entry wapas lao']) is(t, { do: 'restore' });
+  assert.equal(cmd('Last wala hata do'), null); // undo is still undo
+  assert.equal(cmd('theek hai'), null);
+});
+
+test('titles and words said around a command', () => {
+  is('haan khata kholo', { do: 'khata' });
+  is('Sunita didi ko dhoondo', { do: 'search', q: 'sunita', where: 'khata' });
+  is('Sunita didi ka naam Sunita Devi karo', { do: 'rename', name: 'Sunita Devi' });
+  is('सेटिंग उघडा', { do: 'settings' });
+});
+
 test('an open customer page gives "iska / isko" a meaning', () => {
   assert.equal(withOpenCustomer('isko 500 udhaar diya', 'Imran'), 'Imran ko 500 udhaar diya');
   assert.equal(cmd(withOpenCustomer('इसका नाम बदलो', 'Imran')).do, 'rename');

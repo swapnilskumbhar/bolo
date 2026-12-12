@@ -27,7 +27,7 @@ npm run improve    # bench + improve-report.md + a new line in history.json
 npm run improve -- bolo-voice-log-2026-12-10.json   # first add a Voice log from the app
 ```
 
-`npm test` runs only the gold set, not the full benchmark: at least 98% of the money sentences and 72% of the app commands must be right.
+`npm test` runs only the gold set, not the full benchmark: at least 98% of the money sentences and 90% of the app commands must be right.
 
 To view: open `docs/dataset.html` in a browser. It reads `docs/dataset-data.js`, which `npm run bench` writes.
 

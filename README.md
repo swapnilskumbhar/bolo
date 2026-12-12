@@ -71,6 +71,19 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Subah galle mein 2000 the | Sets the morning cash in the drawer |
 | Backup bhejo | Opens the backup card: send the khata file to yourself on WhatsApp |
 
+**The app itself, by voice** (the mic is on every screen; anything that changes the khata is read back first):
+
+| Say | What happens |
+|---|---|
+| Khata kholo · Kal ki entry dikhao · Pichle mahine ka record dikhao · Wapas jao | Opens that screen, filtered |
+| Sirf baaki wale dikhao · Purana baaki pehle dikhao · Sunita ko dhoondo | Filters, sorts, searches |
+| Imran ka naam Imran Khan karo · Rames ko Ramesh Patil mein jodo | Renames a customer, joins a duplicate |
+| Last entry UPI kar do · Last entry Imran ke naam karo · Hatai hui entry wapas lao | Fixes how an entry was filed, brings one back |
+| Dukaan badlo · Ghar ka khata kholo · Lagataar sunna chalu karo · Kya kya bol sakta hoon? | Shops, books, settings, help |
+| Isko 500 udhaar diya | With a customer's page open, "isko" is that customer |
+
+Wiping the whole khata or deleting a shop always needs a tap.
+
 **Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
 
 **Screens:** the bar at the bottom switches between 🎙️ **Bolo** (talk, today's numbers, settings), 📒 **Khata**, 🧾 **Entries** and 📄 **Record**, each a full screen. Khata and Entries have search (Latin or Devanagari: "sunita" finds "सुनीता"), filters (baaki / advance / saaf; aaj / kal / 7 din / mahina; udhaar / jama / bikri…), sorting, and show 50 at a time, so long lists stay quick. Record can step back through past months. Android's back button closes an open sheet, then returns to Bolo.
@@ -191,7 +204,7 @@ npm start     # http://localhost:3000
 ```
 
 ## Known limits (prototype)
-- Voice needs an internet connection (Chrome's recognition and the cloud both run online). The button screen works offline.
+- On the website, voice needs an internet connection (Chrome's recognition and the cloud both run online). The button screen works offline. The Android app hears and speaks on the phone, with no internet at all (see `native/README.md`).
 - Recording alongside Chrome is tested on desktop Chrome. On Android phones it is designed to fall back automatically if the mic can't be shared, but this hasn't been checked on a real phone yet.
 - Sarvam and Google voice providers are built against their public APIs but not yet tested with real keys. OpenAI is tested.
 - Data is kept on one device. There is no automatic sync: use 💾 Backup to move it or keep a copy.
