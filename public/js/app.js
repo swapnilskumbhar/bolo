@@ -69,6 +69,7 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
   await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
   // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
+  if (typing()) return; // the box was opened while Bolo was still talking
   if (listen && lastViaVoice && canListen() && (navigator.onLine || isNative()) && !isIOS()) startListening();
   else keepListening();
 }
@@ -159,33 +160,60 @@ function editField(field) {
   const box = $(`#card [data-form="pend-${field}"] input`);
   box.focus(); box.select();
 }
+/** Is a correction being typed? Then the mic must stay off, or a noise could answer for the shopkeeper. */
+const typing = () => !!$('#heardIn') || !!$('#card form[data-form^="pend-"]');
+/**
+ * "Haan" with a box still open means "yes, with what I typed". Returns false when it can't be saved yet:
+ * a bad value, two customers with that name, or a whole sentence that has to be read again first.
+ */
+function takeTyped() {
+  const f = $('#card form[data-form^="pend-"]');
+  if (f) {
+    const field = f.dataset.form.slice(5);
+    if (!setField(field, f.querySelector('input').value)) return false;
+    if (pending.candidates?.length) { route(pending); return false; }
+    return true;
+  }
+  const box = $('#heardIn');
+  if (box && heard && box.value.trim() && box.value.trim() !== heard.text) { resubmit(box.value); return false; }
+  return true;
+}
 function saveField(field, value) {
+  if (!pending || !setField(field, value)) return;
+  if (pending.kind !== 'customer') return route(pending);
+  renderCustomerConfirm();
+  return say(customerReadback(pending), { listen: true });
+}
+/** Put a typed value on the waiting card. Returns false, with a message, if it can't be used. */
+function setField(field, value) {
   const e = pending;
-  if (!e) return;
   lastViaVoice = false;
   // A name Bolo made up from what it heard, replaced by the real one. A known customer picked by mistake teaches nothing.
   if (field === 'person' && e.person?.isNew && heard) { const phrase = nameSpan(heard.text); if (phrase) corrected = { phrase }; }
   if (e.kind === 'customer') {
     if (field === 'phone') {
       const ph = normalizePhone(value);
-      if (!ph) return toast(CUST_ERR.phone());
+      if (!ph) { toast(CUST_ERR.phone()); return false; }
       e.phone = ph;
-    } else e.person = { ...e.person, name: value.trim() };
-    renderCustomerConfirm();
-    return say(customerReadback(e), { listen: true });
+      return true;
+    }
+    const name = resolvePersonName(value, [])?.name;
+    if (!name) { toast('Naam likhiye.'); return false; }
+    e.person = { ...e.person, name };
+    return true;
   }
   if (field === 'amount') {
     const a = readAmount(value);
-    if (!(a > 0)) return toast('Sahi rakam likhiye.');
+    if (!(a > 0)) { toast('Sahi rakam likhiye.'); return false; }
     e.amount = a; e.bigOk = true;
     if (e.splits) { e.splits = null; e.mode = 'cash'; }
     if (e.items?.length === 1) e.items[0].amount = a;
-  } else {
-    const p = resolvePersonName(value, store.customers());
-    if (!p) return toast('Naam likhiye.');
-    if (p.ambiguous) { e.person = null; e.candidates = p.candidates; } else { e.person = p; e.candidates = null; }
+    return true;
   }
-  route(e);
+  const p = resolvePersonName(value, store.customers());
+  if (!p?.name && !p?.ambiguous) { toast('Naam likhiye.'); return false; }
+  if (p.ambiguous) { e.person = null; e.candidates = p.candidates; } else { e.person = p; e.candidates = null; }
+  return true;
 }
 
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
@@ -594,7 +622,7 @@ function handleConfirmReply(text) {
 }
 
 function commit() {
-  if (!pending) return;
+  if (!pending || !takeTyped()) return;
   clearAuto();
   setHeard(null); // saved: from here the entry itself is what gets changed
   if (pending.kind === 'customer') return commitCustomer();
