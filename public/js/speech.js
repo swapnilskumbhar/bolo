@@ -6,15 +6,17 @@
 //    briefing) or when the phone has no voice for the language.
 
 import { mergePieces } from './parser.js';
+import { toDevanagari } from './translit.js';
+import { isNative, plugin } from './native.js';
 
 const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
-// Inside the Android app (Capacitor, ../native), hearing and speaking use Android's own engines,
-// which can work without internet when the phone has the language pack. The website is unchanged.
-const CAP = globalThis.Capacitor;
-export const isNative = () => !!CAP?.isNativePlatform?.();
-const NativeSR = isNative() ? CAP.registerPlugin('SpeechRecognition') : null;
-const NativeTTS = isNative() ? CAP.registerPlugin('TextToSpeech') : null;
+// Inside the Android app (Capacitor, ../native), hearing and speaking run on the phone itself, with
+// models bundled in the APK: Vosk (Hindi speech to text) and a Piper Hindi voice through sherpa-onnx.
+// No internet, no Google app and no language packs needed. The website is unchanged.
+export { isNative };
+const NativeSR = plugin('BoloSpeech');
+const NativeTTS = plugin('BoloVoice');
 
 export const canListen = () => !!NativeSR || !!Rec;
 // iPhone/iPad Safari: recognition is less reliable (continuous mode repeats words, and after a stop
@@ -92,10 +94,10 @@ export function startRecorder({ autoStop = false, silenceMs = 1500, maxMs = 2000
 // quickStop(text) may return a shorter wait (ms) for what was heard so far: a plain "haan" needs no
 // 1.5 s of silence before Bolo acts. Without it, the usual silence rule applies.
 /**
- * listenOnce for the Android app: Android's SpeechRecognizer through the Capacitor plugin.
+ * listenOnce for the Android app: Vosk on the phone, through the BoloSpeech plugin.
  * Same promise shape as the web version (resolves the text, .alternatives, .stop(), .abort()).
- * The plugin reports live text as "partialResults"; the final words come just after it says
- * "stopped", so we wait a moment for them before finishing.
+ * The plugin reports live text as "partialResults"; the final words (and other readings) come just
+ * before it says "stopped", so we wait a moment for them before finishing.
  */
 function listenNative({ lang, onInterim, onStart, silenceMs, maxMs, quickStop }) {
   let stopNow = () => {}, abortNow = () => {};
@@ -330,7 +332,9 @@ export async function cloudTranscribe(url, recording, { lang = 'hi-IN', names = 
 
 let voices = [];
 function loadVoices() { voices = globalThis.speechSynthesis?.getVoices() || []; }
-if (canSpeak()) { loadVoices(); globalThis.speechSynthesis.onvoiceschanged = loadVoices; }
+// The browser's own voices (the Android app's WebView has none; it uses BoloVoice instead).
+const webSpeech = 'speechSynthesis' in globalThis;
+if (webSpeech) { loadVoices(); globalThis.speechSynthesis.onvoiceschanged = loadVoices; }
 
 function pickVoice(lang) {
   const want = lang === 'mr-IN' ? ['mr-IN', 'hi-IN', 'en-IN'] : lang === 'en-IN' ? ['en-IN', 'hi-IN'] : ['hi-IN', 'en-IN'];
@@ -343,7 +347,7 @@ function pickVoice(lang) {
 
 /** Does this phone have its own voice for the language? (If not, Hindi comes out in an English accent.) */
 export function hasLocalVoice(lang = 'hi-IN') {
-  if (!canSpeak()) return false;
+  if (!webSpeech) return false;
   const base = lang === 'en-IN' ? ['en-IN', 'hi-IN'] : ['hi-IN', 'mr-IN'];
   return voices.some((v) => base.includes(v.lang?.replace('_', '-')));
 }
@@ -361,7 +365,7 @@ export function unlockAudio() {
   if (voiceWorked || unlockTries >= 20) return;
   unlockTries++;
   try {
-    if (canSpeak()) {
+    if (webSpeech) {
       const u = new SpeechSynthesisUtterance(' ');
       u.volume = 0;
       globalThis.speechSynthesis.speak(u);
@@ -376,7 +380,7 @@ export function unlockAudio() {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function speakLocal(text, lang) {
-  if (!canSpeak() || !text) return;
+  if (!webSpeech || !text) return;
   const s = globalThis.speechSynthesis;
   // Safari drops an utterance queued right after cancel(), and right after the mic closes the
   // iPhone is still switching from recording to playback. Give it a moment.
@@ -427,9 +431,10 @@ async function speakCloud(text, lang) {
 export async function speak(text, lang = 'hi-IN', { cloud: mode = 'auto' } = {}) {
   if (!text) return;
   stopSpeaking();
-  // Android app: the phone's own text-to-speech engine (works offline with the Hindi voice installed).
+  // Android app: the bundled Hindi voice. It reads Roman letters as English, so Bolo's Hinglish
+  // replies are written in Devanagari first ("Sahi hai?" -> "सही है?").
   if (NativeTTS) {
-    try { await NativeTTS.speak({ text, lang, rate: 1.0, pitch: 1.0, volume: 1.0, category: 'playback' }); return; }
+    try { await NativeTTS.speak({ text: toDevanagari(text), rate: 1.0 }); return; }
     catch { return; }
   }
   const useCloud = cloud.url && (mode === 'prefer' || (mode === 'auto' && !hasLocalVoice(lang)));

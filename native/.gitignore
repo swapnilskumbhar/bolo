@@ -1,1 +1,4 @@
 node_modules/
+.downloads/
+# Speech models and the sherpa-onnx library: npm run models
+android/app/src/main/assets/models/

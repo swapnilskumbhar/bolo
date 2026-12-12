@@ -95,9 +95,28 @@ main { padding: 0 16px 24px; }
 .inline { display: flex; gap: 6px; margin-top: 8px; }
 .inline input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; }
 
-.tabs { display: flex; gap: 6px; margin: 18px 0 8px; }
-.tabs button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 9px 6px; font-size: .92rem; }
-.tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+/* Bottom bar: 🎙️ Bolo, Khata, Entries, Record. Fixed, above the phone's gesture area. */
+body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; max-width: 560px; margin: 0 auto;
+  background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0,0,0,.05); padding-bottom: env(safe-area-inset-bottom); }
+.bottomnav button { flex: 1; border: 0; background: none; padding: 7px 4px 9px; font-size: .78rem; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.bottomnav button span { font-size: 1.35rem; line-height: 1.2; filter: grayscale(.6); opacity: .8; }
+.bottomnav button.on { color: var(--brand); font-weight: 700; }
+.bottomnav button.on span { filter: none; opacity: 1; }
+
+/* Full screens: Khata, Entries, Record */
+.screen { padding: 4px 16px 24px; }
+.scrhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 2px; }
+.scrhead h2 { margin: 0; font-size: 1.3rem; }
+.scrhead.monthnav h2 { flex: 1; text-align: center; font-size: 1.15rem; }
+.scrhead .btn[disabled] { opacity: .35; }
+.scrhead .btn { width: auto; margin: 0; white-space: nowrap; }
+.search { width: 100%; font: inherit; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 8px 0 6px; }
+.search:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
+.screen .chips { padding-bottom: 4px; }
+.screen .panel { margin-top: 6px; }
+.dayhead { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 12px 0 2px; border-bottom: 1px solid var(--line); }
+.muted .in { color: var(--green); } .muted .out { color: var(--red); }
 .panel { background: var(--card); border-radius: 16px; padding: 6px 12px 10px; box-shadow: var(--shadow); }
 .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
@@ -135,7 +154,7 @@ main { padding: 0 16px 24px; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .keys button { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 14px; font-size: 1.4rem; font-weight: 700; }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; background: #1c2422; color: #fff; padding: 10px 14px; border-radius: 12px; display: flex; gap: 12px; align-items: center; z-index: 30; width: max-content; max-width: 92vw; font-size: .9rem; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom)); background: #1c2422; color: #fff; padding: 10px 14px; border-radius: 12px; display: flex; gap: 12px; align-items: center; z-index: 30; width: max-content; max-width: 92vw; font-size: .9rem; }
 .toast button { background: none; border: 0; color: var(--accent); font-weight: 800; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: .8rem; margin-top: 14px; flex-wrap: wrap; }
 
@@ -144,6 +163,7 @@ main { padding: 0 16px 24px; }
   body * { visibility: hidden; }
   #report, #report * { visibility: visible; }
   #report { position: absolute; left: 0; top: 0; width: 100%; }
+  .bottomnav { display: none; }
 }
 
 /* Customers */
@@ -201,3 +221,36 @@ main { padding: 0 16px 24px; }
 .nightgrid div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .nightgrid small { display: block; color: var(--muted); font-size: .8rem; }
 .nightgrid b { font-size: 1.15rem; }
+
+/* The mic on every other screen, and over open sheets. */
+.dock { position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 30; max-width: 560px; margin: 0 auto; padding: 0 14px; pointer-events: none; }
+.dock > * > * { pointer-events: auto; }
+.dock .card { margin: 0 0 10px; max-height: 58vh; overflow: auto; box-shadow: 0 8px 30px rgba(0,0,0,.28); }
+.dockbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.docktext { background: #1c2422; color: #fff; border-radius: 14px; padding: 9px 13px; margin: 0; font-size: .92rem; flex: 0 1 auto; }
+.mic.mini { width: 64px; height: 64px; flex: none; box-shadow: 0 4px 16px rgba(0,0,0,.3); display: grid; place-items: center; }
+.mic.mini svg { width: 30px; height: 30px; }
+body.docked .screen { padding-bottom: 96px; }
+body.docked .sheet-in { padding-bottom: 150px; }
+body.docked .toast { bottom: auto; top: calc(70px + env(safe-area-inset-top)); z-index: 31; }
+@media print { .dock { display: none; } }
+
+/* What was heard, and fixing it. */
+.heard { margin-top: 12px; }
+.heardrow { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1.5px dashed var(--brand); border-radius: 14px; padding: 10px 12px; }
+.heardrow small { display: block; color: var(--muted); }
+.heardrow b { flex: none; color: var(--brand); font-size: .88rem; }
+.heard form { background: var(--card); border: 2px solid var(--brand); border-radius: 16px; padding: 12px; }
+.heard label { font-weight: 700; font-size: .9rem; }
+.heard textarea { width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 1.1rem; resize: none; }
+.heard .alts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.heard .alts .chip { white-space: normal; text-align: left; }
+.editable { display: block; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; padding: 2px 0; text-align: left; }
+.who .editable { display: inline-block; font-weight: 600; }
+.amount.editable { font-size: 2.2rem; font-weight: 800; } .amount.sm.editable { font-size: 1.4rem; }
+.editable i { font-style: normal; font-size: .95rem; opacity: .75; }
+body.has-heard .live { display: none; }
+.dock .heard { margin: 0 0 8px; } .dock .heardrow, .dock .heard form { box-shadow: 0 4px 18px rgba(0,0,0,.22); }
+.card { scroll-margin-bottom: 96px; } /* scrolled into view above the bottom bar, so "Haan" is never hidden */
+.heard .actions { margin-top: 12px; }
+body.has-heard .docktext { display: none; } /* the same words are already in the box above */

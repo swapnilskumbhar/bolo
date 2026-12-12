@@ -178,6 +178,8 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
   };
   const save = () => { try { storage?.setItem(key, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
 
+  /** Deleted and undone entries wait in a small bin, so "wapas lao" can bring them back. */
+  const toTrash = (e) => { state.trash = [{ ...e, personName: api.customer(e.personId)?.name, deletedAt: Date.now() }, ...(state.trash || [])].slice(0, 30); };
   const api = {
     get state() { return state; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
@@ -302,6 +304,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       const e = state.entries.filter((x) => !x.seed).pop() || null;
       if (!e) return null;
       state.entries = state.entries.filter((x) => x !== e);
+      toTrash(e);
       dropOrphan(e);
       save();
       return e;
@@ -370,7 +373,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       const e = api.entry(id);
       if (!e) return { error: 'missing' };
       state.entries = state.entries.filter((x) => x !== e);
-      state.trash = [{ ...e, personName: api.customer(e.personId)?.name, deletedAt: Date.now() }, ...(state.trash || [])].slice(0, 30);
+      toTrash(e);
       dropOrphan(e);
       save();
       return { entry: e };
@@ -546,8 +549,8 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
     },
 
     /** Cash counts since `from`, newest first, with the total shortfall. */
-    cashChecks(from = 0) {
-      const list = state.cashChecks.filter((c) => c.ts >= from).sort((a, b) => b.ts - a.ts);
+    cashChecks(from = 0, to = Infinity) {
+      const list = state.cashChecks.filter((c) => c.ts >= from && c.ts < to).sort((a, b) => b.ts - a.ts);
       const short = list.filter((c) => c.diff < 0);
       return { list, shortDays: short.length, shortTotal: -short.reduce((a, c) => a + c.diff, 0) };
     },
@@ -575,12 +578,15 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       };
     },
 
+    /** The month that contains `now` (any month, for the Record screen's ‹ › buttons). */
     monthReport(now = Date.now()) {
       const from = startOfMonth(now);
-      const t = api.totals(from, Infinity, 'dukaan');
+      const end = new Date(from); end.setMonth(end.getMonth() + 1);
+      const to = end.getTime();
+      const t = api.totals(from, to, 'dukaan');
       const days = new Map();
       for (const e of state.entries) {
-        if (e.ts < from || e.book !== 'dukaan') continue;
+        if (e.ts < from || e.ts >= to || e.book !== 'dukaan') continue;
         const k = startOfDay(e.ts);
         const d = days.get(k) || { day: k, sale: 0, purchase: 0, expense: 0, collected: 0, credit: 0 };
         if (e.intent === 'sale') d.sale += e.amount;
@@ -591,7 +597,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
         days.set(k, d);
       }
       const outstanding = api.dues(now).reduce((a, c) => a + c.balance, 0);
-      return { from, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size, cash: api.cashChecks(from) };
+      return { from, to, totals: t, days: [...days.values()].sort((a, b) => a.day - b.day), outstanding, activeDays: days.size, cash: api.cashChecks(from, to) };
     },
   };
   return api;

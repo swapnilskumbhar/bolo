@@ -60,6 +60,7 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Naya grahak Raju, number 98765 43210 | Adds a customer with a WhatsApp number (read back digit by digit first) |
 | Imran ka number 91234 56780 hai | Saves a customer's number, so 📲 reminders open their chat directly |
 | Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
+| Imran ko parchi bhej do | The WhatsApp parchi for Imran's latest udhaar or payment (asks for the number if there isn't one) |
 | Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
 
 | Galle mein 3150 hain | **Galla milan:** compares the counted cash with what the entries say should be in the drawer ("₹250 kam hai") and tracks shortfalls through the week |
@@ -70,9 +71,24 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Subah galle mein 2000 the | Sets the morning cash in the drawer |
 | Backup bhejo | Opens the backup card: send the khata file to yourself on WhatsApp |
 
+**The app itself, by voice** (the mic is on every screen; anything that changes the khata is read back first):
+
+| Say | What happens |
+|---|---|
+| Khata kholo · Kal ki entry dikhao · Pichle mahine ka record dikhao · Wapas jao | Opens that screen, filtered |
+| Sirf baaki wale dikhao · Purana baaki pehle dikhao · Sunita ko dhoondo | Filters, sorts, searches |
+| Imran ka naam Imran Khan karo · Rames ko Ramesh Patil mein jodo | Renames a customer, joins a duplicate |
+| Last entry UPI kar do · Last entry Imran ke naam karo · Hatai hui entry wapas lao | Fixes how an entry was filed, brings one back |
+| Dukaan badlo · Ghar ka khata kholo · Lagataar sunna chalu karo · Kya kya bol sakta hoon? | Shops, books, settings, help |
+| Isko 500 udhaar diya | With a customer's page open, "isko" is that customer |
+
+Wiping the whole khata or deleting a shop always needs a tap.
+
 **Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
 
-**Customers (Khata tab):** "➕ Naya grahak" adds one by hand. Tap a name to:
+**Screens:** the bar at the bottom switches between 🎙️ **Bolo** (talk, today's numbers, settings), 📒 **Khata**, 🧾 **Entries** and 📄 **Record**, each a full screen. Khata and Entries have search (Latin or Devanagari: "sunita" finds "सुनीता"), filters (baaki / advance / saaf; aaj / kal / 7 din / mahina; udhaar / jama / bikri…), sorting, and show 50 at a time, so long lists stay quick. Record can step back through past months. Android's back button closes an open sheet, then returns to Bolo.
+
+**Customers (Khata screen):** "➕ Naya grahak" adds one by hand. Tap a name to:
 - ✏️ **Badlo**: edit the name or number.
 - 🔀 **Jodo**: merge a misheard duplicate ("Rames") into the right customer, moving all their entries.
 - 🗑️ **Hatao**: remove the customer. Customers with past entries are archived, so old totals stay correct. Saying the same name again later brings them back.
@@ -147,7 +163,8 @@ These are typed transcripts, not audio, so they measure the parser, not speech r
   - Bolo asks which way the money went when that's unclear.
   - Amounts over 10× the usual get a warning ("52,000 ya 5,200?").
   - Similar names get a follow-up question.
-- **Works when voice fails.** After two misses, or with no internet, a big-button screen opens: icon → number pad → name → cash/UPI.
+- **A mistake is fixed, not repeated.** What Bolo heard stays on screen until it is saved: tap it, fix the wrong word (or pick another of the recognizer's guesses), and it is read again. The name and the amount on the card can be tapped and changed too.
+- **Works when voice fails.** When nothing is heard twice in a row, or with no internet, a big-button screen opens: icon → number pad → name → cash/UPI.
 - **Cheap phones.** No framework and no build step, under 100 KB of JS in total. All data stays on the phone in `localStorage`.
 - **Money insights:**
   - Cash expected in the drawer (galla)
@@ -188,7 +205,7 @@ npm start     # http://localhost:3000
 ```
 
 ## Known limits (prototype)
-- Voice needs an internet connection (Chrome's recognition and the cloud both run online). The button screen works offline.
+- On the website, voice needs an internet connection (Chrome's recognition and the cloud both run online). The button screen works offline. The Android app hears and speaks on the phone, with no internet at all (see `native/README.md`).
 - Recording alongside Chrome is tested on desktop Chrome. On Android phones it is designed to fall back automatically if the mic can't be shared, but this hasn't been checked on a real phone yet.
 - Sarvam and Google voice providers are built against their public APIs but not yet tested with real keys. OpenAI is tested.
 - Data is kept on one device. There is no automatic sync: use 💾 Backup to move it or keep a copy.

@@ -1,6 +1,6 @@
 # Bolo improve report
 
-Run 2026-12-06 19:54 UTC on parser commit `39ca9a1` (with local changes in public/js). Generated file: bolo-dataset.jsonl.
+Run 2026-12-12 13:07 UTC on parser commit `326b922` (with local changes in public/js). Generated file: bolo-dataset.jsonl.
 
 This report only suggests changes. Nothing here edits the parser. Counts are "up to": one sentence can appear under several suggestions.
 
@@ -8,27 +8,49 @@ This report only suggests changes. Nothing here edits the parser. Counts are "up
 
 | Set | Sentences | Action right | Core (intent, amount, person) | Reply kind right |
 |---|---:|---:|---:|---:|
-| Gold (hand-checked) | 408 | 99.3% | 99.3% | 100% |
-| Generated, clean | 58768 | 100% | 100% | 100% |
-| Generated, recognition noise | 8113 | 97.8% | 97.8% | 99.6% |
-| Generated, all | 66881 | 99.7% | 99.7% | 99.9% |
+| Gold (hand-checked) | 576 | 98.3% | 98.3% | 99% |
+| Generated, clean | 60107 | 99.7% | 99.7% | 99.7% |
+| Generated, recognition noise | 8724 | 98.1% | 98.2% | 99.1% |
+| Generated, all | 68831 | 99.5% | 99.5% | 99.6% |
+| Gold, money sentences | 421 | 99.3% | 99.3% | 100% |
+| Gold, app commands | 155 | 95.5% | 95.5% | 96.1% |
+| Generated, money sentences | 67127 | 99.8% | 99.8% | 99.9% |
+| Generated, app commands | 1704 | 87.3% | 87.7% | 88% |
 | Real voice log | 0 | - | - | - |
 
-Since the last run (2026-12-06, `39ca9a1`): gold +0, generated +0, noise +0 points.
+App commands in the gold set, by command (right / sentences): khata 19/20 · entries 15/15 · entry-fix 10/11 · search 10/10 · rename 9/10 · month 9/9 · setting 9/9 · screen 5/6 · back 6/6 · merge 4/6 · wipe 5/5 · shop-open 4/4 · shop-rename 4/4 · book 4/4 · answer_query 4/4 · save 4/4 · restore 3/3 · shops 3/3 · settings 3/3 · help 2/3 · customer_op 3/3 · more 2/2 · ask 2/2 · shop-add 2/2 · parchi 2/2 · entry-open 1/1 · pad 1/1 · undo 1/1 · fix_entry 1/1 · not_understood 1/1.
+
+Since the last run (2026-12-12, `6d3eef2`): gold money sentences +0, generated money sentences +0 points, gold app commands +20, generated app commands +29.1.
 
 ## Confirmed bugs, by sentences affected
 
 Found while building the dataset and checked by hand (see dataset/known-issues.js).
 
-### 1. A new name with no postposition is treated as a sale (6 failing sentences)
+### 1. App commands stop working after "haan", "arre", "achha", "ok" (46 failing sentences)
+
+- **Where:** commands.js: only() has no filler words, while parser.js skips them
+- **Effect:** "Haan khata kholo" asks "Kisko udhaar diya?".
+- **Suggested fix:** Drop leading filler words before readCommand() looks at the sentence.
+- e.g. `haan ji bolo screen par jao` → not_understood (want app screen · home)
+- e.g. `umm Open the home page` → not_understood (want app screen · home)
+
+### 2. "Didi", "bhai", "ji" after a name hide the customer from app commands (36 failing sentences)
+
+- **Where:** commands.js matchCustomers(): every word must be part of the customer name; the search keeps the honorific in its text
+- **Effect:** "Sunita didi ka naam badlo" is not understood; "Sunita didi ko dhoondo" searches the entries for "sunita didi" and finds nothing.
+- **Suggested fix:** Drop honorifics before matching and from the search text (but keep "Gupta Ji" findable).
+- e.g. `लक्ष्मी आंटी को ढूंढो` → app search · in entries · "lakshmi anti" (want app search · in khata · "Lakshmi")
+- e.g. `लक्ष्मी आंटी का खाता ढूंढो` → app search · in khata · "lakshmi anti" (want app search · in khata · "Lakshmi")
+
+### 3. A new name with no postposition is treated as a sale (4 failing sentences)
 
 - **Where:** parser.js findPersons(): an unknown word needs ko/ne/ka... after it to count as a name
 - **Effect:** "Rahul 500" is saved as a ₹500 sale instead of asking "diye ya mile?".
 - **Suggested fix:** If the only other word is a capitalised unknown word next to the amount, treat it as a name and ask the direction.
-- e.g. `Pin ki didi 940` → sale · ₹940 (want ask direction · Pinky · ₹940)
-- e.g. `Pin ki paune do hazar` → sale · ₹1,750 (want ask direction · Pinky · ₹1,750)
+- e.g. `Pin ki 9300` → sale · ₹9,300 (want ask direction · Pinky · ₹9,300)
+- e.g. `Pin ki 640 rupaye` → sale · ₹640 (want ask direction · Pinky · ₹640)
 
-### 2. "saath" / "साठ" (60) is dropped inside a longer number (3 failing sentences)
+### 4. "saath" / "साठ" (60) is dropped inside a longer number (3 failing sentences)
 
 - **Where:** parser.js NEEDS_CONTEXT contains "saath" (it also means "with"), so "char sau saath" stops at 400
 - **Effect:** "सात सौ साठ" = 700, "char sau saath" = 400.
@@ -36,7 +58,7 @@ Found while building the dataset and checked by hand (see dataset/known-issues.j
 - e.g. `Sabzi saath aur doodh 630` → expense · ₹630 · Groceries (want expense · ₹690)
 - e.g. `सब्जी साठ और दूध 7500` → expense · ₹7,500 · Groceries (want expense · ₹7,560)
 
-### 3. Person corrections without a postposition ask the direction about the wrong person (1 failing sentences)
+### 5. Person corrections without a postposition ask the direction about the wrong person (1 failing sentences)
 
 - **Where:** parser.js applyCorrection(): the person-correction rule needs ko/ne/ka... before "nahi"
 - **Effect:** "Sunita nahi, Pinky ne 100 diye" asks "Sunita: diye ya mile?".
@@ -49,23 +71,31 @@ A word is listed when at least 60% of the sentences containing it fail. "Unlocks
 
 | # | Word (canonical) | Unlocks | Fail rate | Mostly wrong | Suggestion | Example |
 |---:|---|---:|---:|---|---|---|
-| 1 | `pin` | 75 | 94.9% | person | names: is "pin" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | Pin ki ko 80 udhaar → credit_given · ₹80 · Pin (want credit_given · ₹80 · Pinky) |
-| 2 | `ram` | 50 | 87.7% | person | names: is "ram" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | in Ram ko 500 udhaar diya → credit_given · ₹500 · Ram (want credit_given · ₹500 · Imran) |
-| 3 | `im` | 23 | 88.5% | person | names: is "im" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | Im Ran bhai ko 630 udhaar diya → credit_given · ₹630 · Im Ran (want credit_given · ₹630 · Imran) |
-| 4 | `ran` | 22 | 88% | person | names: is "ran" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | Im Ran bhai ko 630 udhaar diya → credit_given · ₹630 · Im Ran (want credit_given · ₹630 · Imran) |
-| 5 | `lachmi` | 21 | 84% | person | names: is "lachmi" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | लछमी जी के खाते में 71 लिख दो → credit_given · ₹71 · Lachhmi (want credit_given · ₹71 · Lakshmi) |
+| 1 | `pin` | 55 | 93.2% | person | names: is "pin" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | Pin ki ko 80 udhaar → credit_given · ₹80 · Pin (want credit_given · ₹80 · Pinky) |
+| 2 | `find` | 34 | 100% | type | add "find" to the word lists in commands.js (most of its misses should be app_command) | Find Ramesh Patil → not_understood (want app search · in khata · "Ramesh Patil") |
+| 3 | `name` | 30 | 90.9% | type | add "name" to the word lists in commands.js (most of its misses should be app_command) | Change Imran's name to Imran Khan → not_understood (want app rename · Imran · "Imran Khan") |
+| 4 | `merge` | 30 | 100% | type | add "merge" to the word lists in commands.js (most of its misses should be app_command) | Merge Sunita into Lakshmi → not_understood (want app merge · Sunita → Lakshmi) |
+| 5 | `into` | 30 | 100% | type | add "into" to the word lists in commands.js (most of its misses should be app_command) | Merge Sunita into Lakshmi → not_understood (want app merge · Sunita → Lakshmi) |
+| 6 | `ram` | 27 | 87.1% | person | names: is "ram" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | in Ram ko 500 udhaar diya → credit_given · ₹500 · Ram (want credit_given · ₹500 · Imran) |
+| 7 | `rename` | 27 | 87.1% | type | add "rename" to the word lists in commands.js (most of its misses should be app_command) | Rename Ramesh Sharma to Ramesh Khan → not_understood (want app rename · Ramesh Sharma · "Ramesh Khan") |
+| 8 | `lachmi` | 17 | 89.5% | person | names: is "lachmi" a postposition, honorific or Marathi ending the name finder misses (SUFFIX_POST / HONORIFIC / NOT_A_NAME)? | लछमी आंटी को 600 रुपए का सामान उधार दिया → credit_given · ₹600 · Lachhmi (want credit_given · ₹600 · Lakshmi) |
+| 9 | `joron` | 11 | 100% | type | add "joron" to the word lists in commands.js (most of its misses should be app_command) | सुनीता भाभी को रमेश शर्मा में जोड़ों → not_understood (want app merge · Sunita → Ramesh Sharma) |
 
 ## Intent confusions (expected → what Bolo did)
 
 | Expected → got | Sentences | Examples |
 |---|---:|---|
-| payment_received → expense | 15 | `Deepak pura hisaab kar diya 780`<br>`Raju pura hisaab kar diya 3000`<br>`अनिल यादव पूरा हिसाब कर दिया 860` |
-| unclear → sale | 6 | `Pin ki didi 940`<br>`Pin ki paune do hazar`<br>`Im Ran 670` |
+| app_command → unclear | 187 | `मेन स्क्रीन पर जाओ`<br>`Pinky aur Sunita ko ek kar do`<br>`Change Imran's name to Imran Khan` |
+| payment_received → expense | 13 | `Pin ki ne 350 ka payment kiya`<br>`Vijay Kumar pura hisaab kar diya 940`<br>`Shabnam pura hisaab kar diya pachanve` |
+| app_command → query | 8 | `jinka hisaab saaf hai unko dikhao`<br>`What can I say`<br>`Jinka baaki hai unko dikhao` |
+| app_command → expense | 7 | `Find the dal entry`<br>`Find the Maggi entry`<br>`okay Find the dal entry` |
+| unclear → sale | 4 | `Pin ki 9300`<br>`Pin ki 640 rupaye`<br>`Pin ki didi tees rupaye` |
+| app_command → credit_given | 4 | `Show credit entries`<br>`Show only credit entries`<br>`फक्त उधारी वाले दाखवा` |
+| app_command → purchase | 4 | `Show purchase entries`<br>`Show only purchase entries`<br>`ok Show only purchase entries` |
 | unclear → query | 3 | `dukaan kitne baje khulegi`<br>`What is the weather today`<br>`What is the weather today.` |
-| customer → query | 2 | `पिन की का हिसाब दिखाओ`<br>`हां जी पिन की दीदी का हिसाब दिखाओ` |
-| fix → undo | 2 | `Bhaiya in Ram wali entry delete karo`<br>`अरे पिन कीची एंट्री काढून टाका` |
-| customer → undo | 1 | `Ok Remove Im Ran from the khata` |
-| customer → unclear | 1 | `हं इन रामचा हिशोब दाखवा` |
+| customer → query | 2 | `achha Pin ki ki details dikhao`<br>`Dekho Pin ki ki details dikhao` |
+| cash_in → unclear | 1 | `Galle mein sow rakhe` |
+| app_command → payment_received | 1 | `इमरान को लक्ष्मी आंटी में मिला दो` |
 
 ## Sentence shapes that fail most (generated templates)
 
@@ -73,62 +103,72 @@ Template ids are `group.language.n`, numbered in the order they appear in datase
 
 | Template | Fails | Of | Fail rate | Example |
 |---|---:|---:|---:|---|
-| `payment.hindi.6` | 9 | 176 | 5.1% | अनिल यादव पूरा हिसाब कर दिया 860 → expense · ₹860 · Dukaan kharcha (want payment_received · ₹860 · Anil Yadav) |
-| `credit.hindi.9` | 4 | 210 | 1.9% | इन राम को 16 किलो दाल दिया नौ सौ बीस का उधार → credit_given · ₹920 · Ram (want credit_given · ₹920 · Imran) |
-| `credit.marathi.3` | 4 | 203 | 2% | ऐका लछमीला 810 उधारी दिली → credit_given · ₹810 · Lachhmi (want credit_given · ₹810 · Lakshmi) |
-| `fix_change.hindi.1` | 4 | 130 | 3.1% | पिन की की एंट्री चार हजार छह सौ नहीं 9000 थी → fix change · Pin · old 4,600 · new 9,000 (want fix change · Pinky · old 4,600 · new 9,000) |
-| `correction_amount.hindi.1` | 4 | 173 | 2.3% | अरे भाई इन राम को चार सौ सॉरी 6800 उधार दिया → credit_given · ₹6,800 · Ram (want credit_given · ₹6,800 · Imran) |
-| `credit.hinglish.7` | 3 | 209 | 1.4% | Ramesh Sharma ka so pachas udhaar likho → credit_given · ₹50 · Ramesh Sharma (want credit_given · ₹150 · Ramesh Sharma) |
-| `credit.hindi.3` | 3 | 199 | 1.5% | पिन की का 86 लिख लो → credit_given · ₹86 · Pin (want credit_given · ₹86 · Pinky) |
-| `payment.hinglish.6` | 3 | 173 | 1.7% | Deepak pura hisaab kar diya 780 → expense · ₹780 · Dukaan kharcha (want payment_received · ₹780 · Deepak) |
-| `payment.english.1` | 3 | 169 | 1.8% | Received six hundred from Im Ran → payment_received · ₹600 · Im Ran (want payment_received · ₹600 · Imran) |
-| `query_person.hinglish.2` | 3 | 87 | 3.4% | Pin ki ke kitne paise baaki hain → query person_balance · today · Pin (want query person_balance · Pinky) |
-| `query_person.hindi.0` | 3 | 89 | 3.4% | इन राम का कितना बाकी है → query person_balance · today · Ram (want query person_balance · Imran) |
-| `customer_phone.marathi.0` | 3 | 130 | 2.3% | इन रामचा नंबर +91 93267 60225 आहे → customer add · Raamchaa Aahe · 9326760225 (want customer phone · Imran · 9326760225) |
-| `fix_change.hinglish.0` | 3 | 137 | 2.2% | Pin ki wali entry 620 nahi 450 thi → fix change · Pin · old 620 · new 450 (want fix change · Pinky · old 620 · new 450) |
-| `fix_change.english.0` | 3 | 129 | 2.3% | Change Im Ran bhai's entry from 150 to 4500 → fix change · Im Ran · old 150 · new 4,500 (want fix change · Imran · old 150 · new 4,500) |
-| `fix_delete.hindi.0` | 3 | 100 | 3% | पिन की की एंट्री हटा दो → fix delete · Pin (want fix delete · Pinky) |
-| `ask_direction.hinglish.0` | 3 | 293 | 1% | Pin ki didi 940 → sale · ₹940 (want ask direction · Pinky · ₹940) |
-| `ask_direction.hinglish.1` | 3 | 284 | 1.1% | Pin ki 9700 rupaye → sale · ₹9,700 (want ask direction · Pinky · ₹9,700) |
-| `credit.hinglish.1` | 2 | 205 | 1% | Pin ki ko 10 ka saaman udhaar diya → credit_given · ₹10 · Pin (want credit_given · ₹10 · Pinky) |
-| `credit.hinglish.3` | 2 | 209 | 1% | Lakshmi didi ka saath likh lo → ask amount · credit_given · Lakshmi (want credit_given · ₹60 · Lakshmi) |
-| `credit.hinglish.8` | 2 | 201 | 1% | Haan toh likh lo Pin ki 24 → credit_given · ₹24 · Pin (want credit_given · ₹24 · Pinky) |
-| `credit.hinglish.13` | 2 | 207 | 1% | Im Ran ko 5700 ka samaan diya udhaar pe → credit_given · ₹5,700 · Im Ran (want credit_given · ₹5,700 · Imran) |
-| `credit.hindi.2` | 2 | 199 | 1% | लछमी जी के खाते में 71 लिख दो → credit_given · ₹71 · Lachhmi (want credit_given · ₹71 · Lakshmi) |
-| `credit.hindi.5` | 2 | 205 | 1% | पिन की ने 800 का सामान उधार लिया → credit_given · ₹800 · Pin (want credit_given · ₹800 · Pinky) |
-| `credit.hindi.6` | 2 | 210 | 1% | लछमी का सात हज़ार छह सौ उधार लिखो → credit_given · ₹7,600 · Lachhmi (want credit_given · ₹7,600 · Lakshmi) |
-| `credit.marathi.2` | 2 | 203 | 1% | लछमीच्या खात्यावर पाचशे लिहा → credit_given · ₹500 · Lachhmi (want credit_given · ₹500 · Lakshmi) |
-| `credit.marathi.5` | 2 | 198 | 1% | Pin kila 9500 udhari dili → credit_given · ₹9,500 · Pin Kila (want credit_given · ₹9,500 · Pinky) |
-| `credit.english.0` | 2 | 211 | 0.9% | okay Gave 550 credit to Pin ki → credit_given · ₹550 · Pin (want credit_given · ₹550 · Pinky) |
-| `credit.english.1` | 2 | 204 | 1% | Pin ki didi took goods worth ninety on credit → credit_given · ₹90 · Pin (want credit_given · ₹90 · Pinky) |
-| `payment.hinglish.2` | 2 | 169 | 1.2% | Im Ran ne 790 rupay jama kiye → payment_received · ₹790 · Im Ran (want payment_received · ₹790 · Imran) |
-| `payment.hinglish.3` | 2 | 164 | 1.2% | in Ram ka 560 aa gaya → payment_received · ₹560 · Ram (want payment_received · ₹560 · Imran) |
+| `app.english.18` | 29 | 31 | 93.5% | Change Imran's name to Imran More → not_understood (want app rename · Imran · "Imran More") |
+| `app.english.20` | 29 | 29 | 100% | Merge Sunita into Gupta ji → not_understood (want app merge · Sunita → Gupta Ji) |
+| `app.english.19` | 27 | 31 | 87.1% | Rename Ramesh Sharma to Ramesh Khan → not_understood (want app rename · Ramesh Sharma · "Ramesh Khan") |
+| `app.english.13` | 20 | 20 | 100% | Find Ramesh Patil → not_understood (want app search · in khata · "Ramesh Patil") |
+| `app.english.15` | 14 | 14 | 100% | Find the flour entry → not_understood (want app search · in entries · "flour") |
+| `app.marathi.10` | 11 | 23 | 47.8% | ऑगस्ट महिन्याचा रेकॉर्ड दाखवा → not_understood (want app month · month 8) |
+| `app.english.10` | 9 | 10 | 90% | Show only expense entries → not_understood (want app entries · all · expense) |
+| `app.english.9` | 8 | 9 | 88.9% | Show credit entries → ask person · credit_given (want app entries · all · credit_given) |
+| `app.hindi.34` | 8 | 36 | 22.2% | सुनीता भाभी को रमेश शर्मा में जोड़ों → not_understood (want app merge · Sunita → Ramesh Sharma) |
+| `app.hindi.46` | 6 | 14 | 42.9% | नई दुकान कृष्णा मेडिकल जोड़ो → app shop-add · "Krishna Medikal" (want app shop-add · "Krishna Medical") |
+| `app.english.11` | 5 | 5 | 100% | Show entries from this week → not_understood (want app entries · week · all) |
+| `app.english.14` | 5 | 22 | 22.7% | Umm Search for Ramesh Sharma → app search · in entries · "umm ramesh sharma" (want app search · in khata · "Ramesh Sharma") |
+| `customer_delete.hindi.0` | 4 | 58 | 6.9% | अच्छा इन राम का खाता बंद करो → customer delete · Ram (want customer delete · Imran) |
+| `fix_change.hindi.1` | 4 | 136 | 2.9% | लछमी की एंट्री 4500 नहीं 910 रुपये थी → fix change · Lachhmi · old 4,500 · new 910 (want fix change · Lakshmi · old 4,500 · new 910) |
+| `payment.hindi.6` | 3 | 168 | 1.8% | इन राम भाई ने पूरा हिसाब कर दिया इकसठ रुपए → payment_received · ₹61 · Ram (want payment_received · ₹61 · Imran) |
+| `customer_phone.hinglish.0` | 3 | 135 | 2.2% | achha Pin ki ka number 7399043335 hai → customer add · Pin · 7399043335 (want customer phone · Pinky · 7399043335) |
+| `customer_phone.hindi.1` | 3 | 137 | 2.2% | इन राम का मोबाइल नंबर 7481605697 → customer add · Raam · 7481605697 (want customer phone · Imran · 7481605697) |
+| `fix_change.hindi.0` | 3 | 136 | 2.2% | तो इन राम वाली एंट्री 970 नहीं 800 रुपए थी → fix change · old 970 · new 800 (want fix change · Imran · old 970 · new 800) |
+| `fix_delete.hindi.2` | 3 | 114 | 2.6% | हां जी पिन की वाली 9300 की एंट्री हटा दो → fix delete · Pin · old 9,300 (want fix delete · Pinky · old 9,300) |
+| `ask_direction.hinglish.1` | 3 | 287 | 1% | Pin ki 640 rupaye → sale · ₹640 (want ask direction · Pinky · ₹640) |
+| `correction_amount.hinglish.5` | 3 | 177 | 1.7% | Pin ki se saat hajar nau sau sorry 2250 mile → payment_received · ₹2,250 · Pin (want payment_received · ₹2,250 · Pinky) |
+| `app.marathi.7` | 3 | 3 | 100% | या महिन्यातल्या एंट्री दाखवा → not_understood (want app entries · month · all) |
+| `credit.hinglish.3` | 2 | 208 | 1% | Lakshmi didi ka saath likh lo → ask amount · credit_given · Lakshmi (want credit_given · ₹60 · Lakshmi) |
+| `credit.marathi.2` | 2 | 210 | 1% | इन रामच्या खात्यावर 460 लिहा → credit_given · ₹460 · Ram (want credit_given · ₹460 · Imran) |
+| `credit.english.1` | 2 | 214 | 0.9% | Pin ki took goods worth 240 on credit → credit_given · ₹240 · Pin (want credit_given · ₹240 · Pinky) |
+| `payment.hinglish.5` | 2 | 182 | 1.1% | in Ram ne 3500 ka payment kiya → payment_received · ₹3,500 · Ram (want payment_received · ₹3,500 · Imran) |
+| `payment.hinglish.6` | 2 | 164 | 1.2% | Vijay Kumar pura hisaab kar diya 940 → expense · ₹940 · Dukaan kharcha (want payment_received · ₹940 · Vijay Kumar) |
+| `payment.hindi.13` | 2 | 168 | 1.2% | लछमी से 100 रुपए कैश मिले → payment_received · ₹100 · Lachhmi · cash (want payment_received · ₹100 · Lakshmi · cash) |
+| `payment.marathi.2` | 2 | 167 | 1.2% | इन रामने दोन हजार अडीचशे जमा केले → payment_received · ₹2,250 · Ram (want payment_received · ₹2,250 · Imran) |
+| `ghar_multi.hinglish.0` | 2 | 209 | 1% | Sabzi saath aur doodh 630 → expense · ₹630 · Groceries (want expense · ₹690) |
 
 ## Amount failures by how the number was said
 
 | Form | Amount wrong | Of | Example |
 |---|---:|---:|---|
-| words | 5 | 11767 | Sabzi saath aur doodh 630 → expense · ₹630 · Groceries (want expense · ₹690) |
+| words | 4 | 11910 | Sabzi saath aur doodh 630 → expense · ₹630 · Groceries (want expense · ₹690) |
+| digits | 1 | 36577 | Ramesh Sharma ko 1500 sorry sow pachchis udhaar → credit_given · ₹25 · Ramesh Sharma (want credit_given · ₹125 · Ramesh Sharma) |
+| commas | 1 | 2969 | Ramesh Sharma se 7,800 sorry sow pachas mile → payment_received · ₹50 · Ramesh Sharma (want payment_received · ₹150 · Ramesh Sharma) |
 
 ## Names: failures by kind of name
 
 | Name kind | Person wrong | Of |
 |---|---:|---:|
-| known | 90 | 8043 |
-| known_honorific | 41 | 2111 |
-| known_fused | 20 | 1732 |
-| new | 1 | 5168 |
-| correction | 1 | 1380 |
+| known | 88 | 8322 |
+| correction | 39 | 1601 |
+| known_honorific | 38 | 2255 |
+| known_two_word | 21 | 3846 |
+| known_fused | 15 | 1803 |
+| new | 1 | 5227 |
 
 ## Gold sentences Bolo gets wrong
 
 - `in Ram ko 500 udhaar diya` → credit_given · ₹500 · Ram (want credit_given · ₹500 · Imran)
 - `इन राम को 500 उधार दिया` → credit_given · ₹500 · Ram (want credit_given · ₹500 · Imran)
 - `Pin ki ko 80 udhaar` → credit_given · ₹80 · Pin (want credit_given · ₹80 · Pinky)
+- `मेन स्क्रीन पर जाओ` → not_understood (want app screen · home)
+- `jinka hisaab saaf hai unko dikhao` → query today · today (want app khata · clear)
+- `Pinky aur Sunita ko ek kar do` → not_understood (want app merge) · either name may stay; Bolo reads it back
+- `Change Imran's name to Imran Khan` → not_understood (want app rename · Imran · "Imran Khan")
+- `Merge Sunita into Lakshmi` → not_understood (want app merge · Sunita → Lakshmi)
+- `Make the last entry UPI` → not_understood (want app entry-fix · upi)
+- `What can I say` → query today · today (want app help)
 
 ## What the fallbacks would catch
 
-Of the generated sentences Bolo gets wrong, 4.1% would be sent to the AI model when a key is set (against 4.3% of the ones it gets right), and 51.8% would be sent to cloud speech-to-text (against 4.4%). The benchmark scores the offline parser alone; it makes no network calls.
+Of the generated sentences Bolo gets wrong, 61.3% would be sent to the AI model when a key is set (against 3.9% of the ones it gets right), and 72.3% would be sent to cloud speech-to-text (against 4.2%). The benchmark scores the offline parser alone; it makes no network calls.
 
 ## Limits
 

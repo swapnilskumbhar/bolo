@@ -104,4 +104,62 @@ export const knownIssues = [
     hits: () => false,
     // Fixed: app.js now uses ui.book for spend questions (countAll removed so it drops out of the report).
   },
+
+  /* ---------- app commands (commands.js), found 2026-12-12 ---------- */
+  {
+    title: '"Delete everything" and "haan, sab mita do" delete the last entry',
+    where: 'commands.js: the wipe rule allows only its own words, so a filler ("haan", "arre", "bhaiya"), "saari" or "everything" makes it return null; parser.js then reads the delete word as undo',
+    effect: 'doUndo() runs at once, without asking: the newest entry is gone instead of a refusal.',
+    fix: 'Refuse when an "all" word (sab, saari, poora, all, everything) and a delete word come together, whatever else is said; never pass such a sentence on to undo.',
+    hits: (c, res) => c.action.do === 'wipe' && res.got.type === 'undo',
+  },
+  {
+    title: '"Galti se hata diya, wapas lao" deletes one more entry',
+    where: 'commands.js: the restore rule does not know "se" + "diya" / "gaya" ("hata diya", "delete ho gaya"), so parser.js reads "hata" as undo',
+    effect: 'The shopkeeper asks for an entry back and loses another one.',
+    fix: 'Treat "wapas lao" as restore whatever comes before it, unless a customer or an amount is named.',
+    hits: (c, res) => c.action.do === 'restore' && res.got.type === 'undo',
+  },
+  {
+    title: 'App commands stop working after "haan", "arre", "achha", "ok"',
+    where: 'commands.js: only() has no filler words, while parser.js skips them',
+    effect: '"Haan khata kholo" asks "Kisko udhaar diya?".',
+    fix: 'Drop leading filler words before readCommand() looks at the sentence.',
+    hits: (c) => c.group === 'app' && !!c.filler,
+  },
+  {
+    title: '"Didi", "bhai", "ji" after a name hide the customer from app commands',
+    where: 'commands.js matchCustomers(): every word must be part of the customer name; the search keeps the honorific in its text',
+    effect: '"Sunita didi ka naam badlo" is not understood; "Sunita didi ko dhoondo" searches the entries for "sunita didi" and finds nothing.',
+    fix: 'Drop honorifics before matching and from the search text (but keep "Gupta Ji" findable).',
+    hits: (c) => c.group === 'app' && !c.filler && /(^|\s)(didi|bhai|bhabhi|aunty|ji|दीदी|भाई|भाभी|आंटी|जी)(?=\s|$)/i.test(c.sentence),
+  },
+  {
+    title: '"Sunita ka khata Imran mein mila do" asks for an udhaar amount',
+    where: 'commands.js: the join rule looks for "ko" or "aur" between the names, not "ka khata"',
+    effect: 'Joining two customers turns into "Kitne rupaye?" for a new udhaar.',
+    fix: 'Also split the names at "ka khata".',
+    hits: (c) => c.action.do === 'merge' && /ka khata/i.test(c.sentence),
+  },
+  {
+    title: '"Naam badal ke X karo" saves the name "Ke X"; "naam theek karo" saves "Theek"',
+    where: 'commands.js, rename: "ke" and "theek" are not in the words dropped from the new name',
+    effect: 'Bolo offers to rename Sunita to "Ke Sunita Devi", or Lakshmi to "Theek". The shopkeeper can still say nahi.',
+    fix: 'Drop "ke" after "badal", and treat theek / sahi as "no name given".',
+    hits: (c, res) => c.action.do === 'rename' && /^(ke |theek|thik)/i.test(res.got.name || ''),
+  },
+  {
+    title: '"Saari entry dikhao" is read as a saree',
+    where: 'commands.js ALL has sara / sare but not "saari"; parser.js then takes "saari" for the Shopping category',
+    effect: '"Aaj ki saari entry dikhao" answers with the Shopping spend.',
+    fix: 'Add "saari" (सारी) to ALL.',
+    hits: (c, res) => res.got.category === 'Shopping' && /(saari|सारी)/i.test(c.sentence),
+  },
+  {
+    title: '"दिसंबर" is not recognised as December',
+    where: 'commands.js MONTHS: "दिसंबर" comes out as "disanbar", the pattern expects "disam"',
+    effect: 'Bolo opens the current month instead of December. "दिसम्बर" works.',
+    fix: 'Let the December pattern take n or m, as the November one does.',
+    hits: (c, res) => c.action.do === 'month' && res.got.type !== 'app_command' && /दिसंबर/.test(c.sentence),
+  },
 ];

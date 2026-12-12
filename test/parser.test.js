@@ -172,6 +172,10 @@ test('yes / no / partial fix', () => {
   assert.equal(yesNo('haan').answer, 'yes');
   assert.equal(yesNo('haan sahi hai').answer, 'yes');
   assert.equal(yesNo('theek hai').answer, 'yes');
+  // The on-device recognizer (Vosk) heard a phone's "haan sahi hai" as "आप सही है".
+  assert.equal(yesNo('आप सही है').answer, 'yes');
+  assert.equal(yesNo('bilkul sahi hai').answer, 'yes');
+  assert.equal(yesNo('nahi sahi hai').answer, 'no');
   const n = yesNo('nahi 600');
   assert.equal(n.answer, 'no');
   assert.equal(n.rest, '600');
@@ -367,4 +371,27 @@ test('end of the day phrases open the day summary', () => {
     assert.equal(r.query.night, true, s);
   }
   assert.equal(P('kiska 15 din se zyada baaki hai').query.night, undefined);
+});
+
+test('English number words written in Devanagari (the on-device recognizer, Vosk)', () => {
+  const customers = [{ id: 'c4', name: 'Imran' }, { id: 'c3', name: 'Sunita' }];
+  assert.equal(parse('इमरान ने फाइव हंड्रेड दिए', { customers }).amount, 500);
+  assert.equal(parse('सुनीता को टू थाउजेंड उधार दिया', { customers }).amount, 2000);
+  assert.equal(parse('इमरान का नंबर नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन जीरो है', { customers }).customer.phone, '9876543210');
+  assert.equal(transliterate('नाइन एट डबल सेवन'), 'nine eight double seven');
+});
+
+test('"parchi bhej do": the receipt for a customer, not an entry', () => {
+  const customers = [{ id: 'c4', name: 'Imran' }, { id: 'c3', name: 'Sunita' }, { id: 'c1', name: 'Ramesh Patil' }, { id: 'c2', name: 'Ramesh Sharma' }];
+  const p = (s) => parse(s, { customers });
+  assert.equal(p('Imran ko parchi bhej do').intent, 'parchi');
+  assert.equal(p('Imran ko parchi bhej do').person.id, 'c4');
+  assert.equal(p('इमरान को पर्ची भेज दो').person.id, 'c4'); // पर्ची is not split into पर + ची
+  assert.equal(p('सुनीताची पर्ची पाठवा').person.id, 'c3');
+  assert.equal(p('Sunita ki raseed bhejo').intent, 'parchi');
+  assert.equal(p('Imran ko WhatsApp pe parchi bhejo').intent, 'parchi'); // not a reminder
+  assert.equal(p('parchi bhejo').person, null); // no name: the latest entry
+  assert.equal(p('Ramesh ko parchi bhejo').candidates.length, 2); // asks which Ramesh
+  assert.equal(p('Imran ko reminder bhejo').intent, 'remind');
+  assert.notEqual(p('Imran ko 500 ki parchi').intent, 'parchi'); // with an amount it is not the command
 });

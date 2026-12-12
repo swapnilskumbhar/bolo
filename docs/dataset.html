@@ -71,7 +71,7 @@
   const INTENT = {
     credit_given: 'Udhaar given', payment_received: 'Payment received', sale: 'Sale', purchase: 'Stock bought', expense: 'Expense', income: 'Income',
     cash_count: 'Drawer count', cash_out: 'Cash taken out', cash_in: 'Cash put in', opening: 'Morning cash', query: 'Question', customer: 'Customer change',
-    fix: 'Fix an old entry', undo: 'Undo', backup: 'Backup', remind: 'Reminder', unclear: 'Must ask (who / which way)',
+    fix: 'Fix an old entry', undo: 'Undo', backup: 'Backup', remind: 'Reminder', parchi: 'Send a parchi', app_command: 'Run the app', unclear: 'Must ask (who / which way)',
   };
   const GROUP = {
     credit: 'Udhaar given', payment: 'Payment received', sale: 'Sale', sale_split: 'Sale split cash + UPI', purchase: 'Stock bought', supplier: 'Supplier paid',
@@ -82,9 +82,11 @@
     customer_delete: 'Remove customer', customer_show: 'Open customer', fix_change: 'Change old entry', fix_delete: 'Delete old entry', undo: 'Undo', backup: 'Backup',
     remind: 'Reminder', ask_amount: 'Amount not said', ask_person: 'Name not said', ask_direction: 'Direction not said', correction_amount: 'Corrects the amount',
     correction_person: 'Corrects the person', not_understood: 'Not about money', voice_log: 'Real voice log',
+    app: 'App commands',
   };
   const NOISE = { saw_for_sau: '"sau" heard as "saw"/"so"', name_split: 'name split ("in Ram")', name_spelling: 'name spelt differently', dropped_word: 'a word dropped',
-    dropped_amount: 'amount not heard', punctuation: 'punctuation added', mixed_number: 'digits + number word' };
+    dropped_amount: 'amount not heard', punctuation: 'punctuation added', mixed_number: 'digits + number word',
+    repeated_words: 'words said again', glued_hundreds: 'hundreds as one word ("charso")', misheard_command: 'app command misheard' };
   const s = D.scores, sum = D.summary || {};
   const langs = ['hinglish', 'hindi', 'marathi', 'english'];
   const groups = Object.keys(D.generated.byGroup || {}).length;
@@ -129,6 +131,8 @@
   html += '<div class="cards">' +
     card('Hand-checked sentences', `${s.gold.pct}%`, `right on ${fmt(s.gold.ok)} of ${fmt(s.gold.n)} (gold set)`) +
     card('Generated sentences', `${s.generated.pct}%`, `right on ${fmt(s.generated.ok)} of ${fmt(s.generated.n)}`) +
+    card('Money sentences', `${s.gold_money.pct}%`, `gold set · generated ${s.generated_money.pct}%`) +
+    card('App commands', `${s.gold_app.pct}%`, `gold set, ${fmt(s.gold_app.n)} sentences · generated ${s.generated_app.pct}%`) +
     card('Clean speech', `${s.generated_clean.pct}%`, `${fmt(s.generated_clean.n)} generated sentences`) +
     card('Misheard speech', `${s.generated_noise.pct}%`, `${fmt(s.generated_noise.n)} with recognition mistakes`) +
     card('Real voice log', s.real_voice.n ? `${s.real_voice.pct}%` : '–', s.real_voice.n ? `${fmt(s.real_voice.n)} sentences confirmed by a user` : 'none imported yet') +
@@ -145,6 +149,14 @@
   html += `<h3>Gold set coverage</h3>${gridTable(D.goldGrid)}`;
 
   html += '<h2>Every situation</h2>' + bars(D.generated.byGroup, (k) => GROUP[k] || k);
+
+  const CMD = { screen: 'Open home / categories', khata: 'Customer list, filters, sorting', entries: 'Entries list, filters', search: 'Search', month: "Another month's record", back: 'Go back / close',
+    more: 'Show more', rename: 'Rename a customer', merge: 'Join two customers', 'entry-fix': 'Change how an entry was filed', 'entry-open': 'Open the last entry', restore: 'Bring back a deleted entry',
+    shops: 'Switch shop', 'shop-open': 'Open a shop by name', 'shop-add': 'New shop', 'shop-rename': 'Rename the shop', book: 'Ghar / Dukaan', setting: 'Auto save, short replies, hands-free',
+    settings: 'Open settings', pad: 'Button pad', help: 'Help', wipe: 'Wipe everything (must refuse)', ask: 'Must ask which customer' };
+  const ac = D.appCommands;
+  if (ac) html += '<h2>App commands</h2><p class="muted">Sentences that run the app itself instead of writing in the khata. Near-misses ("Sunita ka naam hata do") must stay with the khata.</p><div class="cols"><div><h3>Generated</h3>' +
+    bars(ac.generated, (k) => CMD[k] || k) + '</div><div><h3>Gold</h3>' + bars(ac.gold, (k) => CMD[k] || `near-miss: ${k.replace(/_/g, ' ')}`) + '</div></div>';
 
   html += '<h2>Where Bolo still gets it wrong</h2><p class="muted">The largest groups of failing generated sentences. Each one points to a gap in the parser; none of them has been fixed to raise this score.</p>';
   html += `<table><tr><th>Sentence shape</th><th class="num">Wrong</th><th>Example</th><th>Bolo did</th><th>Should</th></tr>${(D.topFailures || []).map((p) =>
@@ -166,10 +178,10 @@
   <ul>
     <li><b>Generated set (${fmt(s.generated.n)} sentences).</b> <code>dataset/generate.js</code> fills ${fmt(sum.templates || 0)} sentence templates with names, amounts, items, payment words and filler words, using a fixed random seed. The expected answer comes from the template and the values put into it, never from running Bolo. If two templates ever produce the same sentence with different answers, generation stops.</li>
     <li><b>Ways of saying amounts:</b> digits, Indian commas (1,25,000), Hindi number words 10 to 99 and sau / hazaar / lakh, dedh / dhai / sawa / saade / paune, "2k", Marathi दीडशे / अडीचशे, English words. Names: the shop's customers (including two called Ramesh, so Bolo must ask), honorifics (ji, bhai, didi), two-word names, Marathi endings (सुनीताला, इमरानने, पिंकीकडून) and people not yet in the khata.</li>
-    <li><b>Misheard speech (${fmt(s.generated_noise.n)}).</b> About one in seven sentences also gets a version with a typical recognition mistake: "sau" heard as "saw", a name split ("in Ram" for Imran), a dropped word, a missing amount, added punctuation. Where the mistake makes the sentence genuinely unclear, asking a question is also counted as right.</li>
+    <li><b>Misheard speech (${fmt(s.generated_noise.n)}).</b> About one in seven sentences also gets a version with a typical recognition mistake: "sau" heard as "saw", a name split ("in Ram" for Imran), a dropped word, a missing amount, added punctuation. For app commands the mistakes are ones the on-device recognizer really made, but on a synthetic Hindi voice, not on shopkeepers. Where the mistake makes the sentence genuinely unclear, asking a question is also counted as right.</li>
     <li><b>Gold set (${fmt(s.gold.n)}).</b> Written and checked one by one, including hard cases. This is the most trustworthy number.</li>
     <li><b>Real voice log.</b> In the app, "🎙️ Voice log" exports what was heard and what the user finally confirmed. <code>npm run improve -- &lt;file&gt;</code> adds those sentences here.</li>
-    <li><b>How it is scored.</b> <code>npm run bench</code> runs every sentence through the same parser and decision rules the app uses, in about ${Math.round(D.seconds)} seconds, offline.</li>
+    <li><b>How it is scored.</b> <code>npm run bench</code> runs every sentence through the same readers (app commands first, then the money parser) and decision rules the app uses, in about ${Math.round(D.seconds)} seconds, offline.</li>
   </ul>
   <h3>Limits</h3>
   <ul>
@@ -179,8 +191,8 @@
     <li>The gold set was written by one person; it is not a sample of real shops.</li>
   </ul>`;
   if ((D.history || []).length) {
-    html += `<h2>Score over time</h2><table><tr><th>Date</th><th>Parser commit</th><th class="num">Gold</th><th class="num">Generated</th><th class="num">Misheard</th><th class="num">Real voice</th></tr>${D.history.slice(-12).reverse().map((h) =>
-      `<tr><td>${esc(h.date)}</td><td><code>${esc(h.commit || '?')}</code>${h.parserChanged ? ' + local edits' : ''}</td><td class="num">${h.gold}%</td><td class="num">${h.generated}% <span class="muted">(${fmt(h.generatedN)})</span></td><td class="num">${h.noise}%</td><td class="num">${h.realVoice == null ? '–' : `${h.realVoice}% (${h.realVoiceN})`}</td></tr>`).join('')}</table>`;
+    html += `<h2>Score over time</h2><table><tr><th>Date</th><th>Parser commit</th><th class="num">Gold, money</th><th class="num">Gold, app commands</th><th class="num">Generated</th><th class="num">Misheard</th><th class="num">Real voice</th></tr>${D.history.slice(-12).reverse().map((h) =>
+      `<tr><td>${esc(h.date)}</td><td><code>${esc(h.commit || '?')}</code>${h.parserChanged ? ' + local edits' : ''}</td><td class="num">${h.goldMoney ?? h.gold}%</td><td class="num">${h.goldApp == null ? '–' : `${h.goldApp}%`}</td><td class="num">${h.generated}% <span class="muted">(${fmt(h.generatedN)})</span></td><td class="num">${h.noise}%</td><td class="num">${h.realVoice == null ? '–' : `${h.realVoice}% (${h.realVoiceN})`}</td></tr>`).join('')}</table>`;
   }
   app.innerHTML = html;
 

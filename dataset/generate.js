@@ -8,7 +8,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CUSTOMERS, SAVE, ASK, CHOOSE_RAMESH, QUERY, CUST, FIX, COUNT, OPENING, UNDO, BACKUP, REMIND, NOT_UNDERSTOOD,
+  CUSTOMERS, MANY_SHOPS, SAVE, ASK, CHOOSE_RAMESH, QUERY, CUST, FIX, COUNT, OPENING, UNDO, BACKUP, REMIND, APP, NOT_UNDERSTOOD,
   intentOf, exampleResponse,
 } from './common.js';
 import { gold } from './gold-source.js';
@@ -266,6 +266,18 @@ function phone() {
   const text = f === 'split' ? `${d.slice(0, 5)} ${d.slice(5)}` : f === 'plain' ? d : f === 'plus' ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : `${d.slice(0, 5)}-${d.slice(5)}`;
   return { digits: d, text };
 }
+
+// For app commands: what the entries list can be filtered by, the months, invented shop names, second names.
+const KINDS = [
+  { key: 'credit_given', latin: 'udhaar', dev: 'उधार', en: 'credit' }, { key: 'payment_received', latin: 'jama', dev: 'जमा', en: 'payment' }, { key: 'sale', latin: 'bikri', dev: 'बिक्री', en: 'sales' },
+  { key: 'purchase', latin: 'maal', dev: 'माल', en: 'purchase' }, { key: 'expense', latin: 'kharche', dev: 'खर्चे', en: 'expense' }, { key: 'galla', latin: 'galle', dev: 'गल्ले', en: 'cash drawer' },
+];
+const MONTHS = [['January', 'जनवरी'], ['February', 'फरवरी'], ['March', 'मार्च'], ['April', 'अप्रैल'], ['May', 'मई'], ['June', 'जून'], ['July', 'जुलाई'], ['August', 'अगस्त'],
+  ['September', 'सितंबर'], ['October', 'अक्टूबर'], ['November', 'नवंबर'], ['December', 'दिसंबर']].map(([latin, dev], key) => ({ key, latin, dev, en: latin,
+  mr: 'जानेवारी फेब्रुवारी मार्च एप्रिल मे जून जुलै ऑगस्ट सप्टेंबर ऑक्टोबर नोव्हेंबर डिसेंबर'.split(' ')[key] }));
+const NEW_SHOPS = [['Om Kirana', 'ओम किराना'], ['Laxmi Store', 'लक्ष्मी स्टोर'], ['Sai General Store', 'साई जनरल स्टोर'], ['Balaji Kirana', 'बालाजी किराना'], ['Krishna Medical', 'कृष्णा मेडिकल'], ['Gupta Store', 'गुप्ता स्टोर']]
+  .map(([latin, dev]) => ({ key: latin, latin, dev, en: latin }));
+const SURNAMES = [['Khan', 'खान'], ['Devi', 'देवी'], ['Yadav', 'यादव'], ['Joshi', 'जोशी'], ['Verma', 'वर्मा'], ['More', 'मोरे']].map(([latin, dev]) => ({ latin, dev }));
 
 const FILLERS = {
   latin: ['haan', 'arre', 'toh', 'bhaiya', 'achha', 'suno', 'haan ji', 'ok', 'arre bhai', 'haan toh', 'dekho'],
@@ -582,6 +594,139 @@ add('not_understood', 'dukaan', 'hindi', NOT_UNDERSTOOD, ['आज मौसम �
 add('not_understood', 'dukaan', 'marathi', NOT_UNDERSTOOD, ['आज खूप गर्दी आहे', 'नमस्कार']);
 add('not_understood', 'dukaan', 'english', NOT_UNDERSTOOD, ['What is the weather today', 'Hello', 'Wait a minute', 'Turn off the TV']);
 
+/* running the app by voice (public/js/commands.js). tab / open / shops: where the shopkeeper is, as in gold-source.js */
+const app = (what, extra) => (v) => APP(what, typeof extra === 'function' ? extra(v) : extra);
+const onKhata = { tab: 'khata' }, onEntries = { tab: 'entries' }, onReport = { tab: 'report' }, shops = { shops: MANY_SHOPS }, known = { names: 'known' }, safe = { names: 'knownSafe' };
+// screens
+add('app', 'dukaan', 'hinglish', app('khata', { show: 'all', sort: null }), ['khata kholo', 'khata dikhao', 'khate par jao', 'sab grahak dikhao', 'customer list kholo']);
+add('app', 'dukaan', 'hindi', app('khata', { show: 'all', sort: null }), ['खाता खोलो', 'खाता दिखाओ', 'सब ग्राहक दिखाओ']);
+add('app', 'dukaan', 'marathi', app('khata', { show: 'all', sort: null }), ['खाते दाखवा', 'खाते उघड']);
+add('app', 'dukaan', 'english', app('khata', { show: 'all', sort: null }), ['Open khata', 'Show all customers']);
+add('app', 'dukaan', 'hinglish', app('screen', { tab: 'home' }), ['home par jao', 'bolo screen par jao', 'main screen par chalo'], onKhata);
+add('app', 'dukaan', 'hindi', app('screen', { tab: 'home' }), ['होम पर जाओ', 'होम स्क्रीन पर जाओ'], onKhata);
+add('app', 'dukaan', 'english', app('screen', { tab: 'home' }), ['Go to home', 'Open the home page'], onEntries);
+add('app', 'dukaan', 'hinglish', app('back'), ['wapas jao', 'peeche jao', 'wapas chalo', 'isko band karo'], onEntries);
+add('app', 'dukaan', 'hindi', app('back'), ['वापस जाओ', 'पीछे जाओ', 'बंद करो'], onKhata);
+add('app', 'dukaan', 'marathi', app('back'), ['मागे जा', 'बंद करा'], onKhata);
+add('app', 'dukaan', 'english', app('back'), ['Go back', 'Close this'], onKhata);
+add('app', 'dukaan', 'hinglish', app('more'), ['aur dikhao', 'aage dikhao'], onEntries);
+add('app', 'dukaan', 'hindi', app('more'), ['और दिखाओ'], onKhata);
+add('app', 'dukaan', 'english', app('more'), ['Show more'], onKhata);
+add('app', 'ghar', 'hinglish', app('screen', { tab: 'cats' }), ['categories dikhao', 'category kholo']);
+// entries list
+add('app', 'dukaan', 'hinglish', app('entries', { period: 'all', kind: 'all' }), ['entry dikhao', 'saari entries dikhao', 'entries kholo']);
+add('app', 'dukaan', 'hindi', app('entries', { period: 'all', kind: 'all' }), ['एंट्री दिखाओ', 'सब एंट्री दिखाओ']);
+add('app', 'dukaan', 'english', app('entries', { period: 'all', kind: 'all' }), ['Show all entries', 'Open entries']);
+const byPeriod = app('entries', (v) => ({ period: v.PER.key, kind: 'all' })), byKind = app('entries', (v) => ({ period: 'all', kind: v.K.key })), byBoth = app('entries', (v) => ({ period: v.PER.key, kind: v.K.key }));
+add('app', 'dukaan', 'hinglish', byPeriod, ['{PERki} entry dikhao', '{PERki} entries dikhao', '{PERki} sab entry dikhao', 'mujhe {PERki} entry dekhni hai']);
+add('app', 'dukaan', 'hinglish', byKind, ['sirf {K} ki entry dikhao', '{K} ki entry dikhao', '{K} wali entries dikhao']);
+add('app', 'dukaan', 'hinglish', byBoth, ['{PERki} {K} ki entry dikhao', '{PERki} sirf {K} wali entry dikhao']);
+add('app', 'dukaan', 'hindi', byPeriod, ['{PERki} एंट्री दिखाओ', '{PERki} सारी एंट्री दिखाओ']);
+add('app', 'dukaan', 'hindi', byKind, ['सिर्फ {K} की एंट्री दिखाओ', '{K} की एंट्री दिखाओ']);
+add('app', 'dukaan', 'hindi', byBoth, ['{PERki} {K} की एंट्री दिखाओ']);
+for (const [period, text] of [['today', 'आजच्या'], ['yesterday', 'कालच्या'], ['week', 'या आठवड्यातल्या'], ['month', 'या महिन्यातल्या']]) add('app', 'dukaan', 'marathi', app('entries', { period, kind: 'all' }), [`${text} एंट्री दाखवा`]);
+add('app', 'dukaan', 'english', byKind, ['Show {K} entries', 'Show only {K} entries']);
+add('app', 'dukaan', 'english', byPeriod, ['Show entries from {PER}']);
+// customer list: filters and order
+const show = (s) => app('khata', { show: s }), sort = (s) => app('khata', { sort: s });
+add('app', 'dukaan', 'hinglish', show('due'), ['sirf baaki wale dikhao', 'udhaar wale grahak dikhao', 'jinka baaki hai unko dikhao']);
+add('app', 'dukaan', 'hindi', show('due'), ['सिर्फ बाकी वाले दिखाओ', 'उधार वाले ग्राहक दिखाओ']);
+add('app', 'dukaan', 'marathi', show('due'), ['फक्त उधारी वाले दाखवा']);
+add('app', 'dukaan', 'english', show('due'), ['Show customers with dues']);
+add('app', 'dukaan', 'hinglish', show('adv'), ['advance wale dikhao', 'sirf advance wale grahak dikhao']);
+add('app', 'dukaan', 'hindi', show('adv'), ['एडवांस वाले दिखाओ']);
+add('app', 'dukaan', 'hinglish', show('clear'), ['saaf wale dikhao', 'saaf hisaab wale grahak dikhao']);
+add('app', 'dukaan', 'hindi', show('clear'), ['साफ वाले दिखाओ']);
+add('app', 'dukaan', 'hinglish', sort('name'), ['naam se lagao', 'list naam se lagao'], onKhata);
+add('app', 'dukaan', 'hindi', sort('name'), ['नाम से लगाओ'], onKhata);
+add('app', 'dukaan', 'hinglish', sort('old'), ['purana baaki pehle dikhao', 'sabse purana udhaar upar dikhao'], onKhata);
+add('app', 'dukaan', 'hindi', sort('old'), ['पुराना बाकी पहले दिखाओ'], onKhata);
+add('app', 'dukaan', 'hinglish', sort('due'), ['zyada baaki wale pehle dikhao', 'sabse zyada udhaar wale upar rakho'], onKhata);
+add('app', 'dukaan', 'hindi', sort('due'), ['ज्यादा बाकी वाले पहले दिखाओ'], onKhata);
+// search
+const findWho = app('search', (v) => ({ q: v.N.name, where: 'khata' })), findEntry = (f) => app('search', (v) => ({ q: f(v), where: 'entries' }));
+add('app', 'dukaan', 'hinglish', findWho, ['{N} ko dhoondo', '{N} ka khata dhoondo', '{N} ko khojo'], safe);
+add('app', 'dukaan', 'hindi', findWho, ['{N} को ढूंढो', '{N} का खाता ढूंढो'], safe);
+add('app', 'dukaan', 'marathi', findWho, ['{N:la} शोधा'], safe);
+add('app', 'dukaan', 'english', findWho, ['Find {N}', 'Search for {N}'], safe);
+add('app', 'dukaan', 'hinglish', findEntry((v) => String(v.A)), ['{A#} wali entry dhoondo', '{A#} ki entry dhoondo'], { pool: 'fix' });
+add('app', 'dukaan', 'hindi', findEntry((v) => String(v.A)), ['{A#} वाली एंट्री ढूंढो'], { pool: 'fix' });
+add('app', 'dukaan', 'hinglish', findEntry((v) => v.I[0]), ['{I} wali entry dhoondo', '{I} dhoondo']);
+add('app', 'dukaan', 'english', findEntry((v) => v.I[2]), ['Find the {I} entry']);
+// another month's record
+const month = app('month', (v) => ({ month: v.MON.key }));
+add('app', 'dukaan', 'hinglish', month, ['{MON} ka record dikhao', '{MON} ki report kholo', '{MON} mahine ka record dikhao']);
+add('app', 'dukaan', 'hindi', month, ['{MON} का रिकॉर्ड दिखाओ', '{MON} की रिपोर्ट दिखाओ']);
+add('app', 'dukaan', 'marathi', month, ['{MON} महिन्याचा रेकॉर्ड दाखवा']);
+add('app', 'dukaan', 'english', month, ['Show the {MON} report', 'Open the record for {MON}']);
+add('app', 'dukaan', 'hinglish', app('month', { step: 'last' }), ['pichle mahine ka record dikhao', 'pichle mahine ki report kholo']);
+add('app', 'dukaan', 'hindi', app('month', { step: 'last' }), ['पिछले महीने का रिकॉर्ड दिखाओ']);
+add('app', 'dukaan', 'hinglish', app('month', { step: 'prev' }), ['pichla mahina dikhao'], onReport);
+add('app', 'dukaan', 'hindi', app('month', { step: 'next' }), ['अगला महीना दिखाओ'], onReport);
+// customers: a new name, joining two
+const toName = app('rename', (v) => ({ person: v.N.name, name: v.N2NAME })), noName = app('rename', (v) => ({ person: v.N.name, name: null }));
+add('app', 'dukaan', 'hinglish', toName, ['{N} ka naam {NS} karo', '{N} ka naam {NS} rakh do', '{N} ka naam badal ke {NS} kar do'], known);
+add('app', 'dukaan', 'hindi', toName, ['{N} का नाम {NS} करो', '{N} का नाम {NS} रखो'], known);
+add('app', 'dukaan', 'marathi', toName, ['{N:che} नाव {NS} करा'], known);
+add('app', 'dukaan', 'english', toName, ["Change {N}'s name to {NS}", 'Rename {N} to {NS}'], known);
+add('app', 'dukaan', 'hinglish', noName, ['{N} ka naam badlo', '{N} ka naam badalna hai'], known);
+add('app', 'dukaan', 'hindi', noName, ['{N} का नाम बदलो'], known);
+add('app', 'dukaan', 'hinglish', app('rename', { person: 'Sunita', name: null }), ['iska naam badlo', 'inka naam badalna hai'], { open: 'Sunita' });
+add('app', 'dukaan', 'hindi', app('rename', { person: 'Imran', name: null }), ['इसका नाम बदलो'], { open: 'Imran' });
+const merge = app('merge', (v) => ({ from: v.N1.name, into: v.N2.name }));
+add('app', 'dukaan', 'hinglish', merge, ['{N1} ko {N2} mein jodo', '{N1} ka khata {N2} mein mila do', '{N1} ko {N2} ke khate mein jod do']);
+add('app', 'dukaan', 'hindi', merge, ['{N1} को {N2} में जोड़ो', '{N1} को {N2} में मिला दो']);
+add('app', 'dukaan', 'english', merge, ['Merge {N1} into {N2}']);
+// how an entry was filed
+const MODES = [['upi', 'UPI', 'यूपीआई'], ['cash', 'cash', 'कैश']];
+for (const [mode, lat, dev] of MODES) {
+  add('app', 'dukaan', 'hinglish', app('entry-fix', (v) => ({ person: v.N.name, mode })), [`{N} wali entry ${lat} kar do`, `{N} ki entry ${lat} mein badlo`], known);
+  add('app', 'dukaan', 'hindi', app('entry-fix', (v) => ({ person: v.N.name, mode })), [`{N} वाली एंट्री ${dev} कर दो`], known);
+  add('app', 'dukaan', 'hinglish', app('entry-fix', { person: null, mode }), [`last entry ${lat} kar do`, `pichli entry ${lat} thi`]);
+  add('app', 'dukaan', 'hindi', app('entry-fix', { person: null, mode }), [`आखिरी एंट्री ${dev} कर दो`]);
+  add('app', 'dukaan', 'english', app('entry-fix', { person: null, mode }), [`Change the last entry to ${lat}`]);
+}
+add('app', 'dukaan', 'hinglish', app('entry-fix', (v) => ({ person: null, to: v.N.name })), ['last entry {N} ke naam karo', 'pichli entry {N} ke naam likh do'], known);
+add('app', 'dukaan', 'hindi', app('entry-fix', (v) => ({ person: null, to: v.N.name })), ['आखिरी एंट्री {N} के नाम करो'], known);
+add('app', 'dukaan', 'hinglish', app('entry-fix', (v) => ({ person: v.N1.name, to: v.N2.name })), ['{N1} wali entry {N2} ke naam karo']);
+add('app', 'dukaan', 'hinglish', app('entry-open'), ['last entry dikhao', 'pichli entry kholo']);
+add('app', 'dukaan', 'hinglish', app('restore'), ['hatai hui entry wapas lao', 'delete ki hui entry wapas lao', 'entry wapas lao']);
+add('app', 'dukaan', 'hindi', app('restore'), ['हटाई हुई एंट्री वापस लाओ', 'एंट्री वापस लाओ']);
+add('app', 'dukaan', 'english', app('restore'), ['Restore the deleted entry']);
+// shops and the two khatas
+add('app', 'dukaan', 'hinglish', app('shops'), ['dukaan badlo', 'doosri dukaan kholo', 'meri dukaanein dikhao'], shops);
+add('app', 'dukaan', 'hindi', app('shops'), ['दुकान बदलो', 'दूसरी दुकान खोलो'], shops);
+add('app', 'dukaan', 'english', app('shops'), ['Change shop'], shops);
+add('app', 'dukaan', 'hinglish', app('shop-open', { name: 'Gupta Store' }), ['Gupta Store kholo', 'Gupta store wali dukaan kholo'], shops);
+add('app', 'dukaan', 'hindi', app('shop-open', { name: 'Gupta Store' }), ['गुप्ता स्टोर खोलो'], shops);
+add('app', 'dukaan', 'hinglish', app('shop-add', (v) => ({ name: v.SHOP.key })), ['nayi dukaan {SHOP} jodo', 'nayi dukaan {SHOP} banao', 'nayi dukaan kholo {SHOP}']);
+add('app', 'dukaan', 'hindi', app('shop-add', (v) => ({ name: v.SHOP.key })), ['नई दुकान {SHOP} जोड़ो']);
+add('app', 'dukaan', 'english', app('shop-add', (v) => ({ name: v.SHOP.key })), ['Add new shop {SHOP}']);
+add('app', 'dukaan', 'hinglish', app('shop-rename', (v) => ({ name: v.SHOP.key })), ['dukaan ka naam {SHOP} rakho', 'dukaan ka naam {SHOP} kar do']);
+add('app', 'dukaan', 'hindi', app('shop-rename', (v) => ({ name: v.SHOP.key })), ['दुकान का नाम {SHOP} रखो']);
+add('app', 'dukaan', 'hinglish', app('book', { book: 'ghar' }), ['ghar ka khata kholo', 'ghar ka khata dikhao', 'ghar mode kholo']);
+add('app', 'dukaan', 'hindi', app('book', { book: 'ghar' }), ['घर का खाता खोलो']);
+add('app', 'ghar', 'hinglish', app('book', { book: 'dukaan' }), ['dukaan ka khata kholo', 'dukaan ka khata dikhao']);
+add('app', 'ghar', 'hindi', app('book', { book: 'dukaan' }), ['दुकान का खाता खोलो']);
+// settings, help, and the one thing never done by voice
+for (const [on, lat, dev, en] of [[true, ['chalu karo', 'on karo'], 'चालू करो', 'Turn on'], [false, ['band karo', 'off karo'], 'बंद करो', 'Turn off']]) {
+  for (const [key, a, b, c] of [['auto', 'auto save', 'ऑटो सेव', 'auto save'], ['short', 'chhote jawab', 'छोटे जवाब', 'short replies'], ['handsfree', 'lagataar sunna', 'लगातार सुनना', 'continuous listening']]) {
+    add('app', 'dukaan', 'hinglish', app('setting', { key, on }), lat.map((x) => `${a} ${x}`));
+    add('app', 'dukaan', 'hindi', app('setting', { key, on }), [`${b} ${dev}`]);
+    add('app', 'dukaan', 'english', app('setting', { key, on }), [`${en} ${c}`]);
+  }
+}
+add('app', 'dukaan', 'hinglish', app('settings'), ['setting kholo', 'settings dikhao']);
+add('app', 'dukaan', 'hindi', app('settings'), ['सेटिंग खोलो']);
+add('app', 'dukaan', 'english', app('settings'), ['Open settings']);
+add('app', 'dukaan', 'hinglish', app('pad'), ['button kholo', 'number pad kholo']);
+add('app', 'dukaan', 'hinglish', app('help'), ['madad karo', 'help chahiye', 'kya kya bol sakte hain']);
+add('app', 'dukaan', 'hindi', app('help'), ['मैं क्या क्या बोल सकता हूं', 'मदद करो']);
+add('app', 'dukaan', 'hinglish', app('wipe'), ['sab mita do', 'sab kuch delete karo', 'poora khata mita do', 'saari entry hata do']);
+add('app', 'dukaan', 'hindi', app('wipe'), ['सब मिटा दो', 'सारा डाटा डिलीट कर दो']);
+add('app', 'dukaan', 'marathi', app('wipe'), ['सगळे पुसून टाका']);
+add('app', 'dukaan', 'english', app('wipe'), ['Delete all data']);
+
 /* ------------------------------------------------------------------ */
 /* How many of each                                                    */
 /* ------------------------------------------------------------------ */
@@ -590,13 +735,16 @@ const GROUP_TARGET = {
   ghar_spend: 5000, ghar_multi: 2000, ghar_income: 1500, ghar_udhaar: 1000, galla_count: 1500, cash_out: 1500, cash_in: 800, opening: 800,
   query_sales: 500, query_upi: 300, query_cash: 200, query_dues: 400, query_person: 600, query_spend: 700, query_report: 150, query_brief: 150,
   customer_add: 1200, customer_phone: 800, customer_delete: 400, customer_show: 400, fix_change: 1500, fix_delete: 1000,
-  undo: 200, backup: 100, remind: 400, ask_amount: 1200, ask_person: 800, ask_direction: 1000, correction_amount: 2000, correction_person: 1200, not_understood: 200,
+  undo: 200, backup: 100, remind: 400, ask_amount: 1200, ask_person: 800, ask_direction: 1000, correction_amount: 2000, correction_person: 1200, not_understood: 200, app: 5200,
 };
+// Many app commands have little or nothing to fill in ("khata kholo"). Once the plain sentences run out, only filler words would
+// still make new ones, so filler sentences are held to about the same share as in the money sentences.
+const FILLER_SHARE = 0.18;
 
 /* ------------------------------------------------------------------ */
 /* Render one case from a template                                     */
 /* ------------------------------------------------------------------ */
-const SLOT = /\{(\w+)(?::(\w+))?\}/g;
+const SLOT = /\{(\w+#?)(?::(\w+))?\}/g;
 function scriptKey(t) { return t.lang === 'english' ? 'en' : t.script === 'dev' ? (t.lang === 'marathi' ? 'mr' : 'dev') : 'latin'; }
 
 function makeCase(t) {
@@ -622,6 +770,11 @@ function makeCase(t) {
   if (slots.has('CAT')) v.CAT = pick(CATS);
   if (slots.has('I')) v.I = pick(ITEMS);
   if (slots.has('SI')) v.I = pick(STOCK_ITEMS);
+  if (slots.has('K')) v.K = pick(KINDS);
+  if (slots.has('MON')) v.MON = pick(MONTHS);
+  if (slots.has('SHOP')) v.SHOP = pick(NEW_SHOPS);
+  if (slots.has('A#')) v.A = amountFrom(pool);
+  if (slots.has('NS')) { while (v.N.name === 'Gupta Ji') v.N = chooseName(t.names); v.SUR = pick(SURNAMES); v.N2NAME = `${v.N.name.split(' ')[0]} ${v.SUR.latin}`; }
   const sk = scriptKey(t);
   const amt = (n, o = {}) => { const r = renderAmount(n, t.lang, t.script, { noCur: t.noCur, ...o }); meta.amountForm ||= r.form; return r.text; };
   let text = t.text.replace(SLOT, (_, s, suffix) => {
@@ -643,6 +796,11 @@ function makeCase(t) {
       case 'P': return v.P.text;
       case 'D': return String(v.D);
       case 'PER': return sk === 'en' ? v.PER.en : sk === 'mr' ? v.PER.mr : isDev ? v.PER.dev : v.PER.latin;
+      case 'A#': return String(v.A); // digits only: a search is compared letter by letter
+      case 'K': return sk === 'en' ? v.K.en : isDev ? v.K.dev : v.K.latin;
+      case 'MON': return sk === 'mr' ? v.MON.mr : isDev ? v.MON.dev : v.MON.latin;
+      case 'SHOP': return isDev ? v.SHOP.dev : v.SHOP.latin;
+      case 'NS': return isDev ? `${v.N.dev[0].split(' ')[0]} ${v.SUR.dev}` : v.N2NAME;
       case 'PERki': return isDev ? v.PER.ki[1] : v.PER.ki[0];
       case 'CAT': return sk === 'en' ? v.CAT.en : isDev ? v.CAT.dev : v.CAT.latin;
       default: throw new Error(`unknown slot ${s} in ${t.text}`);
@@ -719,6 +877,19 @@ function noisy(c, src) {
   return out.length ? pick(out) : null;
 }
 
+// App commands as the on-device recognizer (Vosk small Hindi) wrote them when a synthetic Hindi voice said them.
+const MISHEARD = [
+  ['खोलो', ['खोला', 'खोले', 'खोलें']], ['एंट्री', ['एन्ट्री']], ['होम', ['खून', 'फोन']], ['ढूंढो', ['ढूँढो', 'ढूंढ हो', 'धुंध हो']], ['बाकी', ['बाक़ी', 'बाकि']], ['एडवांस', ['एडवांस्ड']],
+  ['जोड़ो', ['जोरो', 'जोड़ों']], ['मिला दो', ['मिला दें', 'मिला तो']], ['स्टोर', ['स्टॉल', 'स्टॉर', 'स्टार', 'स्टॉक']], ['नवंबर', ['नवम्बर']], ['लगाओ', ['लगाव']], ['बदलो', ['बदला', 'बदलें', 'बदले']],
+  ['सुनना', ['सुन्ना']], ['छोटे', ['छोटी']], ['सेव', ['से', 'सेब']], ['सेटिंग', ['सिटिंग', 'सीटिंग', 'सेटिंग्स']], ['बंद', ['बन्द']], ['दुकान', ['दूकान']],
+];
+function misheardCommand(c) {
+  const fits = MISHEARD.filter(([from]) => c.sentence.includes(from));
+  if (!fits.length) return { noise: 'punctuation', sentence: c.sentence + (c.script === 'dev' ? '।' : '.'), action: c.action, alsoOk: c.alsoOk };
+  const [from, tos] = pick(fits);
+  return { noise: 'misheard_command', sentence: c.sentence.replace(from, pick(tos)), action: c.action, alsoOk: c.alsoOk };
+}
+
 /* ------------------------------------------------------------------ */
 /* Build                                                               */
 /* ------------------------------------------------------------------ */
@@ -729,6 +900,9 @@ function finish(c) {
   if (c.amountForm) o.amountForm = c.amountForm;
   if (c.nameKind) o.nameKind = c.nameKind;
   if (c.filler) o.filler = true;
+  if (c.tab) o.tab = c.tab;
+  if (c.open) o.open = c.open;
+  if (c.shops) o.shops = c.shops;
   o.action = c.action;
   o.response = exampleResponse(c.action);
   if (c.alsoOk) o.alsoOk = c.alsoOk;
@@ -744,7 +918,8 @@ export function build() {
   const conflicts = [], noiseConflicts = [];
   const cases = [];
   const keep = (c, src) => {
-    const key = `${c.book}|${c.sentence.toLowerCase().replace(/\s+/g, ' ').trim()}`;
+    // "Sab dikhao" means something else on another screen.
+    const key = `${[c.book, c.tab, c.open, c.shops && 'shops'].filter(Boolean).join('/')}|${c.sentence.toLowerCase().replace(/\s+/g, ' ').trim()}`;
     const lab = JSON.stringify(c.action);
     if (seen.has(key)) { if (seen.get(key) !== lab) (src ? conflicts : noiseConflicts).push([c.sentence, seen.get(key), lab]); return false; }
     seen.set(key, lab);
@@ -752,27 +927,38 @@ export function build() {
     return src;
   };
   const sources = [];
-  for (const [group, list] of Object.entries(byGroup)) {
-    const per = Math.ceil((GROUP_TARGET[group] || 300) / list.length);
+  const ids = { app: 0, n: 0 };
+  const fill = (group) => {
+    const list = byGroup[group];
     for (const t of list) {
-      let made = 0;
+      const per = Math.ceil((GROUP_TARGET[group] || 300) / list.length);
+      let made = 0, plain = 0, fillers = 0;
+      const spare = group === 'app' ? rnd() : 0; // lets about one in five commands without slots have a filler version
       for (let tries = 0; made < per && tries < per * 6; tries++) {
         const r = makeCase(t);
-        const c = { id: `g${String(cases.length + 1).padStart(6, '0')}`, sentence: r.text, book: t.book, lang: t.lang, script: t.script, group, tpl: t.id,
-          action: r.action, alsoOk: r.alsoOk, intent: r.intent, amountForm: r.meta.amountForm, nameKind: r.meta.nameKind, filler: r.meta.filler };
-        if (keep(c, true)) { made++; sources.push([c, r]); }
+        if (group === 'app' && r.meta.filler && fillers + 1 > (plain * FILLER_SHARE) / (1 - FILLER_SHARE) + spare) continue;
+        const c = { id: group === 'app' ? `a${String(ids.app + 1).padStart(6, '0')}` : `g${String(cases.length + 1).padStart(6, '0')}`, sentence: r.text, book: t.book, lang: t.lang, script: t.script, group, tpl: t.id,
+          action: r.action, alsoOk: r.alsoOk, intent: r.intent, amountForm: r.meta.amountForm, nameKind: r.meta.nameKind, filler: r.meta.filler,
+          tab: t.tab, open: t.open, shops: t.shops };
+        if (keep(c, true)) { made++; if (r.meta.filler) fillers++; else plain++; if (group === 'app') ids.app++; sources.push([c, r]); }
       }
     }
-  }
+  };
   // Noise: about one in seven clean sentences also gets a misheard version.
-  let n = 0;
-  for (const [c, r] of sources) {
-    if (!chance(0.15)) continue;
-    const x = noisy(c, r);
-    if (!x) continue;
-    const nc = { ...c, id: `n${String(++n).padStart(6, '0')}`, sentence: x.sentence, noise: x.noise, action: x.action, alsoOk: x.alsoOk, filler: c.filler };
+  const mishear = (c, r) => {
+    // The recognizer writes Devanagari, and its command mistakes are known, so more of those sentences get a misheard version.
+    if (!chance(c.group === 'app' && c.script === 'dev' ? 0.5 : 0.15)) return;
+    const x = c.group === 'app' ? misheardCommand(c) : noisy(c, r);
+    if (!x) return;
+    const nc = { ...c, id: `n${String(++ids.n).padStart(6, '0')}`, sentence: x.sentence, noise: x.noise, action: x.action, alsoOk: x.alsoOk, filler: c.filler };
     keep(nc, false);
-  }
+  };
+  for (const group of Object.keys(byGroup)) if (group !== 'app') fill(group);
+  for (const [c, r] of sources) mishear(c, r);
+  // App commands come last, after the money sentences and their noise, so adding a command never changes a money sentence.
+  const money = sources.length;
+  fill('app');
+  for (const [c, r] of sources.slice(money)) mishear(c, r);
   return { cases: cases.map(finish), conflicts, noiseConflicts };
 }
 
@@ -801,7 +987,7 @@ const GROUP_INTENT = { credit: 'credit_given', payment: 'payment_received', quer
   remind: 'remind', ask_direction: 'unclear' };
 export function goldCases() {
   return gold.map((g, i) => finish({ id: `gold${String(i + 1).padStart(3, '0')}`, sentence: g.sentence, book: g.book, lang: g.lang, script: /[ऀ-ॿ]/.test(g.sentence) ? 'dev' : 'latin',
-    group: g.group, action: g.action, alsoOk: g.alsoOk, note: g.note, noise: g.noise, source: 'gold',
+    group: g.group, tab: g.tab, open: g.open, shops: g.shops, action: g.action, alsoOk: g.alsoOk, note: g.note, noise: g.noise, source: 'gold',
     intent: g.intent || (g.action.type === 'ask' && g.action.question === 'choose_person' ? GROUP_INTENT[g.group] : undefined) }));
 }
 

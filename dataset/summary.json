@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-09",
+  "generated": "2026-12-12",
   "seed": 20261213,
-  "total": 67127,
-  "clean": 58768,
-  "noise": 8359,
-  "templates": 589,
-  "gold": 421,
+  "total": 68831,
+  "clean": 60107,
+  "noise": 8724,
+  "templates": 815,
+  "gold": 576,
   "customers": [
     "Ramesh Patil",
     "Ramesh Sharma",
@@ -26,6 +26,7 @@
     "query": 2244,
     "cash_count": 1735,
     "cash_out": 1724,
+    "app_command": 1704,
     "income": 1686,
     "unclear": 1173,
     "opening": 918,
@@ -35,14 +36,14 @@
     "backup": 93
   },
   "byLang": {
-    "hinglish": 28493,
-    "hindi": 20268,
-    "english": 12426,
-    "marathi": 5940
+    "hinglish": 29312,
+    "hindi": 20823,
+    "english": 12665,
+    "marathi": 6031
   },
   "byScript": {
-    "latin": 41661,
-    "dev": 25466
+    "latin": 42719,
+    "dev": 26112
   },
   "byGroup": {
     "credit": 8029,
@@ -58,6 +59,7 @@
     "galla_count": 1735,
     "fix_change": 1734,
     "cash_out": 1724,
+    "app": 1704,
     "staff_pay": 1695,
     "ghar_income": 1686,
     "correction_person": 1384,
@@ -86,20 +88,21 @@
     "not_understood": 24
   },
   "byNoise": {
-    "clean": 58768,
-    "punctuation": 3945,
+    "clean": 60107,
+    "punctuation": 4169,
     "repeated_words": 1981,
     "dropped_word": 777,
     "dropped_amount": 726,
     "name_spelling": 324,
     "glued_hundreds": 302,
     "saw_for_sau": 193,
+    "misheard_command": 141,
     "name_split": 111
   },
   "byAmountForm": {
     "digits": 36629,
     "words": 11929,
-    "no amount": 7377,
+    "no amount": 9081,
     "fraction": 3016,
     "commas": 2974,
     "english_words": 2356,
@@ -109,23 +112,24 @@
     "decimal_lakh": 41
   },
   "byNameKind": {
-    "no name": 38254,
-    "known": 8080,
+    "no name": 39046,
+    "known": 8340,
     "new": 5230,
-    "known_two_word": 3727,
-    "ambiguous": 2134,
-    "known_honorific": 2073,
-    "known_fused": 1758,
+    "known_two_word": 3849,
+    "known_honorific": 2261,
+    "ambiguous": 2213,
+    "known_fused": 1804,
     "new_honorific": 1708,
     "new_two_word": 1667,
-    "correction": 1384,
+    "correction": 1601,
     "new_fused": 1112
   },
   "byBook": {
-    "dukaan": 55698,
-    "ghar": 11429
+    "dukaan": 57396,
+    "ghar": 11435
   },
   "goldByGroup": {
+    "app": 155,
     "credit": 65,
     "payment": 46,
     "ghar_spend": 34,
@@ -167,9 +171,9 @@
     "ask_person": 3
   },
   "goldByLang": {
-    "hinglish": 237,
-    "hindi": 119,
-    "english": 44,
-    "marathi": 21
+    "hinglish": 321,
+    "hindi": 162,
+    "english": 60,
+    "marathi": 33
   }
 }

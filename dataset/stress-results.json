@@ -1,51 +1,51 @@
 {
- "runAt": "2026-12-09T17:27:32.998Z",
- "commit": "2024e8d",
+ "runAt": "2026-12-12T13:04:05.233Z",
+ "commit": "326b922",
  "parserChanged": true,
  "file": "stress.jsonl",
- "seconds": 89.728,
+ "seconds": 66.671,
  "scores": {
   "all": {
    "n": 170871,
-   "ok": 154497,
-   "pct": 90.4,
+   "ok": 154365,
+   "pct": 90.3,
    "core": 91,
    "response": 97.7
   },
   "hand": {
    "n": 1531,
-   "ok": 1415,
-   "pct": 92.4,
-   "core": 93.1,
-   "response": 96.9
+   "ok": 1406,
+   "pct": 91.8,
+   "core": 92.5,
+   "response": 96.3
   },
   "generated": {
    "n": 169340,
-   "ok": 153082,
-   "pct": 90.4,
-   "core": 91,
+   "ok": 152959,
+   "pct": 90.3,
+   "core": 90.9,
    "response": 97.7
   },
   "clean": {
    "n": 79134,
-   "ok": 73607,
-   "pct": 93,
-   "core": 93.7,
+   "ok": 73536,
+   "pct": 92.9,
+   "core": 93.6,
    "response": 98.1
   },
   "misheard": {
    "n": 91737,
-   "ok": 80890,
-   "pct": 88.2,
-   "core": 88.8,
-   "response": 97.4
+   "ok": 80829,
+   "pct": 88.1,
+   "core": 88.7,
+   "response": 97.3
   },
   "dukaan": {
    "n": 128432,
-   "ok": 115466,
-   "pct": 89.9,
-   "core": 90.2,
-   "response": 97.5
+   "ok": 115334,
+   "pct": 89.8,
+   "core": 90.1,
+   "response": 97.4
   },
   "ghar": {
    "n": 42439,
@@ -209,10 +209,10 @@
    },
    "trap_number": {
     "n": 2636,
-    "ok": 2064,
-    "pct": 78.3,
-    "core": 78.3,
-    "response": 82.6
+    "ok": 1938,
+    "pct": 73.5,
+    "core": 73.5,
+    "response": 77.8
    },
    "customer_phone": {
     "n": 2632,
@@ -391,26 +391,26 @@
    },
    "customer_rename": {
     "n": 8,
-    "ok": 8,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "ok": 2,
+    "pct": 25,
+    "core": 25,
+    "response": 25
    }
   },
   "byLang": {
    "hinglish": {
     "n": 63214,
-    "ok": 57995,
+    "ok": 57966,
     "pct": 91.7,
     "core": 92.1,
-    "response": 97.9
+    "response": 97.8
    },
    "hindi": {
     "n": 41757,
-    "ok": 39654,
-    "pct": 95,
-    "core": 95,
-    "response": 98.8
+    "ok": 39602,
+    "pct": 94.8,
+    "core": 94.9,
+    "response": 98.7
    },
    "english": {
     "n": 26914,
@@ -421,10 +421,10 @@
    },
    "marathi": {
     "n": 20636,
-    "ok": 16836,
-    "pct": 81.6,
-    "core": 84.1,
-    "response": 97.6
+    "ok": 16785,
+    "pct": 81.3,
+    "core": 83.8,
+    "response": 97.3
    },
    "mixed": {
     "n": 18350,
@@ -437,66 +437,66 @@
   "byNoise": {
    "clean": {
     "n": 79134,
-    "ok": 73607,
-    "pct": 93,
-    "core": 93.7,
+    "ok": 73536,
+    "pct": 92.9,
+    "core": 93.6,
     "response": 98.1
    },
    "repeat_sentence": {
     "n": 4777,
-    "ok": 4409,
-    "pct": 92.3,
-    "core": 93.3,
-    "response": 97.6
+    "ok": 4399,
+    "pct": 92.1,
+    "core": 93.1,
+    "response": 97.4
    },
    "repeat_word": {
     "n": 4775,
-    "ok": 4412,
-    "pct": 92.4,
-    "core": 93.3,
-    "response": 97.6
+    "ok": 4403,
+    "pct": 92.2,
+    "core": 93.1,
+    "response": 97.4
    },
    "repeat_phrase": {
     "n": 4759,
-    "ok": 4364,
-    "pct": 91.7,
-    "core": 92.5,
-    "response": 96.7
+    "ok": 4356,
+    "pct": 91.5,
+    "core": 92.4,
+    "response": 96.6
    },
    "cumulative_prefix": {
     "n": 4748,
-    "ok": 4402,
-    "pct": 92.7,
-    "core": 93.6,
-    "response": 97.9
+    "ok": 4394,
+    "pct": 92.5,
+    "core": 93.4,
+    "response": 97.7
    },
    "glued_word": {
     "n": 4748,
-    "ok": 4460,
-    "pct": 93.9,
-    "core": 94.5,
-    "response": 98.7
+    "ok": 4451,
+    "pct": 93.7,
+    "core": 94.3,
+    "response": 98.5
    },
    "filler": {
     "n": 4742,
-    "ok": 4327,
-    "pct": 91.2,
-    "core": 92.1,
-    "response": 96.8
+    "ok": 4319,
+    "pct": 91.1,
+    "core": 91.9,
+    "response": 96.6
    },
    "trailing_chatter": {
     "n": 4740,
-    "ok": 4146,
-    "pct": 87.5,
-    "core": 88.3,
-    "response": 95
+    "ok": 4143,
+    "pct": 87.4,
+    "core": 88.2,
+    "response": 94.9
    },
    "punctuation": {
     "n": 4738,
-    "ok": 4089,
-    "pct": 86.3,
-    "core": 87.6,
-    "response": 93.8
+    "ok": 4083,
+    "pct": 86.2,
+    "core": 87.5,
+    "response": 93.6
    },
    "wrong_script": {
     "n": 4694,
@@ -642,10 +642,10 @@
   "byBook": {
    "dukaan": {
     "n": 128432,
-    "ok": 115466,
-    "pct": 89.9,
-    "core": 90.2,
-    "response": 97.5
+    "ok": 115334,
+    "pct": 89.8,
+    "core": 90.1,
+    "response": 97.4
    },
    "ghar": {
     "n": 42439,
@@ -658,33 +658,33 @@
   "bySource": {
    "stress-gen": {
     "n": 169340,
-    "ok": 153082,
-    "pct": 90.4,
-    "core": 91,
+    "ok": 152959,
+    "pct": 90.3,
+    "core": 90.9,
     "response": 97.7
    },
    "stress-hand": {
     "n": 1531,
-    "ok": 1415,
-    "pct": 92.4,
-    "core": 93.1,
-    "response": 96.9
+    "ok": 1406,
+    "pct": 91.8,
+    "core": 92.5,
+    "response": 96.3
    }
   },
   "byScript": {
    "latin": {
     "n": 111249,
-    "ok": 99928,
+    "ok": 99899,
     "pct": 89.8,
-    "core": 90.4,
+    "core": 90.3,
     "response": 97.4
    },
    "dev": {
     "n": 54927,
-    "ok": 50091,
-    "pct": 91.2,
-    "core": 92,
-    "response": 98.4
+    "ok": 49988,
+    "pct": 91,
+    "core": 91.8,
+    "response": 98.2
    },
    "mixed": {
     "n": 4695,
@@ -746,10 +746,10 @@
    },
    "unclear": {
     "n": 5659,
-    "ok": 4738,
-    "pct": 83.7,
-    "core": 83.8,
-    "response": 85.8
+    "ok": 4606,
+    "pct": 81.4,
+    "core": 81.4,
+    "response": 83.4
    },
    "fix": {
     "n": 5616,
@@ -825,10 +825,10 @@
    },
    "no amount / hand": {
     "n": 32198,
-    "ok": 29869,
-    "pct": 92.8,
-    "core": 93.1,
-    "response": 96.1
+    "ok": 29737,
+    "pct": 92.4,
+    "core": 92.7,
+    "response": 95.7
    },
    "hi_words": {
     "n": 27138,
@@ -911,10 +911,10 @@
   "byNameKind": {
    "none": {
     "n": 90036,
-    "ok": 81533,
-    "pct": 90.6,
-    "core": 91.5,
-    "response": 97.9
+    "ok": 81401,
+    "pct": 90.4,
+    "core": 91.4,
+    "response": 97.7
    },
    "known": {
     "n": 29862,
@@ -2431,6 +2431,42 @@
    "of": 1969
   },
   {
+   "group": "trap_number",
+   "noise": "clean",
+   "field": "type",
+   "got": "query brief",
+   "count": 65,
+   "langs": {
+    "hinglish": 14,
+    "hindi": 27,
+    "marathi": 24
+   },
+   "examples": [
+    {
+     "sentence": "12 tareekh ko dukaan band rahegi",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "query brief · today",
+     "source": "stress-hand"
+    },
+    {
+     "sentence": "14 tareekh ko dukaan band rahegi",
+     "lang": "hinglish",
+     "expected": "not_understood",
+     "got": "query brief · today",
+     "source": "stress-gen"
+    },
+    {
+     "sentence": "अच्छा 4 तारीख को दुकान बंद रहेगी जल्दी",
+     "lang": "hindi",
+     "expected": "not_understood",
+     "got": "query brief · today",
+     "source": "stress-gen"
+    }
+   ],
+   "of": 1250
+  },
+  {
    "group": "sale",
    "noise": "clean",
    "field": "amount",
@@ -3008,33 +3044,6 @@
     }
    ],
    "of": 186
-  },
-  {
-   "group": "customer_show",
-   "noise": "clean",
-   "field": "type",
-   "got": "not_understood",
-   "count": 49,
-   "langs": {
-    "hinglish": 49
-   },
-   "examples": [
-    {
-     "sentence": "Patil saheb ka page kholo",
-     "lang": "hinglish",
-     "expected": "customer show · Ramesh Patil",
-     "got": "not_understood",
-     "source": "stress-hand"
-    },
-    {
-     "sentence": "bhaiya Sunita ka page kholo bhai",
-     "lang": "hinglish",
-     "expected": "customer show · Sunita",
-     "got": "not_understood",
-     "source": "stress-gen"
-    }
-   ],
-   "of": 617
   }
  ],
  "handFails": [
@@ -3226,6 +3235,54 @@
    "noise": null,
    "expected": "customer delete · Imran",
    "got": "not_understood"
+  },
+  {
+   "sentence": "Sunita ka naam badal ke Sunita Jadhav kar do",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Sunita · \"Sunita Jadhav\"",
+   "note": "no voice rename in Bolo; must not delete or save money"
+  },
+  {
+   "sentence": "Pinky ka naam Priyanka kar do",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Pinky · \"Priyanka\"",
+   "note": "rename"
+  },
+  {
+   "sentence": "Imran ka naam theek karo, Imran Shaikh likho",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Imran · \"Imran Shaikh Likho\"",
+   "note": "rename"
+  },
+  {
+   "sentence": "Gupta ji ka naam Rakesh Gupta kar do",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Gupta Ji · \"Rakesh Gupta\"",
+   "note": "rename"
+  },
+  {
+   "sentence": "पिंकी का नाम बदल के प्रियंका कर दो",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Pinky · \"Priyanka\"",
+   "note": "rename"
+  },
+  {
+   "sentence": "सुनीताचे नाव बदलून सुनीता जाधव करा",
+   "group": "customer_rename",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "app rename · Sunita · \"Badlun Sunita Jadhav\"",
+   "note": "rename"
   },
   {
    "sentence": "Murugan anna ko 400 udhaar",
@@ -3606,6 +3663,13 @@
    "got": "expense · ₹150 · Groceries"
   },
   {
+   "sentence": "12 tareekh ko dukaan band rahegi",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query brief · today"
+  },
+  {
    "sentence": "15 August ko chhutti hai",
    "group": "trap_number",
    "noise": null,
@@ -3714,11 +3778,25 @@
    "note": "a price, not a sale"
   },
   {
+   "sentence": "12 तारीख को दुकान बंद रहेगी",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query brief · today"
+  },
+  {
    "sentence": "दस मिनट में आता हूं",
    "group": "trap_number",
    "noise": null,
    "expected": "not_understood",
    "got": "expense · ₹10 · Groceries"
+  },
+  {
+   "sentence": "12 तारखेला दुकान बंद आहे",
+   "group": "trap_number",
+   "noise": null,
+   "expected": "not_understood",
+   "got": "query brief · today"
   },
   {
    "sentence": "माझा नंबर 9822012345 आहे",

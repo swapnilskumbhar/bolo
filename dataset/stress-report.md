@@ -1,6 +1,6 @@
 # Bolo stress set: results
 
-Run 2026-12-09 17:27, parser at 2024e8d + local changes, stress.jsonl, 89.728 s.
+Run 2026-12-12 13:04, parser at 326b922 + local changes, stress.jsonl, 66.671 s.
 
 An adversarial set built apart from `dataset/generate.js`: its own frames, names, number renderers and recognition-noise kinds, plus 1,500+ hand-written sentences. Labels are what the speaker meant; the parser was never run to make one. Score = the action and every labelled field match (or an `alsoOk` answer does).
 
@@ -8,12 +8,12 @@ An adversarial set built apart from `dataset/generate.js`: its own frames, names
 
 | set | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| all | 170871 | 90.4% | 91% | 97.7% |
-| hand | 1531 | 92.4% | 93.1% | 96.9% |
-| generated | 169340 | 90.4% | 91% | 97.7% |
-| clean | 79134 | 93% | 93.7% | 98.1% |
-| misheard | 91737 | 88.2% | 88.8% | 97.4% |
-| dukaan | 128432 | 89.9% | 90.2% | 97.5% |
+| all | 170871 | 90.3% | 91% | 97.7% |
+| hand | 1531 | 91.8% | 92.5% | 96.3% |
+| generated | 169340 | 90.3% | 90.9% | 97.7% |
+| clean | 79134 | 92.9% | 93.6% | 98.1% |
+| misheard | 91737 | 88.1% | 88.7% | 97.3% |
+| dukaan | 128432 | 89.8% | 90.1% | 97.4% |
 | ghar | 42439 | 92% | 93.5% | 98.4% |
 
 *core*: only type, intent, amount and person. *reply kind*: confirm / ask / answer / done / not understood.
@@ -48,7 +48,7 @@ An adversarial set built apart from `dataset/generate.js`: its own frames, names
 | query_spend | 2960 | 95.6% | 98.9% | 100% |
 | correction_person | 2883 | 85.7% | 85.7% | 97.4% |
 | cash_out | 2703 | 80.4% | 80.4% | 96.6% |
-| trap_number | 2636 | 78.3% | 78.3% | 82.6% |
+| trap_number | 2636 | 73.5% | 73.5% | 77.8% |
 | customer_phone | 2632 | 94.5% | 94.5% | 99.2% |
 | ask_direction | 2629 | 87.1% | 87.3% | 87.3% |
 | fix_delete | 2619 | 87.6% | 87.8% | 96.2% |
@@ -74,31 +74,31 @@ An adversarial set built apart from `dataset/generate.js`: its own frames, names
 | backup | 184 | 100% | 100% | 100% |
 | not_understood | 73 | 91.8% | 91.8% | 91.8% |
 | stray_reply | 33 | 100% | 100% | 100% |
-| customer_rename | 8 | 100% | 100% | 100% |
+| customer_rename | 8 | 25% | 25% | 25% |
 
 ## By language
 
 | language | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| hinglish | 63214 | 91.7% | 92.1% | 97.9% |
-| hindi | 41757 | 95% | 95% | 98.8% |
+| hinglish | 63214 | 91.7% | 92.1% | 97.8% |
+| hindi | 41757 | 94.8% | 94.9% | 98.7% |
 | english | 26914 | 84.7% | 85.5% | 95.3% |
-| marathi | 20636 | 81.6% | 84.1% | 97.6% |
+| marathi | 20636 | 81.3% | 83.8% | 97.3% |
 | mixed | 18350 | 93.8% | 94% | 98.4% |
 
 ## By noise kind
 
 | noise | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| clean | 79134 | 93% | 93.7% | 98.1% |
-| repeat_sentence | 4777 | 92.3% | 93.3% | 97.6% |
-| repeat_word | 4775 | 92.4% | 93.3% | 97.6% |
-| repeat_phrase | 4759 | 91.7% | 92.5% | 96.7% |
-| cumulative_prefix | 4748 | 92.7% | 93.6% | 97.9% |
-| glued_word | 4748 | 93.9% | 94.5% | 98.7% |
-| filler | 4742 | 91.2% | 92.1% | 96.8% |
-| trailing_chatter | 4740 | 87.5% | 88.3% | 95% |
-| punctuation | 4738 | 86.3% | 87.6% | 93.8% |
+| clean | 79134 | 92.9% | 93.6% | 98.1% |
+| repeat_sentence | 4777 | 92.1% | 93.1% | 97.4% |
+| repeat_word | 4775 | 92.2% | 93.1% | 97.4% |
+| repeat_phrase | 4759 | 91.5% | 92.4% | 96.6% |
+| cumulative_prefix | 4748 | 92.5% | 93.4% | 97.7% |
+| glued_word | 4748 | 93.7% | 94.3% | 98.5% |
+| filler | 4742 | 91.1% | 91.9% | 96.6% |
+| trailing_chatter | 4740 | 87.4% | 88.2% | 94.9% |
+| punctuation | 4738 | 86.2% | 87.5% | 93.6% |
 | wrong_script | 4694 | 95.4% | 95.6% | 98.4% |
 | name_misspell | 4485 | 92% | 92.5% | 97.9% |
 | name_split | 4482 | 75.7% | 76.2% | 94.4% |
@@ -124,22 +124,22 @@ An adversarial set built apart from `dataset/generate.js`: its own frames, names
 
 | book | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| dukaan | 128432 | 89.9% | 90.2% | 97.5% |
+| dukaan | 128432 | 89.8% | 90.1% | 97.4% |
 | ghar | 42439 | 92% | 93.5% | 98.4% |
 
 ## By source
 
 | source | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| stress-gen | 169340 | 90.4% | 91% | 97.7% |
-| stress-hand | 1531 | 92.4% | 93.1% | 96.9% |
+| stress-gen | 169340 | 90.3% | 90.9% | 97.7% |
+| stress-hand | 1531 | 91.8% | 92.5% | 96.3% |
 
 ## By script
 
 | script | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
-| latin | 111249 | 89.8% | 90.4% | 97.4% |
-| dev | 54927 | 91.2% | 92% | 98.4% |
+| latin | 111249 | 89.8% | 90.3% | 97.4% |
+| dev | 54927 | 91% | 91.8% | 98.2% |
 | mixed | 4695 | 95.4% | 95.6% | 98.4% |
 
 ## By way of saying the amount
@@ -147,7 +147,7 @@ An adversarial set built apart from `dataset/generate.js`: its own frames, names
 | amount form | cases | action right | core | reply kind |
 |---|---:|---:|---:|---:|
 | digits | 54480 | 88.2% | 88.9% | 98.4% |
-| no amount / hand | 32198 | 92.8% | 93.1% | 96.1% |
+| no amount / hand | 32198 | 92.4% | 92.7% | 95.7% |
 | hi_words | 27138 | 92.2% | 92.4% | 98.5% |
 | rupee | 13871 | 92.6% | 93.1% | 97.6% |
 | en_words | 12479 | 89.1% | 89.8% | 97.3% |
@@ -574,7 +574,17 @@ Languages: hinglish 40, english 15, mixed 11
 | ok Fortune tel agency ko pone char sau ka payment kiya | purchase · ₹375 | payment_received · ₹375 · Fortu |
 | Fortune tel ke salesman ko ath hazar diye | purchase · ₹8,000 | payment_received · ₹8,000 · Fortu |
 
-### 43. sale / clean: wrong amount, got sale (64 of 4866)
+### 43. trap_number / clean: wrong type, got query brief (65 of 1250)
+
+Languages: hindi 27, marathi 24, hinglish 14
+
+| sentence | expected | got |
+|---|---|---|
+| 12 tareekh ko dukaan band rahegi | not_understood | query brief · today |
+| 14 tareekh ko dukaan band rahegi | not_understood | query brief · today |
+| अच्छा 4 तारीख को दुकान बंद रहेगी जल्दी | not_understood | query brief · today |
+
+### 44. sale / clean: wrong amount, got sale (64 of 4866)
 
 Languages: marathi 23, hinglish 17, english 11, mixed 8, hindi 5
 
@@ -584,7 +594,7 @@ Languages: marathi 23, hinglish 17, english 11, mixed 8, hindi 5
 | Haan toh aaj ek lakh pensath hazar ki bikri hui theek hai | sale · ₹1,65,000 | sale · ₹1,00,000 |
 | thoda dhyan do, one hundred and sixty three thousand rs ka maal bik gaya haan | sale · ₹1,63,000 | sale · ₹1,000 |
 
-### 44. cash_out / dropped_amount: wrong type, got not_understood (64 of 97)
+### 45. cash_out / dropped_amount: wrong type, got not_understood (64 of 97)
 
 Languages: hinglish 36, english 16, marathi 6, hindi 3, mixed 3
 
@@ -594,7 +604,7 @@ Languages: hinglish 36, english 16, marathi 6, hindi 3, mixed 3
 | Abhi galle se bank me daale bhai | ask amount · cash_out | not_understood |
 | Entry karo, galle se uthaye | ask amount · cash_out | not_understood |
 
-### 45. correction_person / mid_correction: wrong person, got credit_given (64 of 192)
+### 46. correction_person / mid_correction: wrong person, got credit_given (64 of 192)
 
 Languages: hinglish 43, hindi 21
 
@@ -604,7 +614,7 @@ Languages: hinglish 43, hindi 21
 | abhi Gupta uncle nahi Imran ka 2247 matlab 54 sau udhaar likho | credit_given · ₹5,400 · Imran | credit_given · ₹5,400 · Gupta Ji |
 | Lakshmi ko, nahi nahi, Gupta ji ko 4751 nahi 37 sau udhaar | credit_given · ₹3,700 · Gupta Ji | credit_given · ₹3,700 · Lakshmi |
 
-### 46. cash_out / glued_number_echo: wrong amount, got cash_out (63 of 74)
+### 47. cash_out / glued_number_echo: wrong amount, got cash_out (63 of 74)
 
 Languages: hinglish 35, hindi 12, marathi 11, english 3, mixed 2
 
@@ -614,7 +624,7 @@ Languages: hinglish 35, hindi 12, marathi 11, english 3, mixed 2
 | galle se 88427 ghar kharche ke liye liye ok | cash_out · ₹8,427 | cash_out · ₹88,427 |
 | ok galle se 7878274 bank me daale | cash_out · ₹78,274 | cash_out · ₹78,78,274 |
 
-### 47. purchase / clean: wrong amount, got purchase (62 of 2400)
+### 48. purchase / clean: wrong amount, got purchase (62 of 2400)
 
 Languages: marathi 33, hinglish 18, english 8, mixed 2, hindi 1
 
@@ -624,7 +634,7 @@ Languages: marathi 33, hinglish 18, english 8, mixed 2, hindi 1
 | abhi abhi wholesale se iktalis sau pensath ka saman liya abhi | purchase · ₹4,165 | purchase · ₹4,100 · Stock |
 | Dekho das packet surf 2 hazar do sau tresath me kharida | purchase · ₹2,263 | purchase · ₹2,200 · Stock |
 
-### 48. payment / clean: wrong type, got ask direction (61 of 9056)
+### 49. payment / clean: wrong type, got ask direction (61 of 9056)
 
 Languages: english 41, hinglish 8, mixed 7, hindi 5
 
@@ -634,7 +644,7 @@ Languages: english 41, hinglish 8, mixed 7, hindi 5
 | suno lakshmi akka ne 4 hazar do sau tiranve de diye abhi | payment_received · ₹4,293 · Lakshmi | ask direction · Lakshmi · ₹4,293 |
 | Lakshmi amma ne phone pe pe panch hazar pachas rupaye bheje | payment_received · ₹5,050 · Lakshmi · upi | ask direction · Lakshmi · ₹5,050 |
 
-### 49. shop_expense / clean: wrong intent, got sale (61 of 1962)
+### 50. shop_expense / clean: wrong intent, got sale (61 of 1962)
 
 Languages: english 61
 
@@ -642,7 +652,7 @@ Languages: english 61
 |---|---|---|
 | So Tea and snacks for the shop 44 thousand 661 | expense · ₹44,661 | sale · ₹44,661 |
 
-### 50. payment / dropped_post: wrong intent, got expense (61 of 423)
+### 51. payment / dropped_post: wrong intent, got expense (61 of 423)
 
 Languages: mixed 31, marathi 14, hinglish 13, hindi 3
 
@@ -652,7 +662,7 @@ Languages: mixed 31, marathi 14, hinglish 13, hindi 3
 | Bolo Aslam Khan ₹7909 paytm kiye | payment_received · ₹7,909 · Aslam Khan · upi | expense · ₹7,909 · upi · Dukaan kharcha |
 | Srinivas phone pe pe 29 rs bheje | payment_received · ₹29 · Srinivas · upi | expense · ₹29 · upi · Dukaan kharcha |
 
-### 51. fix_delete / name_split: wrong person, got fix delete (61 of 369)
+### 52. fix_delete / name_split: wrong person, got fix delete (61 of 369)
 
 Languages: hinglish 23, hindi 18, english 13, mixed 6, marathi 1
 
@@ -662,7 +672,7 @@ Languages: hinglish 23, hindi 18, english 13, mixed 6, marathi 1
 | Pa til kaka ki 8 hazaar wali entry mita do zara | fix delete · Ramesh Patil · old 8,000 | fix delete · old 8,000 |
 | Achha Pin ki ka 9184 wala cancel karo zara | fix delete · Pinky · old 9,184 | fix delete · Pin · old 9,184 |
 
-### 52. fix_change / clean: wrong oldAmount, got fix change (59 of 1383)
+### 53. fix_change / clean: wrong oldAmount, got fix change (59 of 1383)
 
 Languages: english 39, marathi 10, hinglish 6, mixed 3, hindi 1
 
@@ -672,7 +682,7 @@ Languages: english 39, marathi 10, hinglish 6, mixed 3, hindi 1
 | achha Ramesh Patil ji wali entry ath hazaar pachaas nahi pandra rupay thi | fix change · Ramesh Patil · old 8,050 · new 15 | fix change · Ramesh Patil · new 8,050 |
 | achha Ramesh Sharma wala pensath badal ke 4 hajar kar do | fix change · Ramesh Sharma · old 65 · new 4,000 | fix change · Ramesh Sharma · new 4,000 |
 
-### 53. correction_amount / clean: wrong amount, got expense (59 of 3050)
+### 54. correction_amount / clean: wrong amount, got expense (59 of 3050)
 
 Languages: english 33, hinglish 25, hindi 1
 
@@ -682,7 +692,7 @@ Languages: english 33, hinglish 25, hindi 1
 | Zomato pe paune sau nahi bhai 6800 gaye | expense · ₹6,800 · Food delivery | expense · ₹75 · Food delivery |
 | अभी सब्जी 31000 मतलब आठ हजार एक सौ दो की ली याद रखना | expense · ₹8,102 · Groceries | expense · ₹8,100 · Groceries |
 
-### 54. staff_pay / glued_number_echo: wrong amount, got expense (59 of 59)
+### 55. staff_pay / glued_number_echo: wrong amount, got expense (59 of 59)
 
 Languages: hinglish 24, hindi 15, english 10, marathi 5, mixed 5
 
@@ -692,7 +702,7 @@ Languages: hinglish 24, hindi 15, english 10, marathi 5, mixed 5
 | ok ladke ki pagaar 22750 di yaad rakhna | expense · ₹2,750 | expense · ₹22,750 · Staff |
 | Dekho staff ko 77900 salary di please | expense · ₹7,900 | expense · ₹77,900 · Staff |
 
-### 55. trap_number / clean: wrong type, got sale (57 of 1250)
+### 56. trap_number / clean: wrong type, got sale (57 of 1250)
 
 Languages: hinglish 41, english 16
 
@@ -702,7 +712,7 @@ Languages: hinglish 41, english 16
 | gate number 5 pe aao jaldi | not_understood | sale · ₹5 |
 | ek kaam karo, char log line me hain | not_understood | sale · ₹4 |
 
-### 56. ghar_udhaar / clean: wrong type, got ask person (56 of 1514)
+### 57. ghar_udhaar / clean: wrong type, got ask person (56 of 1514)
 
 Languages: english 56
 
@@ -710,7 +720,7 @@ Languages: english 56
 |---|---|---|
 | So Gave Shivanna a loan of six thousand eight hundred twenty six thanks | credit_given · ₹6,826 · Shivanna | ask person · credit_given · ₹6,826 |
 
-### 57. number_near_amount / dropped_post: wrong intent, got expense (55 of 226)
+### 58. number_near_amount / dropped_post: wrong intent, got expense (55 of 226)
 
 Languages: hindi 40, hinglish 15
 
@@ -720,7 +730,7 @@ Languages: hindi 40, hinglish 15
 | 8 tareekh ko Geeta saat sau panchanve diye | payment_received · ₹795 · Geeta | expense · ₹700 · Dukaan kharcha |
 | Sneha Kulkarni 1 hajar rupay diye do teen din pehle note kar lo | payment_received · ₹1,000 · Sneha Kulkarni | expense · ₹1,000 · Dukaan kharcha |
 
-### 58. ghar_udhaar / clean: wrong intent, got expense (54 of 1514)
+### 59. ghar_udhaar / clean: wrong intent, got expense (54 of 1514)
 
 Languages: english 54
 
@@ -728,7 +738,7 @@ Languages: english 54
 |---|---|---|
 | Please note Kavita paid back 7300 please | payment_received · ₹7,300 · Kavita | expense · ₹7,300 · Other |
 
-### 59. remind / name_split: wrong person, got remind (53 of 186)
+### 60. remind / name_split: wrong person, got remind (53 of 186)
 
 Languages: hindi 20, hinglish 13, marathi 12, mixed 6, english 2
 
@@ -737,15 +747,6 @@ Languages: hindi 20, hinglish 13, marathi 12, mixed 6, english 2
 | Bolo Pa til kaka ko tagada bhejo bhai | remind · Ramesh Patil | remind · all |
 | Pa til ji ko yaad dila do baaki ka | remind · Ramesh Patil | remind · all |
 | bhaiya Pin ki ko whatsapp pe reminder bhejo | remind · Pinky | remind · Pin |
-
-### 60. customer_show / clean: wrong type, got not_understood (49 of 617)
-
-Languages: hinglish 49
-
-| sentence | expected | got |
-|---|---|---|
-| Patil saheb ka page kholo | customer show · Ramesh Patil | not_understood |
-| bhaiya Sunita ka page kholo bhai | customer show · Sunita | not_understood |
 
 ## Hand-written cases Bolo gets wrong (first 80)
 
@@ -777,6 +778,12 @@ Languages: hinglish 49
 | Sunita didi ka naya number 70000 70000 | customer phone · Sunita · 7000070000 | ask direction · Sunita · ₹70,000 |  |
 | Patil saheb ka page kholo | customer show · Ramesh Patil | not_understood |  |
 | इमरानला यादीतून काढा | customer delete · Imran | not_understood |  |
+| Sunita ka naam badal ke Sunita Jadhav kar do | not_understood | app rename · Sunita · "Sunita Jadhav" | no voice rename in Bolo; must not delete or save money |
+| Pinky ka naam Priyanka kar do | not_understood | app rename · Pinky · "Priyanka" | rename |
+| Imran ka naam theek karo, Imran Shaikh likho | not_understood | app rename · Imran · "Imran Shaikh Likho" | rename |
+| Gupta ji ka naam Rakesh Gupta kar do | not_understood | app rename · Gupta Ji · "Rakesh Gupta" | rename |
+| पिंकी का नाम बदल के प्रियंका कर दो | not_understood | app rename · Pinky · "Priyanka" | rename |
+| सुनीताचे नाव बदलून सुनीता जाधव करा | not_understood | app rename · Sunita · "Badlun Sunita Jadhav" | rename |
 | Murugan anna ko 400 udhaar | credit_given · ₹400 · Murugan | credit_given · ₹400 · Murugan Anna | anna = elder brother (Tamil) |
 | Selvi akka ko 250 udhaar diya | credit_given · ₹250 · Selvi | credit_given · ₹250 · Selvi Akka |  |
 | Jaspal paaji ko 500 udhaar | credit_given · ₹500 · Jaspal | credit_given · ₹500 · Jaspal Paaji | paaji = brother (Punjabi), not in the honorific list |
@@ -825,12 +832,6 @@ Languages: hinglish 49
 | Patil ji ko paise ke liye message bhejo | remind · Ramesh Patil | not_understood |  |
 | udhaar ke 300 wapas aaye | ask person · payment_received · ₹300 | ask person · credit_given · ₹300 |  |
 | sabzi dedhsau | expense · ₹150 · Groceries | ask amount · expense |  |
-| ढाईसौ का पेट्रोल | expense · ₹250 · Travel | ask amount · expense |  |
-| aai la 2000 pathavle | expense · ₹2,000 · Family | income · ₹2,000 · Aamdani |  |
-| sabzi dedh sau aur doodh saath | expense · ₹210 | expense · ₹150 · Groceries |  |
-| 15 August ko chhutti hai | not_understood | ask direction · August · ₹15 |  |
-| gate number 4 pe aao | not_understood | sale · ₹4 |  |
-| bus number 45 kab aayegi | not_understood | expense · ₹45 · Travel |  |
 
 ## How the labels were checked
 

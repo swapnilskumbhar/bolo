@@ -1,50 +1,78 @@
 {
- "runAt": "2026-12-09T17:26:03.280Z",
- "commit": "2024e8d",
+ "runAt": "2026-12-12T13:07:31.930Z",
+ "commit": "326b922",
  "parserChanged": true,
- "seconds": 27.443,
+ "seconds": 19.124,
  "generatedFile": "bolo-dataset.jsonl",
  "scores": {
   "gold": {
+   "n": 576,
+   "ok": 566,
+   "pct": 98.3,
+   "core": 98.3,
+   "response": 99
+  },
+  "generated": {
+   "n": 68831,
+   "ok": 68495,
+   "pct": 99.5,
+   "core": 99.5,
+   "response": 99.6
+  },
+  "generated_clean": {
+   "n": 60107,
+   "ok": 59934,
+   "pct": 99.7,
+   "core": 99.7,
+   "response": 99.7
+  },
+  "generated_noise": {
+   "n": 8724,
+   "ok": 8561,
+   "pct": 98.1,
+   "core": 98.2,
+   "response": 99.1
+  },
+  "gold_money": {
    "n": 421,
    "ok": 418,
    "pct": 99.3,
    "core": 99.3,
    "response": 100
   },
-  "generated": {
+  "gold_app": {
+   "n": 155,
+   "ok": 148,
+   "pct": 95.5,
+   "core": 95.5,
+   "response": 96.1
+  },
+  "generated_money": {
    "n": 67127,
    "ok": 67008,
    "pct": 99.8,
    "core": 99.8,
    "response": 99.9
   },
-  "generated_clean": {
-   "n": 58768,
-   "ok": 58757,
-   "pct": 100,
-   "core": 100,
-   "response": 100
-  },
-  "generated_noise": {
-   "n": 8359,
-   "ok": 8251,
-   "pct": 98.7,
-   "core": 98.7,
-   "response": 99.7
+  "generated_app": {
+   "n": 1704,
+   "ok": 1487,
+   "pct": 87.3,
+   "core": 87.7,
+   "response": 88
   },
   "gold_clean": {
-   "n": 388,
-   "ok": 388,
-   "pct": 100,
-   "core": 100,
-   "response": 100
+   "n": 522,
+   "ok": 515,
+   "pct": 98.7,
+   "core": 98.7,
+   "response": 98.9
   },
   "gold_noise": {
-   "n": 33,
-   "ok": 30,
-   "pct": 90.9,
-   "core": 90.9,
+   "n": 54,
+   "ok": 51,
+   "pct": 94.4,
+   "core": 94.4,
    "response": 100
   },
   "real_voice": {
@@ -56,36 +84,43 @@
   }
  },
  "gold": {
-  "n": 421,
-  "ok": 418,
-  "pct": 99.3,
-  "core": 99.3,
-  "response": 100,
+  "n": 576,
+  "ok": 566,
+  "pct": 98.3,
+  "core": 98.3,
+  "response": 99,
   "byIntent": {
+   "app_command": {
+    "n": 139,
+    "ok": 132,
+    "pct": 95,
+    "core": 95,
+    "response": 95.7
+   },
    "credit_given": {
-    "n": 84,
-    "ok": 81,
-    "pct": 96.4,
-    "core": 96.4,
+    "n": 86,
+    "ok": 83,
+    "pct": 96.5,
+    "core": 96.5,
     "response": 100
    },
    "expense": {
-    "n": 61,
-    "ok": 61,
+    "n": 62,
+    "ok": 62,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "payment_received": {
-    "n": 55,
-    "ok": 55,
+    "n": 56,
+    "ok": 56,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "query": {
-    "n": 44,
-    "ok": 44,
+    "n": 48,
+    "ok": 48,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -97,6 +132,13 @@
     "core": 100,
     "response": 100
    },
+   "customer": {
+    "n": 28,
+    "ok": 28,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
    "purchase": {
     "n": 26,
     "ok": 26,
@@ -104,23 +146,16 @@
     "core": 100,
     "response": 100
    },
-   "customer": {
-    "n": 25,
-    "ok": 25,
-    "pct": 100,
-    "core": 100,
-    "response": 100
-   },
    "unclear": {
-    "n": 23,
-    "ok": 23,
+    "n": 24,
+    "ok": 24,
     "pct": 100,
     "core": 100,
     "response": 100
    },
    "fix": {
-    "n": 20,
-    "ok": 20,
+    "n": 21,
+    "ok": 21,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -140,8 +175,8 @@
     "response": 100
    },
    "undo": {
-    "n": 7,
-    "ok": 7,
+    "n": 8,
+    "ok": 8,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -180,39 +215,53 @@
     "pct": 100,
     "core": 100,
     "response": 100
+   },
+   "parchi": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
    }
   },
   "byLang": {
    "hinglish": {
-    "n": 237,
-    "ok": 235,
-    "pct": 99.2,
-    "core": 99.2,
-    "response": 100
+    "n": 321,
+    "ok": 317,
+    "pct": 98.8,
+    "core": 98.8,
+    "response": 99.4
    },
    "hindi": {
-    "n": 119,
-    "ok": 118,
-    "pct": 99.2,
-    "core": 99.2,
-    "response": 100
+    "n": 162,
+    "ok": 160,
+    "pct": 98.8,
+    "core": 98.8,
+    "response": 99.4
    },
    "english": {
-    "n": 44,
-    "ok": 44,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "n": 60,
+    "ok": 56,
+    "pct": 93.3,
+    "core": 93.3,
+    "response": 95
    },
    "marathi": {
-    "n": 21,
-    "ok": 21,
+    "n": 33,
+    "ok": 33,
     "pct": 100,
     "core": 100,
     "response": 100
    }
   },
   "byGroup": {
+   "app": {
+    "n": 155,
+    "ok": 148,
+    "pct": 95.5,
+    "core": 95.5,
+    "response": 96.1
+   },
    "credit": {
     "n": 65,
     "ok": 62,
@@ -489,8 +538,15 @@
   },
   "byNoise": {
    "clean": {
-    "n": 388,
-    "ok": 388,
+    "n": 522,
+    "ok": 515,
+    "pct": 98.7,
+    "core": 98.7,
+    "response": 98.9
+   },
+   "misheard_command": {
+    "n": 21,
+    "ok": 21,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -554,31 +610,31 @@
   },
   "byScript": {
    "latin": {
-    "n": 282,
-    "ok": 280,
-    "pct": 99.3,
-    "core": 99.3,
-    "response": 100
+    "n": 383,
+    "ok": 375,
+    "pct": 97.9,
+    "core": 97.9,
+    "response": 98.7
    },
    "dev": {
-    "n": 139,
-    "ok": 138,
-    "pct": 99.3,
-    "core": 99.3,
-    "response": 100
+    "n": 193,
+    "ok": 191,
+    "pct": 99,
+    "core": 99,
+    "response": 99.5
    }
   },
   "byBook": {
    "dukaan": {
-    "n": 364,
-    "ok": 361,
-    "pct": 99.2,
-    "core": 99.2,
-    "response": 100
+    "n": 513,
+    "ok": 503,
+    "pct": 98.1,
+    "core": 98.1,
+    "response": 98.8
    },
    "ghar": {
-    "n": 57,
-    "ok": 57,
+    "n": 63,
+    "ok": 63,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -586,29 +642,29 @@
   },
   "byAmountForm": {
    "no amount": {
-    "n": 421,
-    "ok": 418,
-    "pct": 99.3,
-    "core": 99.3,
-    "response": 100
+    "n": 576,
+    "ok": 566,
+    "pct": 98.3,
+    "core": 98.3,
+    "response": 99
    }
   },
   "byNameKind": {
    "no name": {
-    "n": 421,
-    "ok": 418,
-    "pct": 99.3,
-    "core": 99.3,
-    "response": 100
+    "n": 576,
+    "ok": 566,
+    "pct": 98.3,
+    "core": 98.3,
+    "response": 99
    }
   }
  },
  "generated": {
-  "n": 67127,
-  "ok": 67008,
-  "pct": 99.8,
-  "core": 99.8,
-  "response": 99.9,
+  "n": 68831,
+  "ok": 68495,
+  "pct": 99.5,
+  "core": 99.5,
+  "response": 99.6,
   "byIntent": {
    "expense": {
     "n": 12580,
@@ -680,6 +736,13 @@
     "core": 100,
     "response": 100
    },
+   "app_command": {
+    "n": 1704,
+    "ok": 1487,
+    "pct": 87.3,
+    "core": 87.7,
+    "response": 88
+   },
    "income": {
     "n": 1686,
     "ok": 1686,
@@ -732,32 +795,32 @@
   },
   "byLang": {
    "hinglish": {
-    "n": 28493,
-    "ok": 28447,
-    "pct": 99.8,
-    "core": 99.8,
-    "response": 100
-   },
-   "hindi": {
-    "n": 20268,
-    "ok": 20223,
+    "n": 29312,
+    "ok": 29259,
     "pct": 99.8,
     "core": 99.8,
     "response": 99.9
    },
+   "hindi": {
+    "n": 20823,
+    "ok": 20748,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 99.8
+   },
    "english": {
-    "n": 12426,
-    "ok": 12413,
-    "pct": 99.9,
-    "core": 99.9,
-    "response": 100
+    "n": 12665,
+    "ok": 12492,
+    "pct": 98.6,
+    "core": 98.7,
+    "response": 98.7
    },
    "marathi": {
-    "n": 5940,
-    "ok": 5925,
-    "pct": 99.7,
-    "core": 99.7,
-    "response": 100
+    "n": 6031,
+    "ok": 5996,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.7
    }
   },
   "byGroup": {
@@ -851,6 +914,13 @@
     "pct": 100,
     "core": 100,
     "response": 100
+   },
+   "app": {
+    "n": 1704,
+    "ok": 1487,
+    "pct": 87.3,
+    "core": 87.7,
+    "response": 88
    },
    "staff_pay": {
     "n": 1695,
@@ -1037,18 +1107,18 @@
   },
   "byNoise": {
    "clean": {
-    "n": 58768,
-    "ok": 58757,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "n": 60107,
+    "ok": 59934,
+    "pct": 99.7,
+    "core": 99.7,
+    "response": 99.7
    },
    "punctuation": {
-    "n": 3945,
-    "ok": 3944,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "n": 4169,
+    "ok": 4132,
+    "pct": 99.1,
+    "core": 99.1,
+    "response": 99.1
    },
    "repeated_words": {
     "n": 1981,
@@ -1092,6 +1162,13 @@
     "core": 97.9,
     "response": 99.5
    },
+   "misheard_command": {
+    "n": 141,
+    "ok": 122,
+    "pct": 86.5,
+    "core": 86.5,
+    "response": 87.2
+   },
    "name_split": {
     "n": 111,
     "ok": 32,
@@ -1102,31 +1179,31 @@
   },
   "byScript": {
    "latin": {
-    "n": 41661,
-    "ok": 41600,
-    "pct": 99.9,
-    "core": 99.9,
-    "response": 100
+    "n": 42719,
+    "ok": 42491,
+    "pct": 99.5,
+    "core": 99.5,
+    "response": 99.6
    },
    "dev": {
-    "n": 25466,
-    "ok": 25408,
-    "pct": 99.8,
-    "core": 99.8,
-    "response": 99.9
+    "n": 26112,
+    "ok": 26004,
+    "pct": 99.6,
+    "core": 99.6,
+    "response": 99.8
    }
   },
   "byBook": {
    "dukaan": {
-    "n": 55698,
-    "ok": 55583,
-    "pct": 99.8,
-    "core": 99.8,
-    "response": 99.9
+    "n": 57396,
+    "ok": 57064,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.6
    },
    "ghar": {
-    "n": 11429,
-    "ok": 11425,
+    "n": 11435,
+    "ok": 11431,
     "pct": 100,
     "core": 100,
     "response": 100
@@ -1148,11 +1225,11 @@
     "response": 99.9
    },
    "no amount": {
-    "n": 7377,
-    "ok": 7347,
-    "pct": 99.6,
-    "core": 99.6,
-    "response": 99.8
+    "n": 9081,
+    "ok": 8834,
+    "pct": 97.3,
+    "core": 97.4,
+    "response": 97.6
    },
    "fraction": {
     "n": 3016,
@@ -1206,18 +1283,18 @@
   },
   "byNameKind": {
    "no name": {
-    "n": 38254,
-    "ok": 38242,
-    "pct": 100,
-    "core": 100,
-    "response": 100
+    "n": 39046,
+    "ok": 38945,
+    "pct": 99.7,
+    "core": 99.7,
+    "response": 99.8
    },
    "known": {
-    "n": 8080,
-    "ok": 8019,
-    "pct": 99.2,
-    "core": 99.3,
-    "response": 99.8
+    "n": 8340,
+    "ok": 8234,
+    "pct": 98.7,
+    "core": 98.8,
+    "response": 99.3
    },
    "new": {
     "n": 5230,
@@ -1227,31 +1304,31 @@
     "response": 100
    },
    "known_two_word": {
-    "n": 3727,
-    "ok": 3725,
-    "pct": 99.9,
-    "core": 99.9,
-    "response": 100
+    "n": 3849,
+    "ok": 3825,
+    "pct": 99.4,
+    "core": 99.4,
+    "response": 99.5
+   },
+   "known_honorific": {
+    "n": 2261,
+    "ok": 2217,
+    "pct": 98.1,
+    "core": 98.1,
+    "response": 98.8
    },
    "ambiguous": {
-    "n": 2134,
-    "ok": 2134,
+    "n": 2213,
+    "ok": 2213,
     "pct": 100,
     "core": 100,
     "response": 100
    },
-   "known_honorific": {
-    "n": 2073,
-    "ok": 2051,
-    "pct": 98.9,
-    "core": 98.9,
-    "response": 99.6
-   },
    "known_fused": {
-    "n": 1758,
-    "ok": 1743,
+    "n": 1804,
+    "ok": 1788,
     "pct": 99.1,
-    "core": 99.1,
+    "core": 99.2,
     "response": 99.9
    },
    "new_honorific": {
@@ -1269,11 +1346,11 @@
     "response": 100
    },
    "correction": {
-    "n": 1384,
-    "ok": 1383,
-    "pct": 99.9,
-    "core": 99.9,
-    "response": 99.9
+    "n": 1601,
+    "ok": 1562,
+    "pct": 97.6,
+    "core": 97.6,
+    "response": 97.6
    },
    "new_fused": {
     "n": 1112,
@@ -1288,11 +1365,11 @@
  "confusion": {
   "gold": {
    "credit_given": {
-    "credit_given": 83,
+    "credit_given": 85,
     "unclear": 1
    },
    "payment_received": {
-    "payment_received": 50,
+    "payment_received": 51,
     "unclear": 5
    },
    "sale": {
@@ -1302,7 +1379,7 @@
     "purchase": 26
    },
    "expense": {
-    "expense": 61
+    "expense": 62
    },
    "income": {
     "income": 6
@@ -1320,16 +1397,16 @@
     "opening": 4
    },
    "query": {
-    "query": 44
+    "query": 48
    },
    "customer": {
-    "customer": 25
+    "customer": 28
    },
    "fix": {
-    "fix": 20
+    "fix": 21
    },
    "undo": {
-    "undo": 7
+    "undo": 8
    },
    "backup": {
     "backup": 4
@@ -1338,8 +1415,16 @@
     "remind": 7
    },
    "unclear": {
-    "unclear": 22,
+    "unclear": 23,
     "expense": 1
+   },
+   "app_command": {
+    "app_command": 132,
+    "unclear": 5,
+    "query": 2
+   },
+   "parchi": {
+    "parchi": 2
    }
   },
   "generated": {
@@ -1402,21 +1487,34 @@
     "query": 3,
     "expense": 1,
     "sale": 4
+   },
+   "app_command": {
+    "app_command": 1494,
+    "unclear": 188,
+    "credit_given": 4,
+    "purchase": 4,
+    "query": 6,
+    "expense": 7,
+    "payment_received": 1
    }
   }
  },
  "failureReasons": {
   "gold": {
+   "app_command: wrong type": 7,
    "credit_given: wrong person": 3
   },
   "generated": {
+   "app_command: wrong type": 204,
    "credit_given: wrong person": 25,
    "fix: wrong person": 19,
    "payment_received: wrong person": 15,
    "payment_received: wrong intent": 13,
    "unclear: wrong type": 8,
    "customer: wrong op": 8,
+   "app_command: wrong q": 8,
    "customer: wrong person": 7,
+   "app_command: wrong name": 5,
    "expense: wrong type": 4,
    "remind: wrong person": 4,
    "expense: wrong amount": 3,
@@ -1432,6 +1530,36 @@
  },
  "topFailures": {
   "gold": [
+   {
+    "tpl": null,
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 7,
+    "gotTypes": {
+     "not_understood": 5,
+     "query today": 2
+    },
+    "examples": [
+     {
+      "sentence": "मेन स्क्रीन पर जाओ",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "jinka hisaab saaf hai unko dikhao",
+      "expected": "app khata · clear",
+      "got": "query today · today"
+     },
+     {
+      "sentence": "Pinky aur Sunita ko ek kar do",
+      "expected": "app merge",
+      "got": "not_understood"
+     }
+    ],
+    "of": 155
+   },
    {
     "tpl": null,
     "group": "credit",
@@ -1463,6 +1591,330 @@
    }
   ],
   "generated": [
+   {
+    "tpl": "app.english.18",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 29,
+    "gotTypes": {
+     "not_understood": 29
+    },
+    "examples": [
+     {
+      "sentence": "Change Imran's name to Imran More",
+      "expected": "app rename · Imran · \"Imran More\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Change Imran's name to Imran Devi",
+      "expected": "app rename · Imran · \"Imran Devi\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Change Ramesh Patil's name to Ramesh Khan",
+      "expected": "app rename · Ramesh Patil · \"Ramesh Khan\"",
+      "got": "not_understood"
+     }
+    ],
+    "of": 31
+   },
+   {
+    "tpl": "app.english.20",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 29,
+    "gotTypes": {
+     "not_understood": 29
+    },
+    "examples": [
+     {
+      "sentence": "Merge Sunita into Gupta ji",
+      "expected": "app merge · Sunita → Gupta Ji",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Merge Gupta Ji into Sunita",
+      "expected": "app merge · Gupta Ji → Sunita",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Merge Ramesh Sharma into Imran",
+      "expected": "app merge · Ramesh Sharma → Imran",
+      "got": "not_understood"
+     }
+    ],
+    "of": 29
+   },
+   {
+    "tpl": "app.english.19",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 27,
+    "gotTypes": {
+     "not_understood": 27
+    },
+    "examples": [
+     {
+      "sentence": "Rename Ramesh Sharma to Ramesh Khan",
+      "expected": "app rename · Ramesh Sharma · \"Ramesh Khan\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Rename Ramesh Patil to Ramesh More",
+      "expected": "app rename · Ramesh Patil · \"Ramesh More\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Rename Ramesh Sharma to Ramesh Devi",
+      "expected": "app rename · Ramesh Sharma · \"Ramesh Devi\"",
+      "got": "not_understood"
+     }
+    ],
+    "of": 31
+   },
+   {
+    "tpl": "app.english.13",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 20,
+    "gotTypes": {
+     "not_understood": 20
+    },
+    "examples": [
+     {
+      "sentence": "Find Ramesh Patil",
+      "expected": "app search · in khata · \"Ramesh Patil\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "so Find Ramesh Sharma",
+      "expected": "app search · in khata · \"Ramesh Sharma\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Find Gupta Ji",
+      "expected": "app search · in khata · \"Gupta Ji\"",
+      "got": "not_understood"
+     }
+    ],
+    "of": 20
+   },
+   {
+    "tpl": "app.english.15",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 14,
+    "gotTypes": {
+     "not_understood": 11,
+     "ask amount": 3
+    },
+    "examples": [
+     {
+      "sentence": "Find the flour entry",
+      "expected": "app search · in entries · \"flour\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "umm Find the namkeen entry",
+      "expected": "app search · in entries · \"namkeen\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Find the namkeen entry",
+      "expected": "app search · in entries · \"namkeen\"",
+      "got": "not_understood"
+     }
+    ],
+    "of": 14
+   },
+   {
+    "tpl": "app.marathi.10",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 11,
+    "gotTypes": {
+     "not_understood": 11
+    },
+    "examples": [
+     {
+      "sentence": "ऑगस्ट महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 8",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "सप्टेंबर महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 9",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "एप्रिल महिन्याचा रेकॉर्ड दाखवा",
+      "expected": "app month · month 4",
+      "got": "not_understood"
+     }
+    ],
+    "of": 23
+   },
+   {
+    "tpl": "app.english.10",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 9,
+    "gotTypes": {
+     "not_understood": 5,
+     "ask person": 1,
+     "ask amount": 3
+    },
+    "examples": [
+     {
+      "sentence": "Show only expense entries",
+      "expected": "app entries · all · expense",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Show only credit entries",
+      "expected": "app entries · all · credit_given",
+      "got": "ask person · credit_given"
+     },
+     {
+      "sentence": "Show only purchase entries",
+      "expected": "app entries · all · purchase",
+      "got": "ask amount · purchase"
+     }
+    ],
+    "of": 10
+   },
+   {
+    "tpl": "app.english.9",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 8,
+    "gotTypes": {
+     "ask person": 1,
+     "not_understood": 6,
+     "ask amount": 1
+    },
+    "examples": [
+     {
+      "sentence": "Show credit entries",
+      "expected": "app entries · all · credit_given",
+      "got": "ask person · credit_given"
+     },
+     {
+      "sentence": "Show expense entries",
+      "expected": "app entries · all · expense",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "So Show cash drawer entries",
+      "expected": "app entries · all · galla",
+      "got": "not_understood"
+     }
+    ],
+    "of": 9
+   },
+   {
+    "tpl": "app.hindi.34",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 8,
+    "gotTypes": {
+     "not_understood": 8
+    },
+    "examples": [
+     {
+      "sentence": "सुनीता भाभी को रमेश शर्मा में जोड़ों",
+      "expected": "app merge · Sunita → Ramesh Sharma",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "पिंकी दीदी को लक्ष्मी में जोड़ों",
+      "expected": "app merge · Pinky → Lakshmi",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "सुनीता जी को पिंकी में जोड़ों",
+      "expected": "app merge · Sunita → Pinky",
+      "got": "not_understood"
+     }
+    ],
+    "of": 36
+   },
+   {
+    "tpl": "app.english.11",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 5,
+    "gotTypes": {
+     "not_understood": 5
+    },
+    "examples": [
+     {
+      "sentence": "Show entries from this week",
+      "expected": "app entries · week · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Show entries from this month",
+      "expected": "app entries · month · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "Show entries from yesterday",
+      "expected": "app entries · yesterday · all",
+      "got": "not_understood"
+     }
+    ],
+    "of": 5
+   },
+   {
+    "tpl": "app.english.14",
+    "group": "app",
+    "lang": "english",
+    "field": "q",
+    "intent": "app_command",
+    "count": 5,
+    "gotTypes": {
+     "app search": 5
+    },
+    "examples": [
+     {
+      "sentence": "Umm Search for Ramesh Sharma",
+      "expected": "app search · in khata · \"Ramesh Sharma\"",
+      "got": "app search · in entries · \"umm ramesh sharma\""
+     },
+     {
+      "sentence": "Umm Search for Sunita",
+      "expected": "app search · in khata · \"Sunita\"",
+      "got": "app search · in entries · \"umm sunita\""
+     },
+     {
+      "sentence": "Umm Search for Lakshmi",
+      "expected": "app search · in khata · \"Lakshmi\"",
+      "got": "app search · in entries · \"umm lakshmi\""
+     }
+    ],
+    "of": 22
+   },
    {
     "tpl": "customer_delete.hindi.0",
     "group": "customer_delete",
@@ -1665,6 +2117,94 @@
      }
     ],
     "of": 287
+   },
+   {
+    "tpl": "app.marathi.7",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 3,
+    "gotTypes": {
+     "not_understood": 3
+    },
+    "examples": [
+     {
+      "sentence": "या महिन्यातल्या एंट्री दाखवा",
+      "expected": "app entries · month · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "बरं या महिन्यातल्या एंट्री दाखवा",
+      "expected": "app entries · month · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "बरं या महिन्यातल्या एन्ट्री दाखवा",
+      "expected": "app entries · month · all",
+      "got": "not_understood"
+     }
+    ],
+    "of": 3
+   },
+   {
+    "tpl": "app.hindi.46",
+    "group": "app",
+    "lang": "hindi",
+    "field": "name",
+    "intent": "app_command",
+    "count": 3,
+    "gotTypes": {
+     "app shop-add": 3
+    },
+    "examples": [
+     {
+      "sentence": "नई दुकान कृष्णा मेडिकल जोड़ो",
+      "expected": "app shop-add · \"Krishna Medical\"",
+      "got": "app shop-add · \"Krishna Medikal\""
+     },
+     {
+      "sentence": "नई दुकान साई जनरल स्टोर जोड़ो",
+      "expected": "app shop-add · \"Sai General Store\"",
+      "got": "app shop-add · \"Sai Janral Store\""
+     },
+     {
+      "sentence": "नई दूकान साई जनरल स्टोर जोड़ो",
+      "expected": "app shop-add · \"Sai General Store\"",
+      "got": "app shop-add · \"Sai Janral Store\""
+     }
+    ],
+    "of": 14
+   },
+   {
+    "tpl": "app.hindi.46",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 3,
+    "gotTypes": {
+     "ask amount": 2,
+     "not_understood": 1
+    },
+    "examples": [
+     {
+      "sentence": "नई दुकान ओम किराना जोड़ों",
+      "expected": "app shop-add · \"Om Kirana\"",
+      "got": "ask amount · expense"
+     },
+     {
+      "sentence": "नई दुकान कृष्णा मेडिकल जोड़ों",
+      "expected": "app shop-add · \"Krishna Medical\"",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "अरे नई दुकान बालाजी किराना जोड़ों",
+      "expected": "app shop-add · \"Balaji Kirana\"",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 14
    },
    {
     "tpl": "ghar_multi.hinglish.0",
@@ -1979,6 +2519,270 @@
     "of": 175
    },
    {
+    "tpl": "app.hinglish.6",
+    "group": "app",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Bolo screen par jao",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "haan ji bolo screen par jao",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.english.3",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Open the home page",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "umm Open the home page",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.marathi.4",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "आजच्या एंट्री दाखवा",
+      "expected": "app entries · today · all",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "आजच्या एन्ट्री दाखवा",
+      "expected": "app entries · today · all",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.marathi.8",
+    "group": "app",
+    "lang": "marathi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "ask person": 2
+    },
+    "examples": [
+     {
+      "sentence": "फक्त उधारी वाले दाखवा",
+      "expected": "app khata · due",
+      "got": "ask person · credit_given"
+     },
+     {
+      "sentence": "हं फक्त उधारी वाले दाखवा",
+      "expected": "app khata · due",
+      "got": "ask person · credit_given"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hinglish.38",
+    "group": "app",
+    "lang": "hinglish",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "query dues": 2
+    },
+    "examples": [
+     {
+      "sentence": "sabse purana udhaar upar dikhao",
+      "expected": "app khata · sort old",
+      "got": "query dues · today"
+     },
+     {
+      "sentence": "Bhaiya sabse purana udhaar upar dikhao",
+      "expected": "app khata · sort old",
+      "got": "query dues · today"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.36",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "लक्ष्मी आंटी वाली एंट्री यूपीआई कर दो",
+      "expected": "app entry-fix · Lakshmi · upi",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "लक्ष्मी आंटी वाली एन्ट्री यूपीआई कर दो",
+      "expected": "app entry-fix · Lakshmi · upi",
+      "got": "not_understood"
+     }
+    ],
+    "of": 27
+   },
+   {
+    "tpl": "app.hindi.40",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "आखिरी एंट्री लक्ष्मी आंटी के नाम करो",
+      "expected": "app entry-fix · to Lakshmi",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "आखिरी एन्ट्री लक्ष्मी आंटी के नाम करो",
+      "expected": "app entry-fix · to Lakshmi",
+      "got": "not_understood"
+     }
+    ],
+    "of": 25
+   },
+   {
+    "tpl": "app.hindi.47",
+    "group": "app",
+    "lang": "hindi",
+    "field": "name",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "app shop-rename": 2
+    },
+    "examples": [
+     {
+      "sentence": "दुकान का नाम साई जनरल स्टोर रखो",
+      "expected": "app shop-rename · \"Sai General Store\"",
+      "got": "app shop-rename · \"Sai Janral Store\""
+     },
+     {
+      "sentence": "दुकान का नाम कृष्णा मेडिकल रखो",
+      "expected": "app shop-rename · \"Krishna Medical\"",
+      "got": "app shop-rename · \"Krishna Medikal\""
+     }
+    ],
+    "of": 11
+   },
+   {
+    "tpl": "app.english.31",
+    "group": "app",
+    "lang": "english",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "Turn off continuous listening",
+      "expected": "app setting · handsfree off",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "okay Turn off continuous listening",
+      "expected": "app setting · handsfree off",
+      "got": "not_understood"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.60",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "ask amount": 2
+    },
+    "examples": [
+     {
+      "sentence": "सारा डाटा डिलीट कर दो",
+      "expected": "app wipe",
+      "got": "ask amount · expense"
+     },
+     {
+      "sentence": "सारा डाटा डिलीट कर दो।",
+      "expected": "app wipe",
+      "got": "ask amount · expense"
+     }
+    ],
+    "of": 2
+   },
+   {
+    "tpl": "app.hindi.4",
+    "group": "app",
+    "lang": "hindi",
+    "field": "type",
+    "intent": "app_command",
+    "count": 2,
+    "gotTypes": {
+     "not_understood": 2
+    },
+    "examples": [
+     {
+      "sentence": "खून स्क्रीन पर जाओ",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     },
+     {
+      "sentence": "सुनो खून स्क्रीन पर जाओ",
+      "expected": "app screen · home",
+      "got": "not_understood"
+     }
+    ],
+    "of": 4
+   },
+   {
     "tpl": "credit.hinglish.3",
     "group": "credit",
     "lang": "hinglish",
@@ -2262,496 +3066,398 @@
      }
     ],
     "of": 207
-   },
-   {
-    "tpl": "credit.hindi.0",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "इन राम भाई को 240 उधार दिया",
-      "expected": "credit_given · ₹240 · Imran",
-      "got": "credit_given · ₹240 · Ram"
-     }
-    ],
-    "of": 204
-   },
-   {
-    "tpl": "credit.hindi.5",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "इन राम ने 600 का सामान उधार लिया",
-      "expected": "credit_given · ₹600 · Imran",
-      "got": "credit_given · ₹600 · Ram"
-     }
-    ],
-    "of": 206
-   },
-   {
-    "tpl": "credit.hindi.6",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "इन राम भाई का 33 उधार लिखो",
-      "expected": "credit_given · ₹33 · Imran",
-      "got": "credit_given · ₹33 · Ram"
-     }
-    ],
-    "of": 204
-   },
-   {
-    "tpl": "credit.hindi.10",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "पिन की दीदी के खाते में 46 चढ़ा दो",
-      "expected": "credit_given · ₹46 · Pinky",
-      "got": "credit_given · ₹46 · Pin"
-     }
-    ],
-    "of": 207
-   },
-   {
-    "tpl": "credit.hindi.11",
-    "group": "credit",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "लछमी आंटी को 600 रुपए का सामान उधार दिया",
-      "expected": "credit_given · ₹600 · Lakshmi",
-      "got": "credit_given · ₹600 · Lachhmi"
-     }
-    ],
-    "of": 207
-   },
-   {
-    "tpl": "credit.marathi.0",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "पिन कीला 84 उधार दिले",
-      "expected": "credit_given · ₹84 · Pinky",
-      "got": "credit_given · ₹84 · Pin Kila"
-     }
-    ],
-    "of": 205
-   },
-   {
-    "tpl": "credit.marathi.3",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "बरं इन रामला 475 उधारी दिली",
-      "expected": "credit_given · ₹475 · Imran",
-      "got": "credit_given · ₹475 · Ram"
-     }
-    ],
-    "of": 202
-   },
-   {
-    "tpl": "credit.marathi.4",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "Pin kila 650 udhar dile",
-      "expected": "credit_given · ₹650 · Pinky",
-      "got": "credit_given · ₹650 · Pin Kila"
-     }
-    ],
-    "of": 214
-   },
-   {
-    "tpl": "credit.marathi.5",
-    "group": "credit",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "Pin kila 450 udhari dili",
-      "expected": "credit_given · ₹450 · Pinky",
-      "got": "credit_given · ₹450 · Pin Kila"
-     }
-    ],
-    "of": 203
-   },
-   {
-    "tpl": "credit.english.5",
-    "group": "credit",
-    "lang": "english",
-    "field": "person",
-    "intent": "credit_given",
-    "count": 1,
-    "gotTypes": {
-     "credit_given": 1
-    },
-    "examples": [
-     {
-      "sentence": "Put one hundred on Pin ki's khata",
-      "expected": "credit_given · ₹100 · Pinky",
-      "got": "credit_given · ₹100 · Pin"
-     }
-    ],
-    "of": 199
-   },
-   {
-    "tpl": "payment.hinglish.5",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "in Ram ne 3500 ka payment kiya",
-      "expected": "payment_received · ₹3,500 · Imran",
-      "got": "payment_received · ₹3,500 · Ram"
-     }
-    ],
-    "of": 182
-   },
-   {
-    "tpl": "payment.hinglish.5",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki ne 350 ka payment kiya",
-      "expected": "payment_received · ₹350 · Pinky",
-      "got": "expense · ₹350 · Dukaan kharcha"
-     }
-    ],
-    "of": 182
-   },
-   {
-    "tpl": "payment.hinglish.10",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki didi ne 950 online kiye",
-      "expected": "payment_received · ₹950 · Pinky · upi",
-      "got": "expense · ₹950 · upi · Dukaan kharcha"
-     }
-    ],
-    "of": 158
-   },
-   {
-    "tpl": "payment.hinglish.11",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "in Ram ne 2000 online pe bheje",
-      "expected": "payment_received · ₹2,000 · Imran · upi",
-      "got": "payment_received · ₹2,000 · Ram · upi"
-     }
-    ],
-    "of": 167
-   },
-   {
-    "tpl": "payment.hinglish.15",
-    "group": "payment",
-    "lang": "hinglish",
-    "field": "amount",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "toh Salma ne sow chalis rs cash diye",
-      "expected": "payment_received · ₹140 · Salma · cash",
-      "got": "payment_received · ₹40 · Salma · cash"
-     }
-    ],
-    "of": 167
-   },
-   {
-    "tpl": "payment.hindi.1",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "लछमी से 410 मिले",
-      "expected": "payment_received · ₹410 · Lakshmi",
-      "got": "payment_received · ₹410 · Lachhmi"
-     }
-    ],
-    "of": 168
-   },
-   {
-    "tpl": "payment.hindi.2",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "इन राम ने 1,250 जमा किए",
-      "expected": "payment_received · ₹1,250 · Imran",
-      "got": "payment_received · ₹1,250 · Ram"
-     }
-    ],
-    "of": 164
-   },
-   {
-    "tpl": "payment.hindi.3",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "पिन की दीदी का 88 आ गया",
-      "expected": "payment_received · ₹88 · Pinky",
-      "got": "payment_received · ₹88 · Pin"
-     }
-    ],
-    "of": 166
-   },
-   {
-    "tpl": "payment.hindi.6",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "इन राम भाई ने पूरा हिसाब कर दिया इकसठ रुपए",
-      "expected": "payment_received · ₹61 · Imran",
-      "got": "payment_received · ₹61 · Ram"
-     }
-    ],
-    "of": 168
-   },
-   {
-    "tpl": "payment.hindi.8",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "पिन की ने 2500 ऑनलाइन किए",
-      "expected": "payment_received · ₹2,500 · Pinky · upi",
-      "got": "expense · ₹2,500 · upi · Dukaan kharcha"
-     }
-    ],
-    "of": 166
-   },
-   {
-    "tpl": "payment.hindi.9",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "देखो इन राम ने 800 फ़ोन पे से भेजे",
-      "expected": "payment_received · ₹800 · Imran · upi",
-      "got": "payment_received · ₹800 · Ram · upi"
-     }
-    ],
-    "of": 164
-   },
-   {
-    "tpl": "payment.hindi.12",
-    "group": "payment",
-    "lang": "hindi",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "पिन की दीदी ने 2,500 नकद दिए",
-      "expected": "payment_received · ₹2,500 · Pinky · cash",
-      "got": "expense · ₹2,500 · cash · Dukaan kharcha"
-     }
-    ],
-    "of": 160
-   },
-   {
-    "tpl": "payment.marathi.4",
-    "group": "payment",
-    "lang": "marathi",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "अरे लछमीने 890 ऑनलाइन केले",
-      "expected": "payment_received · ₹890 · Lakshmi · upi",
-      "got": "payment_received · ₹890 · Lachhmi · upi"
-     }
-    ],
-    "of": 174
-   },
-   {
-    "tpl": "payment.english.0",
-    "group": "payment",
-    "lang": "english",
-    "field": "intent",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "expense": 1
-    },
-    "examples": [
-     {
-      "sentence": "Pin ki paid ₹3900",
-      "expected": "payment_received · ₹3,900 · Pinky",
-      "got": "expense · ₹3,900 · Dukaan kharcha"
-     }
-    ],
-    "of": 167
-   },
-   {
-    "tpl": "payment.english.1",
-    "group": "payment",
-    "lang": "english",
-    "field": "person",
-    "intent": "payment_received",
-    "count": 1,
-    "gotTypes": {
-     "payment_received": 1
-    },
-    "examples": [
-     {
-      "sentence": "Received 380 from Pin ki",
-      "expected": "payment_received · ₹380 · Pinky",
-      "got": "payment_received · ₹380 · Pin"
-     }
-    ],
-    "of": 172
    }
   ]
  },
- "hybrid": {
+ "appCommands": {
   "gold": {
-   "failuresFlaggedForAI": 0,
-   "correctFlaggedForAI": 4.8,
-   "failuresFlaggedForCloudHearing": 100,
-   "correctFlaggedForCloudHearing": 3.1
+   "khata": {
+    "n": 20,
+    "ok": 19,
+    "pct": 95,
+    "core": 95,
+    "response": 95
+   },
+   "entries": {
+    "n": 15,
+    "ok": 15,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "entry-fix": {
+    "n": 11,
+    "ok": 10,
+    "pct": 90.9,
+    "core": 90.9,
+    "response": 90.9
+   },
+   "search": {
+    "n": 10,
+    "ok": 10,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "rename": {
+    "n": 10,
+    "ok": 9,
+    "pct": 90,
+    "core": 90,
+    "response": 90
+   },
+   "month": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "setting": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "screen": {
+    "n": 6,
+    "ok": 5,
+    "pct": 83.3,
+    "core": 83.3,
+    "response": 83.3
+   },
+   "back": {
+    "n": 6,
+    "ok": 6,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "merge": {
+    "n": 6,
+    "ok": 4,
+    "pct": 66.7,
+    "core": 66.7,
+    "response": 66.7
+   },
+   "wipe": {
+    "n": 5,
+    "ok": 5,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "shop-open": {
+    "n": 4,
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "shop-rename": {
+    "n": 4,
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "book": {
+    "n": 4,
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "answer_query": {
+    "n": 4,
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "save": {
+    "n": 4,
+    "ok": 4,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "restore": {
+    "n": 3,
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "shops": {
+    "n": 3,
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "settings": {
+    "n": 3,
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "help": {
+    "n": 3,
+    "ok": 2,
+    "pct": 66.7,
+    "core": 66.7,
+    "response": 100
+   },
+   "customer_op": {
+    "n": 3,
+    "ok": 3,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "more": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "ask": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "shop-add": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "parchi": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "entry-open": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "pad": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "undo": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "fix_entry": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "not_understood": {
+    "n": 1,
+    "ok": 1,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   }
   },
   "generated": {
-   "failuresFlaggedForAI": 6.7,
+   "rename": {
+    "n": 291,
+    "ok": 234,
+    "pct": 80.4,
+    "core": 80.4,
+    "response": 80.4
+   },
+   "search": {
+    "n": 289,
+    "ok": 247,
+    "pct": 85.5,
+    "core": 88.2,
+    "response": 88.2
+   },
+   "entries": {
+    "n": 220,
+    "ok": 192,
+    "pct": 87.3,
+    "core": 87.3,
+    "response": 87.3
+   },
+   "entry-fix": {
+    "n": 214,
+    "ok": 207,
+    "pct": 96.7,
+    "core": 96.7,
+    "response": 96.7
+   },
+   "merge": {
+    "n": 188,
+    "ok": 150,
+    "pct": 79.8,
+    "core": 79.8,
+    "response": 79.8
+   },
+   "month": {
+    "n": 159,
+    "ok": 147,
+    "pct": 92.5,
+    "core": 92.5,
+    "response": 92.5
+   },
+   "ask": {
+    "n": 79,
+    "ok": 79,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "khata": {
+    "n": 53,
+    "ok": 45,
+    "pct": 84.9,
+    "core": 84.9,
+    "response": 84.9
+   },
+   "shop-add": {
+    "n": 50,
+    "ok": 44,
+    "pct": 88,
+    "core": 88,
+    "response": 94
+   },
+   "setting": {
+    "n": 28,
+    "ok": 23,
+    "pct": 82.1,
+    "core": 82.1,
+    "response": 82.1
+   },
+   "shop-rename": {
+    "n": 26,
+    "ok": 24,
+    "pct": 92.3,
+    "core": 92.3,
+    "response": 100
+   },
+   "back": {
+    "n": 19,
+    "ok": 18,
+    "pct": 94.7,
+    "core": 94.7,
+    "response": 94.7
+   },
+   "screen": {
+    "n": 17,
+    "ok": 10,
+    "pct": 58.8,
+    "core": 58.8,
+    "response": 58.8
+   },
+   "restore": {
+    "n": 12,
+    "ok": 11,
+    "pct": 91.7,
+    "core": 91.7,
+    "response": 91.7
+   },
+   "wipe": {
+    "n": 11,
+    "ok": 9,
+    "pct": 81.8,
+    "core": 81.8,
+    "response": 81.8
+   },
+   "shops": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "book": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "shop-open": {
+    "n": 7,
+    "ok": 7,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "help": {
+    "n": 7,
+    "ok": 7,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "more": {
+    "n": 6,
+    "ok": 5,
+    "pct": 83.3,
+    "core": 83.3,
+    "response": 83.3
+   },
+   "settings": {
+    "n": 6,
+    "ok": 6,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "entry-open": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   },
+   "pad": {
+    "n": 2,
+    "ok": 2,
+    "pct": 100,
+    "core": 100,
+    "response": 100
+   }
+  }
+ },
+ "hybrid": {
+  "gold": {
+   "failuresFlaggedForAI": 50,
+   "correctFlaggedForAI": 3.7,
+   "failuresFlaggedForCloudHearing": 80,
+   "correctFlaggedForCloudHearing": 2.5
+  },
+  "generated": {
+   "failuresFlaggedForAI": 61.3,
    "correctFlaggedForAI": 3.9,
-   "failuresFlaggedForCloudHearing": 47.9,
-   "correctFlaggedForCloudHearing": 4.3
+   "failuresFlaggedForCloudHearing": 72.3,
+   "correctFlaggedForCloudHearing": 4.2
   }
  }
 }

@@ -1,9 +1,13 @@
 // Bolo app: the voice loop (speak -> read back -> "Sahi hai?" -> haan/nahi),
 // follow-up questions, the button fallback, and the khata / record screens.
-import { parse, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
+import { parse, transliterate, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice } from './speech.js';
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
+// localStorage on the website, SQLite on the phone in the Android app (see storage.js).
+import { storage } from './storage.js';
+import { plugin } from './native.js';
+import { readCommand, withOpenCustomer } from './commands.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
 // <meta name="bolo-api" content="https://my-bolo-server.example/">. Empty = same server.
@@ -18,12 +22,12 @@ const opt = { short: () => pref('bolo.short', '1') === '1', auto: () => pref('bo
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Several shops can live on one phone; each has its own khata.
-const shops = createShops(globalThis.localStorage);
-const store = createStore(globalThis.localStorage, shops.keyOf(shops.active()));
-const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
-const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+const shops = createShops(storage);
+const store = createStore(storage, shops.keyOf(shops.active()));
+const pref = (k, d) => { try { return storage.getItem(k) || d; } catch { return d; } };
+const setPref = (k, v) => { try { storage.setItem(k, v); } catch { /* private mode */ } };
 
-const ui = { book: pref('bolo.book', 'dukaan'), lang: pref('bolo.lang', 'hi-IN'), tab: null };
+const ui = { book: pref('bolo.book', 'dukaan'), lang: pref('bolo.lang', 'hi-IN'), tab: 'home' };
 let ai = { available: false, model: null, stt: false, tts: false };
 let pending = null; // entry waiting for "Sahi hai?"
 let ask = null; // follow-up question waiting for an answer
@@ -83,6 +87,89 @@ function setHandsFree(on, msg) {
   else { listening?.abort(); if (msg) { lastViaVoice = false; say(msg); } }
 }
 
+/* ------------------------------ what was heard, open to correction ------------------------------ */
+// The sentence Bolo acted on stays above the card until it is saved. Tap it, fix the wrong word, and it is
+// read again as if said that way. The recognizer's other guesses are offered too: often one of them is right.
+let heard = null; // { text, alts, logId, edit }
+function setHeard(text, alts = [], logId = null) {
+  heard = text ? { text, alts: [...new Set(alts)].filter((a) => a && a !== text).slice(0, 3), logId, edit: false } : null;
+  renderHeard();
+}
+function renderHeard() {
+  const el = $('#heard');
+  el.classList.toggle('hidden', !heard);
+  document.body.classList.toggle('has-heard', !!heard);
+  if (!heard) { el.innerHTML = ''; return; }
+  el.innerHTML = heard.edit
+    ? `<form data-form="heard"><label for="heardIn">Galat shabd theek kijiye</label><textarea id="heardIn" rows="2" enterkeyhint="done" autocomplete="off">${esc(heard.text)}</textarea>` +
+      (heard.alts.length ? `<div class="alts"><small>Ya aapne yeh bola?</small>${heard.alts.map((a, i) => `<button type="button" class="chip" data-act="heard-alt" data-i="${i}">${esc(a)}</button>`).join('')}</div>` : '') +
+      '<div class="actions"><button class="btn yes">✓ Theek hai</button><button type="button" class="btn no" data-act="heard-close">Rehne do</button></div></form>'
+    : `<button type="button" class="heardrow" data-act="heard-edit"><span><small>Maine suna</small>“${esc(heard.text)}”</span><b>✏️ Theek karo</b></button>`;
+}
+/** Stop talking, listening and any auto-save: the shopkeeper is correcting something by hand. */
+function holdForEdit() { clearAuto(); $('#card .autonote')?.remove(); stopSpeaking(); listening?.abort(); }
+function editHeard() {
+  if (!heard) return;
+  holdForEdit();
+  heard.edit = true;
+  renderHeard();
+  const box = $('#heardIn');
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+/** Read the corrected sentence from the start. Nothing from the wrong reading is kept. */
+function resubmit(text) {
+  const v = String(text || '').trim();
+  if (!v) return;
+  if (heard?.logId) {
+    const log = heardLog(), x = log.find((h) => h.id === heard.logId);
+    if (x) { x.fixed = v; try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ } }
+  }
+  holdForEdit();
+  pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
+  renderCard(null);
+  lastViaVoice = false;
+  return handleCommand(v);
+}
+/** The amount or the name on the card, tapped: a box in its place. */
+function editField(field) {
+  const e = pending;
+  if (!e) return;
+  holdForEdit();
+  const at = $(`#card [data-act="edit-${field}"]`);
+  const value = field === 'amount' ? e.amount : field === 'phone' ? e.phone : e.person?.name || '';
+  at.outerHTML = `<form class="inline" data-form="pend-${field}"><input ${field === 'person' ? 'list="custNames" maxlength="40"' : 'inputmode="decimal"'} value="${esc(value)}" autocomplete="off" aria-label="${{ amount: 'Rakam', person: 'Naam', phone: 'Mobile number' }[field]}"><button class="btn yes">OK</button></form>` +
+    (field === 'person' ? `<datalist id="custNames">${store.customers().map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>` : '');
+  const box = $(`#card [data-form="pend-${field}"] input`);
+  box.focus(); box.select();
+}
+function saveField(field, value) {
+  const e = pending;
+  if (!e) return;
+  lastViaVoice = false;
+  if (e.kind === 'customer') {
+    if (field === 'phone') {
+      const ph = normalizePhone(value);
+      if (!ph) return toast(CUST_ERR.phone());
+      e.phone = ph;
+    } else e.person = { ...e.person, name: value.trim() };
+    renderCustomerConfirm();
+    return say(customerReadback(e), { listen: true });
+  }
+  if (field === 'amount') {
+    const a = readAmount(value);
+    if (!(a > 0)) return toast('Sahi rakam likhiye.');
+    e.amount = a; e.bigOk = true;
+    if (e.splits) { e.splits = null; e.mode = 'cash'; }
+    if (e.items?.length === 1) e.items[0].amount = a;
+  } else {
+    const p = resolvePersonName(value, store.customers());
+    if (!p) return toast('Naam likhiye.');
+    if (p.ambiguous) { e.person = null; e.candidates = p.candidates; } else { e.person = p; e.candidates = null; }
+  }
+  route(e);
+}
+
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
 
 /* ------------------------------ input ------------------------------ */
@@ -109,7 +196,7 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
 /** Send recorded audio to cloud speech-to-text (within the daily cap). Returns text or null. */
 async function cloudHear(recording) {
   if (!ai.stt || !recording?.voiced) return null;
-  if (!takeCloudCredit(localStorage, 'stt', CLOUD_STT_PER_DAY).ok) return null;
+  if (!takeCloudCredit(storage, 'stt', CLOUD_STT_PER_DAY).ok) return null;
   setBusy(true, 'Dhyan se sun raha hoon…');
   const t = await cloudTranscribe(apiUrl('api/stt'), recording, { lang: ui.lang, names: store.customers().map((c) => c.name) });
   setBusy(false);
@@ -117,6 +204,14 @@ async function cloudHear(recording) {
 }
 
 async function handleCommand(text, alts = [], recording = null, source = null) {
+  // With a customer's page open, "iska naam badlo" / "isko 500 udhaar" means that customer.
+  if (cust?.id && store.customer(cust.id)) {
+    const { name } = store.customer(cust.id);
+    text = withOpenCustomer(text, name); alts = alts.map((a) => withOpenCustomer(a, name));
+  }
+  setHeard(text, alts);
+  const cmd = readCommand(text, commandCtx());
+  if (cmd) return runCommand(cmd);
   let r = parse(text, ctx());
   let best = text;
   // Chrome gives several readings of what it heard; keep the one the parser understands best.
@@ -124,18 +219,22 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   for (const a of alts) {
     if (a === text) continue;
     const r2 = parse(a, ctx());
-    if (score(r2) > score(r) + 0.04) { r = r2; best = a; showLive(a); }
+    if (score(r2) > score(r) + 0.04) { r = r2; best = a; showLive(a); setHeard(a, [text, ...alts]); }
+  }
+  // The first guess was not a money sentence: another guess may be an app command ("khata kholo" heard as "khata khola").
+  if (r.intent === 'unclear') {
+    for (const a of alts) { const c = readCommand(a, commandCtx()); if (c) { showLive(a); setHeard(a, [text, ...alts]); return runCommand(c); } }
   }
   source ||= lastViaVoice ? 'chrome' : 'typed';
   // Hybrid: only when Chrome's reading looks wrong, the same audio goes to cloud speech-to-text.
-  if (lastViaVoice && needsCloud(r, { customers: store.customers(), stats: cloudStats(localStorage) })) {
+  if (lastViaVoice && needsCloud(r, { customers: store.customers(), stats: cloudStats(storage) })) {
     if (recording) {
       const ct = await cloudHear(recording);
       if (ct) {
         const r2 = parse(ct, ctx());
         const won = score(r2) > score(r);
-        recordCloudResult(localStorage, won);
-        if (won) { r = r2; best = ct; source = 'cloud'; showLive(ct); }
+        recordCloudResult(storage, won);
+        if (won) { r = r2; best = ct; source = 'cloud'; showLive(ct); setHeard(ct, [text, ...alts]); }
       }
     } else if (source === 'chrome' && ai.stt && canRecord() && !hearAgainUsed) {
       // This phone can't record while Chrome listens: ask once to repeat, and send that to the cloud.
@@ -145,13 +244,13 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
     }
   }
   hearAgainUsed = false;
-  if (lastViaVoice) r.logId = logHeard(best, alts, r, source);
+  if (lastViaVoice) { r.logId = logHeard(best, alts, r, source); if (heard) heard.logId = r.logId; }
   // Several entries in one breath: "Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha".
   const many = splitEntries(best, ctx());
   if (many) return startMany(many.map((x) => ({ ...x.result, logId: r.logId })));
   // Spoken input is messier than typed, so it goes to the AI sooner.
   // AI only when the offline parser can't build the entry itself (most sentences never reach it).
-  if (needsAI(r) && ai.available && takeCloudCredit(localStorage, 'ai', AI_PER_DAY).ok) {
+  if (needsAI(r) && ai.available && takeCloudCredit(storage, 'ai', AI_PER_DAY).ok) {
     setBusy(true);
     const a = await aiParse(best);
     setBusy(false);
@@ -181,6 +280,7 @@ function route(r) {
   if (r.intent === 'undo') return doUndo();
   if (r.intent === 'query') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : answerQuery(r);
   if (r.intent === 'remind') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doRemind(r);
+  if (r.intent === 'parchi') return r.candidates?.length ? askQuestion(r, needQuestion(r)) : doParchi(r);
   if (r.intent === 'cash_count') return doCashCount(r);
   if (r.intent === 'opening') return doOpening(r.amount);
   if (r.intent === 'backup') return showBackup();
@@ -194,12 +294,11 @@ function route(r) {
 
 function notUnderstood() {
   failures++;
-  renderCard(null);
-  if (failures >= 2) {
-    openPad();
-    return say('Samajh nahi aaya. Button se likh dijiye, ya phir se boliye.');
-  }
-  return say(ui.book === 'ghar' ? 'Samajh nahi aaya. Aise boliye: momos pe 200 kharch kiye.' : 'Samajh nahi aaya. Aise boliye: Ramesh ko 500 udhaar diya.');
+  // The sentence is open for correction right away; the button screen is one tap below it.
+  renderCard('<p class="say">Samajh nahi aaya. Upar galat shabd theek kijiye, ya phir se boliye.</p><button class="linkbtn" data-act="pad">🔢 Button se likhiye</button>');
+  if (heard) { heard.edit = true; renderHeard(); }
+  return say(failures >= 2 ? 'Samajh nahi aaya. Likh kar theek kar dijiye, ya button se likhiye.'
+    : ui.book === 'ghar' ? 'Samajh nahi aaya. Aise boliye: momos pe 200 kharch kiye.' : 'Samajh nahi aaya. Aise boliye: Ramesh ko 500 udhaar diya.');
 }
 
 /* ------------------------------ follow-up questions ------------------------------ */
@@ -238,6 +337,17 @@ function applyAnswer(i, text) {
 }
 
 function handleAnswer(text, optionIndex = null) {
+  // A new command while Bolo waits for an answer ("khata kholo") is a change of mind, not an answer.
+  const cmd = optionIndex == null && readCommand(text, commandCtx());
+  if (cmd) return runCommand(cmd);
+  if (ask.q.take && (optionIndex != null || yesNo(text).answer !== 'no')) {
+    const { q } = ask;
+    ask = null;
+    if (q.take(text, optionIndex)) return;
+    ask = { entry: { amount: null }, q, tries: 1 };
+    renderAsk();
+    return say(`Samjha nahi. ${q.text}`, { listen: true });
+  }
   if (optionIndex == null && yesNo(text).answer === 'no' && ask.q.type !== 'direction') { cancelAll('Theek hai, chhod diya.'); return; }
   const ok = applyAnswer(optionIndex, text);
   if (!ok) {
@@ -250,8 +360,9 @@ function handleAnswer(text, optionIndex = null) {
   route(entry);
 }
 
-function cancelAll(msg) {
+function cancelAll(msg, { keepHeard = false } = {}) {
   clearAuto();
+  if (!keepHeard) setHeard(null); // after a "nahi" it stays, so the mistake can be fixed instead of said again
   pending = null; ask = null; phoneAsk = null; queue = [];
   renderCard(null);
   if (msg) say(msg);
@@ -409,20 +520,28 @@ function applyFix(e, text) {
   return changed;
 }
 
+const NOT_WRITTEN = 'Theek hai, nahi likha. Upar theek kijiye, ya phir se boliye.';
+const WANTS_EDIT = /^\s*((isko|ise|इसको|इसे)\s+)?(edit|badlo|badal do|sudharo|theek karo|thik karo|एडिट|बदलो|बदल दो|सुधारो|ठीक करो)(\s+(karo|kar do|करो|कर दो))?\s*[.!]?\s*$/i;
 function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
-  if (pending.kind === 'customer' || pending.kind === 'fix' || pending.kind === 'multi') {
-    if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.');
+  if (WANTS_EDIT.test(text)) { editHeard(); return say('Galat shabd theek kijiye.'); }
+  if (pending.kind === 'customer' || pending.kind === 'fix' || pending.kind === 'multi' || pending.kind === 'app') {
+    if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.', { keepHeard: true });
     pending = null;
     return handleCommand(text);
   }
   if (yn.answer === 'no') {
     if (yn.rest && applyFix(pending, yn.rest)) return route(pending);
-    cancelAll('Theek hai, nahi likha. Phir se boliye.');
+    cancelAll(NOT_WRITTEN, { keepHeard: true });
     return;
   }
-  if (applyFix(pending, text)) return route(pending);
+  const cmd = readCommand(text, commandCtx()); // "Sunita ko dhoondo" must not turn this entry into Sunita's
+  if (cmd) return runCommand(cmd);
+  if (applyFix(pending, text)) {
+    if (text.trim().split(/\s+/).length > 3) setHeard(text); // a whole new sentence, not just "600"
+    return route(pending);
+  }
   pending = null;
   return handleCommand(text);
 }
@@ -430,8 +549,10 @@ function handleConfirmReply(text) {
 function commit() {
   if (!pending) return;
   clearAuto();
+  setHeard(null); // saved: from here the entry itself is what gets changed
   if (pending.kind === 'customer') return commitCustomer();
   if (pending.kind === 'fix') return commitFix();
+  if (pending.kind === 'app') return commitApp();
   if (pending.kind === 'multi') { commitMany().then(nextInQueue); return; }
   labelHeard(pending);
   const e = store.add(pending);
@@ -500,6 +621,230 @@ function chime() {
   if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(40);
 }
 
+/* ------------------------------ running the app by voice (commands.js) ------------------------------ */
+const commandCtx = () => ({ customers: store.customers(), shops: shops.list(), book: ui.book, tab: ui.tab });
+
+/** Yes/no before a change: the same card and the same "haan" as an entry. run() makes the change and returns what to say. */
+function confirmApp({ badge, text, run, yes = '✓ Haan', body = '' }) {
+  ask = null; phoneAsk = null;
+  pending = { kind: 'app', run };
+  renderCard(`<div class="card-head"><span class="badge info">${badge}</span><button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>` +
+    `<p class="q">${esc(text)}</p>${body}` +
+    `<div class="actions"><button class="btn yes" data-act="yes">${yes}</button><button class="btn no" data-act="no">✗ Nahi</button></div>`);
+  say(text.replace(/₹/g, ''), { listen: true });
+}
+function commitApp() {
+  const { run } = pending;
+  pending = null;
+  failures = 0;
+  renderCard(null);
+  const said = run();
+  renderAll();
+  if (said) { toast(said); say(said); }
+}
+/** A question answered by voice or a tap. take(text, optionIndex) returns false when the answer made no sense. */
+function askApp(text, options, take) { askQuestion({ amount: null }, { type: options ? 'app-choose' : 'app-text', text, options, take }); }
+/** Carry on with the one customer meant, asking "Kaunse Ramesh?" if there are several. */
+function oneCustomer(list, next) {
+  if (list.length === 1) return next(list[0]);
+  const first = list[0].name.split(' ')[0];
+  return askApp(`Kaunse ${first}? ${list.map((c) => c.name.split(' ').slice(1).join(' ') || c.name).join(' ya ')}?`, list.map((c) => c.name),
+    (t, i) => { const k = i ?? matchOption(t, list.map((c) => c.name)); if (k < 0) return false; next(list[k]); return true; });
+}
+function closeSheets() { closeEntry(); closeCust(); closePad(); closeShops(); }
+/** Open WhatsApp. From a voice "haan" a browser may block the new tab; then the button does it. */
+function openWhatsApp(url) {
+  if (isNative()) { location.href = url; return true; }
+  return !!window.open(url, '_blank', 'noopener');
+}
+const SETTINGS = {
+  short: ['Chhote jawab', (on) => { setPref('bolo.short', on ? '1' : '0'); $('#optShort').checked = on; }],
+  auto: ['Apne aap save', (on) => { setPref('bolo.auto', on ? '1' : '0'); $('#optAuto').checked = on; }],
+};
+const HELP = [
+  ['🎙️ Hisaab', ['Ramesh ko 500 udhaar diya', 'Aaj 4500 ki bikri', 'Last wala hata do']],
+  ['📱 Screen', ['Khata kholo', 'Kal ki entry dikhao', 'Pichle mahine ka record dikhao', 'Wapas jao']],
+  ['🔍 Dhoondna', ['Sunita ko dhoondo', 'Sirf baaki wale dikhao', 'Purana baaki pehle dikhao']],
+  ['👤 Grahak', ['Naya grahak Raju', 'Imran ka naam Imran Khan karo', 'Rames ko Ramesh Patil mein jodo']],
+  ['🧾 Entry theek karna', ['Last entry UPI kar do', 'Last entry Imran ke naam karo', 'Hatai hui entry wapas lao']],
+  ['⚙️ Aur', ['Imran ko parchi bhejo', 'Dukaan badlo', 'Ghar ka khata kholo', 'Lagataar sunna chalu karo']],
+];
+
+function runCommand(c) {
+  // A screen that opened needs no correcting; a change waiting for "haan", or a "nahi mila", does.
+  queueMicrotask(() => { if (!pending && !ask && $('#card').classList.contains('hidden')) setHeard(null); });
+  stopSpeaking();
+  clearAuto();
+  // "Wapas jao" with the button pad open closes the pad; any other command replaces it.
+  if (c.do !== 'back') closePad();
+  pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
+  renderCard(null);
+  const go = (tab, text) => { closeSheets(); setTab(tab); return say(text); };
+  const none = (text) => { showInfo('🔍', text); return say(text); };
+  switch (c.do) {
+    case 'help':
+      closeSheets(); setTab('home');
+      showInfo('💡', 'Aise boliye:', HELP.map(([h, list]) => `<h4>${h}</h4>${list.map((x) => `<p class="muted">“${esc(x)}”</p>`).join('')}`).join(''));
+      return say('Hisaab likhna, screen kholna, dhoondna, naam badalna, sab bolkar ho jata hai. Kuch udaharan screen par hain.');
+    case 'wipe': return none('Poora khata mitana bolkar nahi hota, taaki galti se na mite. Neeche ka button dabaiye.');
+    case 'back': return say(globalThis.boloBack() ? 'Theek hai.' : 'Aap pehle se Bolo screen par hain.');
+    case 'screen': {
+      if (!tabsFor(ui.book).some(([k]) => k === c.tab)) return none('Yeh screen is khate mein nahi hai.');
+      return go(c.tab, c.tab === 'home' ? 'Boliye.' : 'Khol diya.');
+    }
+    case 'book':
+      if (ui.book !== c.book) { closeSheets(); setTab('home'); setBook(c.book); }
+      return say(c.book === 'ghar' ? 'Ghar ka khata khul gaya.' : 'Dukaan ka khata khul gaya.');
+    case 'khata': {
+      if (ui.book !== 'dukaan') setBook('dukaan');
+      Object.assign(view.khata, { q: '', show: c.show || 'all', sort: c.sort || view.khata.sort, limit: PAGE });
+      const rows = khataRows(), n = { all: rows, due: rows.filter((x) => x.balance > 0), adv: rows.filter((x) => x.balance < 0), clear: rows.filter((x) => x.balance === 0) }[view.khata.show].length;
+      return go('khata', c.sort ? 'Theek hai, lagaa diya.' : `${n} ${{ all: 'grahak', due: 'logon ka baaki hai', adv: 'logon ka advance jama hai', clear: 'logon ka hisaab saaf hai' }[view.khata.show]}.`);
+    }
+    case 'entries': {
+      const kind = KINDS[ui.book].some(([k]) => k === c.kind) ? c.kind : 'all';
+      Object.assign(view.entries, { q: '', period: c.period || 'all', kind: kind || 'all', limit: PAGE });
+      const n = entriesShown().length;
+      return go('entries', n ? `${n} entry mili.` : 'Is samay ki koi entry nahi.');
+    }
+    case 'search': {
+      const where = ui.book === 'dukaan' ? c.where : 'entries';
+      Object.assign(view[where], where === 'khata' ? { q: c.q, show: 'all', limit: PAGE } : { q: c.q, period: 'all', kind: 'all', limit: PAGE });
+      const n = where === 'khata' ? khataRows().filter((x) => found(c.q, x.name, x.phone)).length : entriesShown().length;
+      return go(where, !c.q ? 'Kya dhoondna hai?' : n ? `${n} ${where === 'khata' ? 'grahak mila' : 'entry mili'}.` : 'Kuch nahi mila.');
+    }
+    case 'more': {
+      const v = view[ui.tab];
+      const total = ui.tab === 'khata' ? khataRows().length : ui.tab === 'entries' ? entriesShown().length : 0;
+      if (!v?.limit || v.limit >= total) return say('Bas itna hi hai.');
+      v.limit += PAGE; fillList();
+      return say('Aur dikha diye.');
+    }
+    case 'month': {
+      if (ui.book !== 'dukaan') setBook('dukaan');
+      let m = view.report.month;
+      if (c.step) m = { last: -1, prev: m - 1, next: m + 1 }[c.step];
+      else { m = c.month - new Date().getMonth(); if (m > 0) m -= 12; } // the latest November that has begun
+      if (m > 0) return say('Yeh mahina abhi aaya nahi hai.');
+      view.report.month = m;
+      const at = new Date(); at.setDate(1); at.setMonth(at.getMonth() + m);
+      const t = store.monthReport(at.getTime()).totals;
+      return go('report', `${at.toLocaleString('en-IN', { month: 'long' })}: bikri ${R(t.sale)}, bachat ${R(t.sale - t.purchase - t.expense)}.`);
+    }
+    case 'setting':
+      if (c.key === 'handsfree') return setHandsFree(c.on, c.on ? undefined : 'Lagataar sunna band.');
+      SETTINGS[c.key][1](c.on);
+      return say(`${SETTINGS[c.key][0]} ${c.on ? 'chalu' : 'band'}.`);
+    case 'settings': closeSheets(); setTab('home'); $('#optShort').closest('section').scrollIntoView({ behavior: 'smooth' }); return say('Settings yahan hain.');
+    case 'pad': closeSheets(); return openPad();
+    case 'restore': {
+      const t = store.state.trash?.[0];
+      if (!t) return none('Wapas lane ke liye koi hatai hui entry nahi hai.');
+      return confirmApp({ badge: '↩ Wapas lana', text: `${t.personName ? `${t.personName} ki ` : ''}${R(t.amount)} rupaye ki ${NOUN[t.intent]} entry wapas laoon?`,
+        run: () => (store.restoreEntry(t.id).error ? 'Yeh entry nahi mili.' : 'Entry wapas aa gayi.') });
+    }
+    case 'entry-open': {
+      const e = store.findEntries({ book: ui.book })[0];
+      if (!e) return none('Abhi koi entry nahi hai.');
+      openEntry(e.id);
+      return say(`${LABEL[e.intent]}, ${R(e.amount)} rupaye.`);
+    }
+    case 'entry-fix': return c.whose.length ? oneCustomer(c.whose, (p) => entryFix(c, p)) : entryFix(c, null);
+    case 'rename': return oneCustomer(c.who, (p) => {
+      const ready = (name) => confirmApp({ badge: '✏️ Naam badalna', text: `${p.name} ka naam ${name} kar doon?`, run: () => {
+        const r = store.updateCustomer(p.id, { name });
+        return r.error ? custError(r) : `Naam badal diya: ${r.customer.name}.`;
+      } });
+      if (c.name) return ready(c.name);
+      return askApp(`${p.name} ka naya naam boliye.`, null, (t) => {
+        const name = resolvePersonName(t, [])?.name;
+        if (!name) return false;
+        ready(name); return true;
+      });
+    });
+    case 'merge': return oneCustomer(c.from, (from) => oneCustomer(c.into.filter((x) => x.id !== from.id).length ? c.into.filter((x) => x.id !== from.id) : c.into, (into) => {
+      if (from.id === into.id) return none('Dono naam ek hi grahak ke hain.');
+      const bal = store.balance(from.id) + store.balance(into.id);
+      return confirmApp({ badge: '🔀 Grahak jodna', text: `${from.name} ki ${store.entriesOf(from.id).length} entries ${into.name} mein chali jayengi, aur ${from.name} naam hat jayega. Yeh wapas nahi hoga. Sahi hai?`,
+        body: `<p class="muted">Baad mein ${esc(into.name)}: ${balanceText(bal)}</p>`, yes: '🔀 Haan, jodo',
+        run: () => { const r = store.mergeCustomers(from.id, into.id); return r.error ? custError(r) : `${r.moved} entries ${r.customer.name} mein jod di.`; } });
+    }));
+    case 'shops': {
+      const others = shops.list().filter((s) => !s.active), names = others.map((s) => s.name);
+      if (!others.length) { openShops(); return say('Abhi ek hi dukaan hai. Nayi ke liye boliye: nayi dukaan, phir naam.'); }
+      return askApp(`Kaunsi dukaan? ${names.join(', ')}?`, names, (t, i) => {
+        const k = i ?? matchOption(t, names);
+        if (k < 0) return false;
+        switchShop(others[k].id); return true;
+      });
+    }
+    case 'shop-open': return c.id === shops.active() ? say(`${c.name} pehle se khuli hai.`)
+      : confirmApp({ badge: '🏪 Dukaan', text: `${c.name} kholoon?`, run: () => { switchShop(c.id); return null; } });
+    case 'shop-add': {
+      if (!c.name) { openShops('add'); return say('Nayi dukaan ka naam likhiye.'); }
+      return confirmApp({ badge: '🏪 Nayi dukaan', text: `Nayi dukaan ${c.name} banaoon? Uska khata khaali shuru hoga.`, run: () => {
+        const r = shops.add(c.name);
+        if (r.error) return SHOP_ERR[r.error];
+        switchShop(r.shop.id);
+        return null;
+      } });
+    }
+    case 'shop-rename': {
+      if (!c.name) { openShops('rename', shops.active()); return say('Naya naam likhiye.'); }
+      return confirmApp({ badge: '🏪 Dukaan ka naam', text: `Dukaan ka naam ${c.name} kar doon?`, run: () => {
+        const r = shops.rename(shops.active(), c.name);
+        if (r.error) return SHOP_ERR[r.error];
+        store.setShopName(r.shop.name);
+        return `Dukaan ka naam ab ${r.shop.name} hai.`;
+      } });
+    }
+    default: return notUnderstood();
+  }
+}
+
+/** "Last entry UPI kar do", "Sunita wali entry Imran ke naam karo": how an entry was filed, not its amount. */
+function entryFix(c, person) {
+  const e = (ent && c.last && store.entry(ent.id)) || store.findEntries({ personId: person?.id || null, book: ui.book })[0];
+  const say1 = (t) => { showInfo('🔍', t); return say(t); };
+  if (!e) return say1('Koi entry nahi mili.');
+  const what = `${e.personId ? `${store.customer(e.personId)?.name} ki ` : ''}${R(e.amount)} rupaye ki ${NOUN[e.intent]} entry`;
+  const save = (patch, text) => confirmApp({ badge: '✏️ Entry badalna', text, body: `<div class="fixrow">${entryRow(e)}</div>`, run: () => {
+    const r = store.updateEntry(e.id, patch);
+    return r.error ? 'Yeh badlaav nahi ho saka.' : `Badal diya: ${describe(r.entry)}.`;
+  } });
+  if (c.mode) {
+    if (e.intent === 'credit_given' || GALLA_ONLY.includes(e.intent)) return say1('Is entry mein cash ya UPI nahi hota.');
+    return save({ mode: c.mode }, `${what} ko ${c.mode === 'upi' ? 'UPI' : 'cash'} kar doon?`);
+  }
+  if (c.to) {
+    if (e.intent !== 'credit_given' && e.intent !== 'payment_received') return say1('Is entry mein grahak ka naam nahi hota.');
+    return oneCustomer(c.to, (p) => save({ personId: p.id }, `${what} ko ${p.name} ke naam kar doon?`));
+  }
+  const needs = c.intent === 'credit_given' || c.intent === 'payment_received';
+  if (needs && !e.personId) return say1('Is entry mein grahak ka naam nahi hai. Entry hata kar naam ke saath phir se boliye.');
+  if (ui.book === 'ghar' && !['expense', 'income', 'credit_given', 'payment_received'].includes(c.intent)) return say1('Ghar ke khate mein yeh nahi hota.');
+  return save({ intent: c.intent, ...(needs ? {} : { personId: null }) }, `${what} ko ${NOUN[c.intent]} kar doon?`);
+}
+
+/** Keep the mic and the card within reach: on a list or over a sheet they sit in the dock at the bottom. */
+let dockTimer;
+function dock() {
+  const away = ui.tab !== 'home' || ['cust', 'entry', 'shops'].some((id) => !$(`#${id}`).classList.contains('hidden'));
+  const on = away && $('#pad').classList.contains('hidden');
+  $('#dock').classList.toggle('hidden', !on);
+  document.body.classList.toggle('docked', on);
+  const c = $('#card');
+  if (on && c.parentElement.id !== 'dockCard') $('#dockCard').append($('#heard'), c);
+  if (!on && c.parentElement.id === 'dockCard') $('#home .backup').before($('#heard'), c);
+}
+function dockSays(text) {
+  const t = $('#dockText');
+  t.textContent = text;
+  t.classList.toggle('hidden', !text);
+  clearTimeout(dockTimer);
+  dockTimer = setTimeout(() => { if (listening) return dockSays(t.textContent); t.classList.add('hidden'); }, 6000);
+}
+
 /* ------------------------------ customers by voice ------------------------------ */
 const fmtPhone = (p) => (p ? `${p.slice(0, 5)} ${p.slice(5)}` : '');
 const sayDigits = (p) => p.split('').join(' ');
@@ -558,8 +903,8 @@ function renderCustomerConfirm() {
   const bal = c.person.id ? `<small>${balanceText(store.balance(c.person.id))}</small>` : '';
   renderCard(`<div class="card-head"><span class="badge ${c.op === 'delete' ? 'expense' : 'info'}">${badge}</span>` +
     '<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>' +
-    `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>` +
-    (c.phone ? `<div class="amount sm">📞 ${fmtPhone(c.phone)}</div>` : '') +
+    (c.op === 'add' ? `<div class="who"><button type="button" class="editable" data-act="edit-person" aria-label="Naam badlo">👤 ${esc(c.person.name)} <i>✏️</i></button> ${bal}</div>` : `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>`) +
+    (c.phone ? `<button type="button" class="amount sm editable" data-act="edit-phone" aria-label="Number badlo">📞 ${fmtPhone(c.phone)} <i>✏️</i></button>` : '') +
     `<p class="say">${esc(customerReadback(c, false))}</p>` +
     '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
 }
@@ -577,7 +922,6 @@ function commitCustomer() {
   failures = 0;
   const name = r.customer.name;
   if (c.op === 'delete') { toast(`🗑️ ${name} ko khate se hata diya`); return say(`${name} ko hata diya.`); }
-  setTab('khata');
   if (c.op === 'add') { toast(`✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${name}`); return say(`${name} khate mein jud gaye.`); }
   toast(`✓ ${name} ka number save: ${fmtPhone(r.customer.phone)}`);
   return say(`${name} ka number save ho gaya.`);
@@ -715,6 +1059,7 @@ function onCustClick(ev) {
 /* ------------------------------ commands ------------------------------ */
 function doUndo() {
   pending = null; ask = null;
+  setHeard(null);
   const e = store.undo();
   renderAll();
   if (!e) { showInfo('↩', 'Hatane ke liye koi nayi entry nahi hai.'); return say('Hatane ke liye koi nayi entry nahi hai.'); }
@@ -761,19 +1106,23 @@ function parchiButton(e) {
 
 /* ------------------------------ customer mobile numbers ------------------------------ */
 const ASKED_KEY = 'bolo.askedPhone';
-const canPickContact = () => 'contacts' in navigator && 'ContactsManager' in window;
+const canPickContact = () => isNative() || ('contacts' in navigator && 'ContactsManager' in window);
 /** A mobile number in what was said or typed: "98765 43210", "nau aath saat…", "+91-98765-43210". */
 function phoneFrom(text) {
   const t = fixSpokenNumbers(String(text || ''));
   return findPhone(t)?.phone || normalizePhone(t.replace(/[^\d+]/g, '')) || null;
 }
-function askedList() { try { return JSON.parse(localStorage.getItem(ASKED_KEY) || '[]'); } catch { return []; } }
+function askedList() { try { return JSON.parse(storage.getItem(ASKED_KEY) || '[]'); } catch { return []; } }
 function askedPhone(id) { return askedList().includes(id); }
 function markAskedPhone(id) { const a = askedList(); if (!a.includes(id)) { a.push(id); setPref(ASKED_KEY, JSON.stringify(a.slice(-500))); } }
 
 /** Pick a contact from the phone (Android Chrome). Returns { name, phone } or null. */
 async function pickContact() {
   try {
+    if (isNative()) {
+      const c = await plugin('BoloContacts').pick();
+      return c.phone ? { name: c.name || '', phone: normalizePhone(c.phone) || '' } : null;
+    }
     const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
     if (!c) return null;
     return { name: (c.name || [])[0] || '', phone: (c.tel || []).map((t) => normalizePhone(t)).find(Boolean) || '' };
@@ -800,7 +1149,18 @@ function handlePhoneReply(text) {
   const ph = phoneFrom(text);
   if (ph) {
     savePhoneFor(id, entryId, ph);
-    say(`${c.name} ka number ${sayDigits(ph)} save. Ab parchi ka button dabaiye.`);
+    say(`${c.name} ka number ${sayDigits(ph)} save. Ab boliye: ${c.name} ko parchi bhejo.`);
+    return true;
+  }
+  // "Phone contact se chunna hai". In a browser this needs a tap, so there the 📇 button does it.
+  if (isNative() && /contact|kontakt|कॉन्टैक्ट|कांटैक्ट|कॉन्टेक्ट|कांटेक्ट|कॉन्ट्रैक्ट|कंटेंट|संपर्क/i.test(text)) {
+    stopSpeaking();
+    pickContact().then((c) => {
+      if (!c) return say('Koi contact nahi chuna.');
+      if (!c.phone) return say('Is contact mein mobile number nahi mila.');
+      savePhoneFor(id, entryId, c.phone);
+      say(`${store.customer(id).name} ka number save. Ab boliye: ${store.customer(id).name} ko parchi bhejo.`);
+    });
     return true;
   }
   const t = text.toLowerCase();
@@ -921,16 +1281,43 @@ function showNight(speakNow) {
   if (speakNow) say(n.text, { cloud: 'prefer' });
 }
 
+/**
+ * "Imran ko parchi bhej do": the parchi for that customer's latest udhaar or payment, with the same
+ * WhatsApp button as after a save. Without a name, the latest udhaar or payment of anyone.
+ */
+function doParchi(r) {
+  const want = r.person?.id || null;
+  const e = store.state.entries
+    .filter((x) => x.personId && (x.intent === 'credit_given' || x.intent === 'payment_received') && (!want || x.personId === want))
+    .reduce((a, b) => (!a || b.ts > a.ts ? b : a), null);
+  if (!e) {
+    const msg = r.person?.name ? `${r.person.name} ki koi udhaar ya jama entry nahi mili.` : 'Parchi ke liye koi udhaar ya jama entry nahi hai.';
+    showInfo('🧾', msg);
+    return say(msg);
+  }
+  const c = store.customer(e.personId);
+  if (c.phone) return confirmWhatsApp(`${c.name} ko parchi bhejne ke liye WhatsApp kholoon?`, parchiLink(e), () => showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e)));
+  showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e));
+  // The number can be spoken too; the parchi button then goes straight to them.
+  phoneAsk = { id: c.id, entryId: e.id, tries: 0 };
+  return say(`${c.name} ka number nahi hai. Mobile number boliye, ya neeche likhiye.`, { listen: true });
+}
+
+/** "Haan" opens WhatsApp with the message ready. Sending it is always the shopkeeper's own tap, inside WhatsApp. */
+function confirmWhatsApp(text, url, fallback) {
+  confirmApp({ badge: '📲 WhatsApp', text, yes: '📲 Haan, kholo', run: () => { if (!openWhatsApp(url)) fallback(); return null; } });
+}
+
 function doRemind(r) {
   const dues = store.dues();
   if (r.person?.id) {
     const c = dues.find((d) => d.id === r.person.id);
     if (!c) { showInfo('✓', `${r.person.name} ka kuch baaki nahi hai.`); return say(`${r.person.name} ka kuch baaki nahi hai.`); }
-    showInfo('📲', `${c.name} ko yaad dilayein: ₹${R(c.balance)} baaki`, `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(c))}">WhatsApp pe bhejo</a>`);
-    return say(`${c.name} ka ${R(c.balance)} baaki hai. WhatsApp button dabaiye.`);
+    return confirmWhatsApp(`${c.name} ka ₹${R(c.balance)} baaki hai. Yaad dilane ke liye WhatsApp kholoon?`, waLink(c), () =>
+      showInfo('📲', `${c.name} ko yaad dilayein: ₹${R(c.balance)} baaki`, `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(c))}">WhatsApp pe bhejo</a>`));
   }
+  view.khata.show = 'due'; view.khata.q = '';
   setTab('khata');
-  showInfo('📲', `${dues.length} logon ka baaki hai. Har naam ke aage WhatsApp button hai.`);
   return say(`${dues.length} logon ka baaki hai. Khata mein har naam ke aage WhatsApp button hai.`);
 }
 
@@ -983,6 +1370,7 @@ function answerQuery(r) {
       text = `${periodWord} kul ${R(big)} rupaye kharch hue.`;
     }
   } else if (q.type === 'report') {
+    view.report.month = 0;
     setTab('report');
     const rep = store.monthReport();
     const t = rep.totals;
@@ -999,7 +1387,8 @@ function answerQuery(r) {
     }
   }
   failures = 0;
-  showInfo('📊', text, extra, big);
+  // On the Record screen the numbers are already in view; a card would only cover them.
+  if (q.type === 'report') renderCard(null); else showInfo('📊', text, extra, big);
   return say(text);
 }
 
@@ -1025,10 +1414,11 @@ function doFix(r) {
   say(fixReadback(pending), { listen: true });
 }
 
+const NOUN = { credit_given: 'udhaar', payment_received: 'jama', sale: 'bikri', purchase: 'kharid', expense: 'kharche', income: 'aamdani', cash_out: 'galle se nikale', cash_in: 'galle mein dale' };
 function fixReadback(f, spoken = true) {
   const e = store.entry(f.entryId);
   const who = e.personId ? `${store.customer(e.personId)?.name} ki ` : '';
-  const noun = { credit_given: 'udhaar', payment_received: 'jama', sale: 'bikri', purchase: 'kharid', expense: 'kharche', income: 'aamdani', cash_out: 'galle se nikale', cash_in: 'galle mein dale' }[e.intent] || '';
+  const noun = NOUN[e.intent] || '';
   const what = `${who}${shortDate(e.ts).split(',')[0]} wali ${R(e.amount)} rupaye ki ${noun} entry`;
   if (f.op === 'delete') return `${what} hata doon? Sahi hai?`;
   let s = `${what} ko ${R(f.newAmount)} karoon?`;
@@ -1193,16 +1583,24 @@ const today8 = () => new Date().toISOString().slice(0, 10);
 
 function backupBlob() { return new Blob([JSON.stringify(store.exportData())], { type: 'application/json' }); }
 function backupName() { return `bolo-backup-${today8()}.json`; }
-function saveFile(blob, name) {
+/** Give a file to the shopkeeper. Returns true once it is really on its way (app: an app was picked; website: downloaded). */
+async function saveFile(blob, name) {
+  if (isNative()) {
+    // Not blob.text(): it drops the BOM that makes Excel read Hindi names correctly.
+    const data = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blob.arrayBuffer());
+    try { return !!(await plugin('BoloShare').share({ name, data, mime: blob.type.split(';')[0], title: 'Kahan bhejna hai?' })).shared; } catch { return false; }
+  }
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }
 function markBackedUp() { setPref(BACKUP_KEY, String(Date.now())); renderBackupNote(); }
 
 /** Share the backup file (WhatsApp to yourself, Drive, email). Falls back to a download. */
 async function shareBackup() {
+  if (isNative()) return downloadBackup(); // Android's own share screen
   const file = new File([backupBlob()], backupName(), { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -1214,10 +1612,15 @@ async function shareBackup() {
   }
   downloadBackup();
 }
-function downloadBackup() { saveFile(backupBlob(), backupName()); markBackedUp(); toast('✓ Backup file download ho gayi'); }
-function downloadCSV() {
-  saveFile(new Blob(['﻿' + store.entriesCSV()], { type: 'text/csv;charset=utf-8' }), `bolo-entries-${today8()}.csv`);
-  toast('✓ Excel (CSV) file download ho gayi');
+const NOT_SENT = 'File nahi bheji gayi. Phir se koshish kijiye.';
+async function downloadBackup() {
+  if (!await saveFile(backupBlob(), backupName())) return toast(NOT_SENT);
+  markBackedUp();
+  toast(isNative() ? '✓ Backup bhej diya' : '✓ Backup file download ho gayi');
+}
+async function downloadCSV() {
+  const ok = await saveFile(new Blob(['﻿' + store.entriesCSV()], { type: 'text/csv;charset=utf-8' }), `bolo-entries-${today8()}.csv`);
+  toast(!ok ? NOT_SENT : isNative() ? '✓ Excel (CSV) file bhej di' : '✓ Excel (CSV) file download ho gayi');
 }
 
 async function restoreFromFile(ev) {
@@ -1231,7 +1634,7 @@ async function restoreFromFile(ev) {
   const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   if (!confirm(`Backup${when ? ` (${when})` : ''}: ${st.entries.length} entries, ${st.customers.filter((c) => !c.archived).length} grahak.\nAbhi ka khata isse badal jayega. Pakka?`)) return;
   // Keep the current khata once, in case the wrong file was picked.
-  try { localStorage.setItem(`${shops.keyOf(shops.active())}.beforeRestore`, JSON.stringify(store.exportData())); } catch { /* storage full */ }
+  try { storage.setItem(`${shops.keyOf(shops.active())}.beforeRestore`, JSON.stringify(store.exportData())); } catch { /* storage full */ }
   const r = store.importData(obj);
   if (r.error) { showInfo('⚠️', 'Backup file kharab hai ya adhoori hai. Kuch nahi badla.'); return; }
   // The open shop keeps its name in the list; the file's name is used only if it's free.
@@ -1256,20 +1659,22 @@ function showBackup() {
   const d = backupAge();
   const t = 'Backup file WhatsApp pe khud ko bhej dijiye, ya phone mein save kar lijiye. Phone kho jaye ya badle, toh usi file se poora khata wapas aa jayega.';
   showInfo('💾', t, '<div class="cbtns"><button class="btn yes sm" data-act="backup-share">📲 Backup bhejo</button>' +
-    '<button class="btn sm opt" data-act="backup-file">⬇️ Download</button><button class="btn sm opt" data-act="backup-csv">📊 Excel (CSV)</button></div>' +
+    (isNative() ? '' : '<button class="btn sm opt" data-act="backup-file">⬇️ Download</button>') + '<button class="btn sm opt" data-act="backup-csv">📊 Excel (CSV)</button></div>' +
     `<p class="muted">${d === null ? 'Abhi tak backup nahi liya.' : `Aakhri backup: ${d ? `${d} din pehle` : 'aaj'}.`}</p>`);
+  // In the app the share screen can open from a voice command; browsers allow it only from a tap.
+  if (isNative()) return say('Kahan bhejna hai, chuniye.').then(shareBackup);
   return say('Backup bhejo button dabaiye. WhatsApp pe khud ko bhej dijiye.');
 }
 
 /* ------------------------------ voice log (for measuring accuracy on real speech) ------------------------------ */
 const HEARD_KEY = 'bolo.heard';
-function heardLog() { try { return JSON.parse(localStorage.getItem(HEARD_KEY) || '[]'); } catch { return []; } }
+function heardLog() { try { return JSON.parse(storage.getItem(HEARD_KEY) || '[]'); } catch { return []; } }
 function logHeard(text, alts, r, source = 'chrome') {
   const log = heardLog();
   const id = Math.random().toString(36).slice(2, 9);
   log.push({ id, at: Date.now(), book: ui.book, say: text, alts: alts.filter((a) => a !== text).slice(0, 3),
     source, first: { intent: r.intent, amount: r.amount ?? null, person: r.person?.name || null } });
-  try { localStorage.setItem(HEARD_KEY, JSON.stringify(log.slice(-300))); } catch { /* storage full */ }
+  try { storage.setItem(HEARD_KEY, JSON.stringify(log.slice(-300))); } catch { /* storage full */ }
   return id;
 }
 /** What the user finally confirmed is the right answer for what they said. */
@@ -1279,7 +1684,7 @@ function labelHeard(e) {
   const x = log.find((h) => h.id === e.logId);
   if (!x) return;
   x.final = { intent: e.intent, amount: e.amount, person: e.person?.name || null };
-  try { localStorage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ }
+  try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ }
 }
 function downloadVoiceLog() {
   const log = heardLog();
@@ -1292,6 +1697,16 @@ function downloadVoiceLog() {
 
 /* ------------------------------ AI (optional) ------------------------------ */
 async function checkAI() {
+  // The Android app works on the phone alone: hearing, voice, parser and data. No server calls.
+  if (isNative() && !API) {
+    ai = { available: false, stt: false, tts: false };
+    setCloudVoice(null);
+    const pill = $('#aiPill');
+    pill.textContent = '📱 Sab phone par · offline';
+    pill.className = 'pill ok';
+    pill.title = 'Hearing (Vosk), voice (Piper) and the khata (SQLite) all run on this phone. Nothing is sent anywhere.';
+    return;
+  }
   try {
     const r = await fetch(apiUrl('api/health'), { cache: 'no-store' });
     const j = await r.json();
@@ -1336,12 +1751,10 @@ async function aiParse(text) {
 
 /* ------------------------------ mic ------------------------------ */
 function setMic(state) {
-  const mic = $('#mic');
-  mic.classList.toggle('on', state === 'on');
-  mic.setAttribute('aria-pressed', state === 'on');
+  for (const mic of [$('#mic'), $('#mic2')]) { mic.classList.toggle('on', state === 'on'); mic.setAttribute('aria-pressed', state === 'on'); }
   if (state === 'on') $('#hint').textContent = pending || ask ? 'Boliye: haan ya nahi…' : 'Sun raha hoon…';
 }
-function setBusy(b, msg = 'Samajh raha hoon…') { $('#mic').classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
+function setBusy(b, msg = 'Samajh raha hoon…') { for (const m of [$('#mic'), $('#mic2')]) m.classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
 
 async function startListening() {
   if (listening) {
@@ -1418,7 +1831,7 @@ async function startListening() {
 
 /** Listen with the recorder only and let the cloud transcribe (no Chrome recognition). */
 async function cloudListen() {
-  if (!cloudCreditLeft(localStorage, 'stt', CLOUD_STT_PER_DAY)) { $('#hint').textContent = 'Aaj ki cloud seema poori. Likh kar ya button se chalaiye.'; return; }
+  if (!cloudCreditLeft(storage, 'stt', CLOUD_STT_PER_DAY)) { $('#hint').textContent = 'Aaj ki cloud seema poori. Likh kar ya button se chalaiye.'; return; }
   setMic('on');
   showLive('');
   const r = startRecorder({ autoStop: true, silenceMs: 1300, maxMs: 15000 });
@@ -1449,7 +1862,7 @@ function showInfo(icon, text, extra = '', big = null) {
 
 function renderConfirm() {
   const e = pending;
-  const who = e.person ? `<div class="who">👤 ${esc(e.person.name)}${e.person.isNew ? ' <em>naya grahak</em>' : ''}` +
+  const who = e.person ? `<div class="who"><button type="button" class="editable" data-act="edit-person" aria-label="Naam badlo">👤 ${esc(e.person.name)} <i>✏️</i></button>${e.person.isNew ? ' <em>naya grahak</em>' : ''}` +
     (e.person.id ? ` <small>${balanceOf(e.person) < 0 ? `abhi ₹${R(-balanceOf(e.person))} advance` : `abhi baaki ₹${R(balanceOf(e.person))}`}</small>` : '') + '</div>' : '';
   const items = e.items?.filter((i) => i.name || i.qty).length
     ? `<ul class="items">${e.items.map((i) => `<li><span>${esc(i.name || '—')}${i.qty ? ` <small>${R(i.qty)} ${esc(i.unit || '')}</small>` : ''}</span>` +
@@ -1469,7 +1882,7 @@ function renderConfirm() {
     ` <button data-act="alt" class="chip">₹${R(e.bigCheck.alt)} karo</button></div>` : '';
   const src = e.source === 'ai' ? '<small class="muted">✨ AI se samjha</small>' : '';
   renderCard(`<div class="card-head"><span class="badge ${e.intent}">${ICON[e.intent]} ${LABEL[e.intent]}</span>${src}` +
-    `<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>${who}<div class="amount">₹${R(e.amount)}</div>${items}${modes}${flip}${big}` +
+    `<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>${who}${(e.items?.length || 0) < 2 ? `<button type="button" class="amount editable" data-act="edit-amount" aria-label="Rakam badlo">₹${R(e.amount)} <i>✏️</i></button>` : `<div class="amount">₹${R(e.amount)}</div>`}${items}${modes}${flip}${big}` +
     `<p class="say">${esc(readback(e))}</p>` +
     '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
 }
@@ -1479,6 +1892,7 @@ function renderAsk() {
   let body = '';
   if (q.options) body = `<div class="opts">${q.options.map((o, i) => `<button class="btn opt" data-act="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
   if (q.type === 'amount') body = '<form class="inline" data-form="amount"><input inputmode="decimal" placeholder="₹ amount" aria-label="Amount"><button class="btn yes">OK</button></form>';
+  if (q.type === 'app-text') body = '<form class="inline" data-form="person"><input placeholder="Naam" aria-label="Naam"><button class="btn yes">OK</button></form>';
   if (q.type === 'person') {
     body = `<div class="opts">${store.customers().slice(0, 8).map((c, i) => `<button class="btn opt" data-act="pick" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>` +
       '<form class="inline" data-form="person"><input placeholder="Naya naam" aria-label="Naam"><button class="btn yes">OK</button></form>';
@@ -1517,56 +1931,205 @@ function renderSummary() {
   }
 }
 
-function tabsFor(book) { return book === 'dukaan' ? [['khata', '📒 Khata'], ['entries', '🧾 Entries'], ['report', '📄 Record']] : [['entries', '🧾 Kharche'], ['cats', '📊 Categories']]; }
+// Screens: 🎙️ Bolo (home: talk, today's numbers, settings) and one full screen per list, picked
+// from the bottom bar. Lists have search, filters and "aur dikhao" paging, so a shop with hundreds of
+// customers or thousands of entries stays usable.
+function tabsFor(book) {
+  return book === 'dukaan'
+    ? [['home', '🎙️', 'Bolo'], ['khata', '📒', 'Khata'], ['entries', '🧾', 'Entries'], ['report', '📄', 'Record']]
+    : [['home', '🎙️', 'Bolo'], ['entries', '🧾', 'Kharche'], ['cats', '📊', 'Categories']];
+}
+const PAGE = 50;
+// What each screen is showing; kept while moving between screens.
+const view = {
+  khata: { q: '', show: 'all', sort: 'due', limit: PAGE },
+  entries: { q: '', period: 'all', kind: 'all', limit: PAGE },
+  report: { month: 0 }, // 0 = this month, -1 = last month...
+};
 
-function setTab(t) { ui.tab = t; renderPanel(); }
+/**
+ * Open a screen. Android's back button (and the browser's) returns to 🎙️ Bolo: opening a screen from
+ * home adds one history step, moving between screens replaces it.
+ */
+function setTab(t, { fromHistory = false } = {}) {
+  if (!fromHistory) {
+    const onScreen = !!history.state?.tab;
+    if (t === 'home') { if (onScreen) { history.back(); return; } }
+    else if (onScreen) history.replaceState({ tab: t }, '');
+    else history.pushState({ tab: t }, '');
+  }
+  const changed = ui.tab !== t;
+  ui.tab = t;
+  renderPanel();
+  if (changed) window.scrollTo(0, 0);
+}
+globalThis.addEventListener?.('popstate', (ev) => setTab(ev.state?.tab || 'home', { fromHistory: true }));
+// Android's back button (MainActivity asks here first): close the sheet on top, else go back to the
+// 🎙️ Bolo screen. false = nothing to close, so Android does its usual thing.
+globalThis.boloBack = () => {
+  if (pending || ask) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
+  const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops };
+  for (const id of ['entry', 'cust', 'pad', 'shops']) {
+    if (!$(`#${id}`).classList.contains('hidden')) { closers[id](); renderAll(); return true; }
+  }
+  if (ui.tab !== 'home') { setTab('home'); return true; }
+  return false;
+};
 
 function renderPanel() {
   const tabs = tabsFor(ui.book);
-  if (!tabs.some(([k]) => k === ui.tab)) ui.tab = tabs[0][0];
-  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-selected="${ui.tab === k}">${l}</button>`).join('');
-  const p = $('#panel');
-  if (ui.tab === 'khata') {
-    const rows = store.customers().map((c) => ({ ...c, balance: store.balance(c.id), since: store.dueSince(c.id) }))
-      .map((c) => ({ ...c, days: c.since ? Math.floor((Date.now() - c.since) / 86400000) : 0 }))
-      .sort((a, b) => b.balance - a.balance);
-    p.innerHTML = '<button class="btn ghost" data-act="cust-new">➕ Naya grahak</button>' + (
-      rows.map((c) => `<div class="row"><span><button class="cname" data-act="cust-open" data-id="${c.id}">${esc(c.name)}${c.phone ? ' <i title="Number saved">📞</i>' : ''} ›</button>` +
-      `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : "aaj"}</small>` : ''}</span>` +
+  if (!tabs.some(([k]) => k === ui.tab)) ui.tab = 'home';
+  $('#tabs').innerHTML = tabs.map(([k, icon, label]) =>
+    `<button role="tab" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-selected="${ui.tab === k}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('');
+  const home = ui.tab === 'home';
+  $('#home').classList.toggle('hidden', !home);
+  $('#screen').classList.toggle('hidden', home);
+  if (home) return;
+  const p = $('#screen');
+  if (ui.tab === 'khata') p.innerHTML = khataScreen();
+  else if (ui.tab === 'entries') p.innerHTML = entriesScreen();
+  else if (ui.tab === 'report') p.innerHTML = reportScreen();
+  else if (ui.tab === 'cats') p.innerHTML = catsScreen();
+  fillList();
+}
+
+/** Only the list part, so typing in the search box keeps its focus. */
+function fillList() {
+  const box = $('#scrList');
+  if (!box) return;
+  if (ui.tab === 'khata') box.innerHTML = khataList();
+  if (ui.tab === 'entries') box.innerHTML = entriesList();
+}
+
+const chip = (group, value, label, on) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="view-set" data-group="${group}" data-value="${value}">${label}</button>`;
+const lower = (x) => String(x ?? '').toLowerCase();
+/** Does `text` contain the search, in Latin or Devanagari ("sunita" finds "सुनीता" and the other way round)? */
+const found = (q, ...texts) => {
+  if (!q) return true;
+  const ql = lower(q).trim(), qt = lower(transliterate(q)).trim();
+  return texts.some((t) => { const tl = lower(t); return tl.includes(ql) || lower(transliterate(t)).includes(qt); });
+};
+const more = (shown, total) => (total > shown ? `<button type="button" class="btn ghost" data-act="view-more">Aur dikhao (${total - shown} aur)</button>` : '');
+
+/* ---------- 📒 Khata: customers ---------- */
+function khataRows() {
+  return store.customers().map((c) => {
+    const balance = store.balance(c.id), since = store.dueSince(c.id);
+    const last = store.state.entries.reduce((m, e) => (e.personId === c.id && e.ts > m ? e.ts : m), 0);
+    return { ...c, balance, last, days: since ? Math.floor((Date.now() - since) / 86400000) : 0 };
+  });
+}
+function khataScreen() {
+  const v = view.khata, rows = khataRows();
+  const due = rows.filter((c) => c.balance > 0), adv = rows.filter((c) => c.balance < 0);
+  const totalDue = due.reduce((a, c) => a + c.balance, 0);
+  return `<div class="scrhead"><h2>📒 Khata</h2><button class="btn yes sm" data-act="cust-new">➕ Naya grahak</button></div>` +
+    `<p class="muted">${rows.length} grahak · ₹${R(totalDue)} baaki (${due.length} log)</p>` +
+    `<input type="search" class="search" data-search="khata" value="${esc(v.q)}" placeholder="🔍 Naam ya number se dhoondo" aria-label="Grahak dhoondo">` +
+    `<div class="chips">${chip('show', 'all', `Sab ${rows.length}`, v.show === 'all')}${chip('show', 'due', `Baaki ${due.length}`, v.show === 'due')}` +
+    `${chip('show', 'adv', `Advance ${adv.length}`, v.show === 'adv')}${chip('show', 'clear', `Saaf ${rows.length - due.length - adv.length}`, v.show === 'clear')}</div>` +
+    `<div class="chips">${chip('sort', 'due', 'Zyada baaki pehle', v.sort === 'due')}${chip('sort', 'old', 'Purana baaki pehle', v.sort === 'old')}` +
+    `${chip('sort', 'recent', 'Haal ki entry', v.sort === 'recent')}${chip('sort', 'name', 'Naam A–Z', v.sort === 'name')}</div>` +
+    '<div class="panel" id="scrList"></div>';
+}
+function khataList() {
+  const v = view.khata;
+  const sorters = { due: (a, b) => b.balance - a.balance, old: (a, b) => b.days - a.days || b.balance - a.balance,
+    recent: (a, b) => b.last - a.last, name: (a, b) => a.name.localeCompare(b.name) };
+  const rows = khataRows()
+    .filter((c) => (v.show === 'due' ? c.balance > 0 : v.show === 'adv' ? c.balance < 0 : v.show === 'clear' ? c.balance === 0 : true))
+    .filter((c) => found(v.q, c.name, c.phone))
+    .sort(sorters[v.sort] || sorters.due);
+  if (!rows.length) return `<p class="muted">${v.q ? `"${esc(v.q)}" naam ka koi grahak nahi.` : 'Abhi koi grahak nahi. Boliye: "Naya grahak Raju"'}</p>`;
+  return rows.slice(0, v.limit).map((c) => `<div class="row"><span><button class="cname" data-act="cust-open" data-id="${c.id}">${esc(c.name)}${c.phone ? ' <i title="Number saved">📞</i>' : ''} ›</button>` +
+      `${c.balance > 0 ? ` <small class="${c.days >= 15 ? 'late' : ''}">${c.days ? `${c.days} din` : 'aaj'}</small>` : ''}</span>` +
       `<b class="${c.balance > 0 ? 'due' : c.balance < 0 ? 'adv' : ''}">${c.balance > 0 ? `₹${R(c.balance)} baaki` : c.balance < 0 ? `₹${R(-c.balance)} advance` : 'saaf'}</b>` +
-      (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a>` : '<span class="sp"></span>') + '</div>').join('') ||
-      '<p class="muted">Abhi koi grahak nahi. Boliye: "Naya grahak Raju"</p>');
-  } else if (ui.tab === 'entries') {
-    const list = store.state.entries.filter((e) => e.book === ui.book).slice(-40).reverse();
-    p.innerHTML = '<button class="btn ghost" data-act="undo">↩ Last wala hatao</button>' + list.map((e) => entryRow(e)).join('');
-  } else if (ui.tab === 'report') {
-    const rep = store.monthReport();
-    const t = rep.totals;
-    const month = new Date(rep.from).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-    const net = t.sale - t.purchase - t.expense;
-    p.innerHTML = `<div class="report" id="report"><h3>${esc(store.state.shopName)} · ${month}</h3>` +
-      '<p class="muted">Mahine ka record: bikri, kharcha aur udhaar, roz ki entries se. Loan ya supplier credit ke liye income proof ki tarah dikhaya ja sakta hai.</p>' +
-      '<table><tbody>' +
-      `<tr><td>Kul bikri</td><td>₹${R(t.sale)}</td></tr><tr><td>&nbsp;· Cash</td><td>₹${R(t.saleCash)}</td></tr><tr><td>&nbsp;· UPI</td><td>₹${R(t.saleUpi)}</td></tr>` +
-      `<tr><td>Maal kharida</td><td>₹${R(t.purchase)}</td></tr><tr><td>Dukaan kharcha</td><td>₹${R(t.expense)}</td></tr>` +
-      `<tr class="tot"><td>Bachat (bikri − maal − kharcha)</td><td>₹${R(net)}</td></tr>` +
-      `<tr><td>Udhaar diya</td><td>₹${R(t.credit)}</td></tr><tr><td>Udhaar wasooli</td><td>₹${R(t.collected)}</td></tr>` +
-      `<tr><td>Abhi bazaar mein baaki</td><td>₹${R(rep.outstanding)}</td></tr><tr><td>Dukaan khuli (din)</td><td>${rep.activeDays}</td></tr>` +
-      `<tr><td>Galla milan (gina)</td><td>${rep.cash.list.length} din · ${rep.cash.shortDays ? `${rep.cash.shortDays} din kam, kul ₹${R(rep.cash.shortTotal)}` : 'kabhi kam nahi'}</td></tr>` +
-      '</tbody></table><h4>Roz ka hisaab</h4><table class="days"><thead><tr><th>Din</th><th>Bikri</th><th>Maal+Kharcha</th><th>Wasooli</th></tr></thead><tbody>' +
-      rep.days.map((d) => `<tr><td>${new Date(d.day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td>₹${R(d.sale)}</td>` +
-        `<td>₹${R(d.purchase + d.expense)}</td><td>₹${R(d.collected)}</td></tr>`).join('') +
-      '</tbody></table></div><button class="btn ghost" data-act="print">🖨️ Print / PDF</button>';
-  } else if (ui.tab === 'cats') {
-    const { thisM, lastM } = store.monthCompare();
-    const max = Math.max(1, ...CATS.map((c) => Math.max(thisM.byCategory[c] || 0, lastM.byCategory[c] || 0)));
-    p.innerHTML = '<p class="muted">Is mahine vs pichla poora mahina</p>' + CATS.filter((c) => thisM.byCategory[c] || lastM.byCategory[c]).map((c) => {
-      const now = thisM.byCategory[c] || 0, last = lastM.byCategory[c] || 0;
-      const hot = last > 0 && now > last * 1.3;
-      return `<div class="bar ${hot ? 'hot' : ''}"><div class="bl"><span>${c}</span><b>₹${R(now)}</b><small>pichla ₹${R(last)}${hot ? ` · ${Math.round((now / last - 1) * 100)}% zyada` : ''}</small></div>` +
-        `<div class="track"><i style="width:${(now / max) * 100}%"></i><u style="width:${(last / max) * 100}%"></u></div></div>`;
-    }).join('');
+      (c.balance > 0 ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(c))}" aria-label="WhatsApp reminder">📲</a>` : '<span class="sp"></span>') + '</div>').join('') +
+    more(Math.min(v.limit, rows.length), rows.length);
+}
+
+/* ---------- 🧾 Entries ---------- */
+const KINDS = {
+  dukaan: [['all', 'Sab'], ['credit_given', 'Udhaar'], ['payment_received', 'Jama'], ['sale', 'Bikri'], ['purchase', 'Maal'], ['expense', 'Kharcha'], ['galla', 'Galla']],
+  ghar: [['all', 'Sab'], ['expense', 'Kharcha'], ['income', 'Aamdani']],
+};
+const PERIODS = [['today', 'Aaj'], ['yesterday', 'Kal'], ['week', '7 din'], ['month', 'Is mahine'], ['all', 'Sab']];
+function entriesShown() {
+  const v = view.entries;
+  const [from, to] = v.period === 'all' ? [0, Infinity] : store.periodRange(v.period);
+  return store.state.entries
+    .filter((e) => e.book === ui.book && e.ts >= from && e.ts < to)
+    .filter((e) => (v.kind === 'all' ? true : v.kind === 'galla' ? e.intent === 'cash_out' || e.intent === 'cash_in' : e.intent === v.kind))
+    .filter((e) => found(v.q, store.customer(e.personId)?.name, e.text, e.category, (e.items || []).map((i) => i.name).join(' '), String(e.amount)))
+    .sort((a, b) => b.ts - a.ts);
+}
+function entriesScreen() {
+  const v = view.entries, list = entriesShown();
+  const inflow = (e) => ['sale', 'payment_received', 'income', 'cash_in'].includes(e.intent);
+  const plus = list.filter(inflow).reduce((a, e) => a + e.amount, 0), minus = list.filter((e) => !inflow(e)).reduce((a, e) => a + e.amount, 0);
+  return `<div class="scrhead"><h2>🧾 ${ui.book === 'ghar' ? 'Kharche' : 'Entries'}</h2><button class="btn ghost sm" data-act="undo">↩ Last wala hatao</button></div>` +
+    `<p class="muted">${list.length} entries · <span class="in">+₹${R(plus)}</span> · <span class="out">−₹${R(minus)}</span></p>` +
+    `<input type="search" class="search" data-search="entries" value="${esc(v.q)}" placeholder="🔍 Naam, cheez ya rakam" aria-label="Entry dhoondo">` +
+    `<div class="chips">${PERIODS.map(([k, l]) => chip('period', k, l, v.period === k)).join('')}</div>` +
+    `<div class="chips">${KINDS[ui.book].map(([k, l]) => chip('kind', k, l, v.kind === k)).join('')}</div>` +
+    '<div class="panel" id="scrList"></div>';
+}
+function entriesList() {
+  const v = view.entries, list = entriesShown();
+  if (!list.length) return `<p class="muted">${v.q ? `"${esc(v.q)}" se koi entry nahi mili.` : 'Is samay ki koi entry nahi.'}</p>`;
+  // Grouped by day, with each day's money in and out.
+  const shown = list.slice(0, v.limit);
+  const dayOf = (t) => new Date(t).toDateString();
+  const today = dayOf(Date.now()), yest = dayOf(Date.now() - 86400000);
+  let html = '', cur = null;
+  for (const e of shown) {
+    const d = dayOf(e.ts);
+    if (d !== cur) {
+      cur = d;
+      const label = d === today ? 'Aaj' : d === yest ? 'Kal' : new Date(e.ts).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+      html += `<div class="dayhead">${label}</div>`;
+    }
+    html += entryRow(e);
   }
+  return html + more(shown.length, list.length);
+}
+
+/* ---------- 📄 Record (monthly report) ---------- */
+function reportScreen() {
+  const at = new Date(); at.setDate(1); at.setMonth(at.getMonth() + view.report.month);
+  const rep = store.monthReport(at.getTime());
+  const t = rep.totals;
+  const month = new Date(rep.from).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+  const net = t.sale - t.purchase - t.expense;
+  return `<div class="scrhead monthnav"><button class="btn ghost sm" data-act="view-month" data-value="-1" aria-label="Pichla mahina">‹</button>` +
+    `<h2>📄 ${month}</h2><button class="btn ghost sm" data-act="view-month" data-value="1" aria-label="Agla mahina" ${view.report.month >= 0 ? 'disabled' : ''}>›</button></div>` +
+    `<div class="panel"><div class="report" id="report"><h3>${esc(store.state.shopName)} · ${month}</h3>` +
+    '<p class="muted">Mahine ka record: bikri, kharcha aur udhaar, roz ki entries se. Loan ya supplier credit ke liye income proof ki tarah dikhaya ja sakta hai.</p>' +
+    '<table><tbody>' +
+    `<tr><td>Kul bikri</td><td>₹${R(t.sale)}</td></tr><tr><td>&nbsp;· Cash</td><td>₹${R(t.saleCash)}</td></tr><tr><td>&nbsp;· UPI</td><td>₹${R(t.saleUpi)}</td></tr>` +
+    `<tr><td>Maal kharida</td><td>₹${R(t.purchase)}</td></tr><tr><td>Dukaan kharcha</td><td>₹${R(t.expense)}</td></tr>` +
+    `<tr class="tot"><td>Bachat (bikri − maal − kharcha)</td><td>₹${R(net)}</td></tr>` +
+    `<tr><td>Udhaar diya</td><td>₹${R(t.credit)}</td></tr><tr><td>Udhaar wasooli</td><td>₹${R(t.collected)}</td></tr>` +
+    `<tr><td>Abhi bazaar mein baaki</td><td>₹${R(rep.outstanding)}</td></tr><tr><td>Dukaan khuli (din)</td><td>${rep.activeDays}</td></tr>` +
+    `<tr><td>Galla milan (gina)</td><td>${rep.cash.list.length} din · ${rep.cash.shortDays ? `${rep.cash.shortDays} din kam, kul ₹${R(rep.cash.shortTotal)}` : 'kabhi kam nahi'}</td></tr>` +
+    '</tbody></table><h4>Roz ka hisaab</h4>' + (rep.days.length
+      ? '<table class="days"><thead><tr><th>Din</th><th>Bikri</th><th>Maal+Kharcha</th><th>Wasooli</th></tr></thead><tbody>' +
+        rep.days.map((d) => `<tr><td>${new Date(d.day).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td>₹${R(d.sale)}</td>` +
+          `<td>₹${R(d.purchase + d.expense)}</td><td>₹${R(d.collected)}</td></tr>`).join('') + '</tbody></table>'
+      : '<p class="muted">Is mahine koi entry nahi.</p>') +
+    '</div><button class="btn ghost" data-act="print">🖨️ Print / PDF</button></div>';
+}
+
+/* ---------- 📊 Categories (Ghar) ---------- */
+function catsScreen() {
+  const { thisM, lastM } = store.monthCompare();
+  const max = Math.max(1, ...CATS.map((c) => Math.max(thisM.byCategory[c] || 0, lastM.byCategory[c] || 0)));
+  return '<div class="scrhead"><h2>📊 Categories</h2></div><div class="panel"><p class="muted">Is mahine vs pichla poora mahina</p>' + CATS.filter((c) => thisM.byCategory[c] || lastM.byCategory[c]).map((c) => {
+    const now = thisM.byCategory[c] || 0, last = lastM.byCategory[c] || 0;
+    const hot = last > 0 && now > last * 1.3;
+    return `<div class="bar ${hot ? 'hot' : ''}"><div class="bl"><span>${c}</span><b>₹${R(now)}</b><small>pichla ₹${R(last)}${hot ? ` · ${Math.round((now / last - 1) * 100)}% zyada` : ''}</small></div>` +
+      `<div class="track"><i style="width:${(now / max) * 100}%"></i><u style="width:${(last / max) * 100}%"></u></div></div>`;
+  }).join('') + '</div>';
 }
 
 function renderExamples() {
@@ -1580,7 +2143,17 @@ function renderBook() {
   $('#shopName').textContent = ui.book === 'ghar' ? 'ghar ka kharcha' : store.state.shopName;
 }
 
-function renderAll() { renderBook(); renderSummary(); renderPanel(); renderExamples(); renderBackupNote(); }
+function renderAll() {
+  renderBook(); renderSummary(); renderPanel(); renderExamples(); renderBackupNote();
+  // An open page follows what was just said ("isko 500 udhaar" with the customer's page open).
+  if (cust?.mode === 'view') renderCust();
+  if (ent?.mode === 'view') renderEntry();
+}
+function setBook(book) {
+  ui.book = book; setPref('bolo.book', book);
+  cancelAll();
+  renderAll();
+}
 
 let toastTimer;
 function toast(text, action = false) {
@@ -1735,16 +2308,21 @@ function bind() {
   // iPhone Safari counts a tap only when the finger lifts (touchend/click), not when it touches.
   // Sound must be unlocked and the mic started from those, so iPhone gets plain tap-to-talk.
   for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true });
-  if (isIOS()) {
-    $('#mic').addEventListener('click', () => { if (listening) listening.stop(); else startListening(); });
-  } else {
-  $('#mic').addEventListener('pointerdown', () => { downAt = Date.now(); held = false; if (!listening) startListening(); else downAt = 0; });
-  $('#mic').addEventListener('pointerup', () => { if (downAt && Date.now() - downAt > 450 && listening) { held = true; listening.stop(); } });
-  $('#mic').addEventListener('click', (ev) => {
-    if (ev.pointerType === 'mouse' || ev.pointerType === 'touch' || ev.pointerType === 'pen') { if (!downAt && !held && listening) listening.stop(); return; }
-    startListening(); // keyboard
-  });
+  for (const mic of [$('#mic'), $('#mic2')]) {
+    if (isIOS()) { mic.addEventListener('click', () => { if (listening) listening.stop(); else startListening(); }); continue; }
+    mic.addEventListener('pointerdown', () => { downAt = Date.now(); held = false; if (!listening) startListening(); else downAt = 0; });
+    mic.addEventListener('pointerup', () => { if (downAt && Date.now() - downAt > 450 && listening) { held = true; listening.stop(); } });
+    mic.addEventListener('click', (ev) => {
+      if (ev.pointerType === 'mouse' || ev.pointerType === 'touch' || ev.pointerType === 'pen') { if (!downAt && !held && listening) listening.stop(); return; }
+      startListening(); // keyboard
+    });
   }
+  // The dock shows the mic, the card and what Bolo heard or said whenever the home screen isn't in view.
+  const docker = new MutationObserver(dock);
+  for (const id of ['home', 'cust', 'entry', 'shops', 'pad']) docker.observe($(`#${id}`), { attributes: true, attributeFilter: ['class'] });
+  // With a card up, the card has Bolo's words, so the dock shows what was heard; otherwise Bolo's reply.
+  const talk = new MutationObserver(() => { const heard = $('#live').textContent; dockSays((!$('#card').classList.contains('hidden') || listening) && heard ? heard : $('#hint').textContent); });
+  for (const id of ['hint', 'live']) talk.observe($(`#${id}`), { childList: true, characterData: true, subtree: true });
   $('#optShort').checked = opt.short();
   $('#optAuto').checked = opt.auto();
   $('#optShort').addEventListener('change', (ev) => setPref('bolo.short', ev.target.checked ? '1' : '0'));
@@ -1766,9 +2344,7 @@ function bind() {
   $('#bookSwitch').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-book]');
     if (!b) return;
-    ui.book = b.dataset.book; setPref('bolo.book', ui.book);
-    cancelAll();
-    renderAll();
+    setBook(b.dataset.book);
   });
   $('#lang').value = ui.lang;
   $('#lang').addEventListener('change', (ev) => { ui.lang = ev.target.value; setPref('bolo.lang', ui.lang); });
@@ -1791,8 +2367,13 @@ function bind() {
     if (!a) return;
     const act = a.dataset.act;
     if (act === 'yes') { stopSpeaking(); listening?.abort(); commit(); }
-    else if (act === 'no') { stopSpeaking(); listening?.abort(); cancelAll('Theek hai, nahi likha. Phir se boliye.'); }
+    else if (act === 'no') { stopSpeaking(); listening?.abort(); cancelAll(NOT_WRITTEN, { keepHeard: true }); }
     else if (act === 'cancel' || act === 'close') { stopSpeaking(); listening?.abort(); cancelAll(); }
+    else if (act === 'heard-edit') editHeard();
+    else if (act === 'heard-close') { if (heard) { heard.edit = false; renderHeard(); } }
+    else if (act === 'heard-alt') resubmit(heard?.alts[Number(a.dataset.i)]);
+    else if (act === 'pad') openPad();
+    else if (act.startsWith('edit-')) editField(act.slice(5));
     else if (act === 'mode' && pending) { pending.mode = a.dataset.mode; pending.modeDefaulted = false; renderConfirm(); }
     else if (act === 'intent' && pending) { pending.intent = a.dataset.intent; if (pending.intent !== 'purchase' && pending.intent !== 'expense') pending.category = pending.intent === 'income' ? 'Aamdani' : null; renderConfirm(); }
     else if (act === 'alt' && pending) { pending.amount = pending.bigCheck.alt; if (pending.items?.length === 1) pending.items[0].amount = pending.amount; pending.bigOk = true; pending.splits = null; confirmEntry(pending); }
@@ -1810,6 +2391,9 @@ function bind() {
       pickContact().then((c) => { if (c?.phone) savePhoneFor(id, entry, c.phone); else if (c) toast('Is contact mein mobile number nahi mila'); });
     }
     else if (act === 'cust-new') openCustomerForm();
+    else if (act === 'view-set') { const v = view[ui.tab]; v[a.dataset.group] = a.dataset.value; v.limit = PAGE; renderPanel(); }
+    else if (act === 'view-more') { view[ui.tab].limit += PAGE; fillList(); }
+    else if (act === 'view-month') { view.report.month = Math.min(0, view.report.month + Number(a.dataset.value)); renderPanel(); }
     else if (act === 'cust-open') openCustomer(a.dataset.id);
     else if (act === 'undo') { doUndo(); $('#toast').classList.add('hidden'); }
     else if (act === 'print') window.print();
@@ -1824,11 +2408,24 @@ function bind() {
     else if (act === 'voice-log') downloadVoiceLog();
   });
   $('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  // Search on the Khata and Entries screens: only the list is redrawn, so the keyboard stays open.
+  $('#screen').addEventListener('input', (ev) => {
+    const box = ev.target.closest('[data-search]');
+    if (!box) return;
+    const v = view[box.dataset.search];
+    v.q = box.value;
+    v.limit = PAGE;
+    fillList();
+  });
 
+  // Enter means "done" in the correction box, as in any one-line field.
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'heardIn') { ev.preventDefault(); ev.target.form.requestSubmit(); } });
   document.addEventListener('submit', (ev) => {
     const f = ev.target.closest('form[data-form]');
     if (!f) return;
     ev.preventDefault();
+    if (f.dataset.form === 'heard') { resubmit(f.querySelector('textarea').value); return; }
+    if (f.dataset.form.startsWith('pend-')) { saveField(f.dataset.form.slice(5), f.querySelector('input').value); return; }
     if (f.dataset.form === 'cust') { if (cust) saveCustForm(f); return; }
     if (f.dataset.form === 'phone') {
       const ph = normalizePhone(f.elements.phone.value);

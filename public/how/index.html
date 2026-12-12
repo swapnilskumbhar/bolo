@@ -123,12 +123,12 @@
     </div>
     <div class="short">
       <b>What</b><span>A voice-first money book (khata) for small shops, with a home-expense book too.</span>
-      <b>How</b><span>Rules inside the app turn the words into an entry in under a millisecond. An AI model only sees the 4–8% of sentences the rules can't finish.</span>
+      <b>How</b><span>Rules inside the app turn the words into an entry in under a millisecond. In the Android app, hearing and speaking happen on the phone too, so it works in airplane mode.</span>
       <b>Proof</b><span>Tested on 238,419 sentences. Every entry is read back before it is saved, so a mistake is heard before it is written.</span>
     </div>
     <div class="tiles">
       <div class="tile"><b>&lt; 1 ms</b><span>to turn the words into an entry, with no server call (0.4 ms average on a laptop)</span></div>
-      <div class="tile"><b>92–96%</b><span>of sentences never reach an AI model</span></div>
+      <div class="tile"><b>92–96%</b><span>of sentences need no AI model on the website. The Android app never uses one</span></div>
       <div class="tile"><b>99.3%</b><span>right on 421 sentences we checked by hand</span></div>
       <div class="tile"><b>71.8% → 90.4%</b><span>on 171k hard sentences written by a separate AI agent: first run, then after ten rounds of fixes</span></div>
     </div>
@@ -175,16 +175,17 @@
 
 <section id="usp">
   <h2>What's different</h2>
-  <p class="lede">Eight things Bolo does that a typed khata app or a general voice assistant doesn't.</p>
+  <p class="lede">Nine things that make Bolo different from typing into a khata app or talking to a general voice assistant.</p>
   <div class="grid g2">
-    <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every money entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> It waits for "haan". In quick mode, a sure entry saves after 3 seconds unless they say "nahi".</p></div></div>
+    <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every money entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> It waits for "haan". One word wrong? Tap what Bolo heard and fix it, pick another of its guesses, or tap the name or the amount. In quick mode, a sure entry saves after 3 seconds unless they say "nahi".</p></div></div>
     <div class="card usp"><div class="ic">2</div><div><h4>It asks one question instead of guessing</h4><p>Two customers called Ramesh? <span class="say">Kaunse Ramesh? Patil ya Sharma?</span> "300-400" said as a guess? <span class="say">Kitne rupaye?</span> "Imran 500"? <span class="say">Aapne diye ya aapko mile?</span></p></div></div>
-    <div class="card usp"><div class="ic">3</div><div><h4>Understanding happens inside the app</h4><p>The phone's speech service turns voice into text, and that needs a connection. Everything after it runs inside the app: no server call, no cost per sentence. With no network, Bolo switches to big number buttons.</p></div></div>
+    <div class="card usp"><div class="ic">3</div><div><h4>The Android app needs no internet, ever</h4><p>Hearing (a Hindi speech model), understanding, speaking and the khata itself all run on the phone. The app doesn't even ask Android for internet permission, so it can't send anything out by itself. The website still uses the browser's speech service, which needs a connection.</p></div></div>
     <div class="card usp"><div class="ic">4</div><div><h4>It knows how Indians say numbers</h4><p><span class="say">dedh sau</span>, <span class="say">saade teen hazaar</span>, <span class="say">2k</span>, <span class="say">1,25,000</span>, <span class="say">five zero zero zero</span>, <span class="say">charso pacchis</span>, <span class="say">दीडशे</span>.</p></div></div>
     <div class="card usp"><div class="ic">5</div><div><h4>Every number on this page comes from a test run</h4><p>238,419 test sentences in three sets. Over the last ten rounds of fixes, no sentence in the hand-checked or machine-built sets that passed before started failing.</p></div></div>
-    <div class="card usp"><div class="ic">6</div><div><h4>The khata is stored on the phone</h4><p>Three things can leave it: the text of an unclear sentence plus customer names (to the AI model), its audio (for a second listen), and the morning and evening summaries if cloud voice is on.</p></div></div>
+    <div class="card usp"><div class="ic">6</div><div><h4>The khata stays on the phone</h4><p>In the Android app, data leaves only when the shopkeeper sends it: a parchi or a backup, through the app they pick. On the website, an unclear sentence can go to an AI model, its audio to a second listen, and the daily summaries to a cloud voice, if those are switched on.</p></div></div>
     <div class="card usp"><div class="ic">7</div><div><h4>It keeps up with a rush</h4><p>Say several entries in one go: <span class="say">Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha</span> becomes three entries and one "haan". With <b>Lagataar sunna</b> on, Bolo listens again after every entry, no tap needed. At closing, <span class="say">din ka hisaab</span> reads out the day.</p></div></div>
-    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, one tap sends the customer the entry and their new balance. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
+    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
+    <div class="card usp"><div class="ic">9</div><div><h4>The app itself runs by voice</h4><p><span class="say">Khata kholo</span>, <span class="say">sirf baaki wale dikhao</span>, <span class="say">Imran ka naam Imran Khan karo</span>, <span class="say">last entry UPI kar do</span>. The mic is on every screen. With Sunita's page open, <span class="say">isko 500 udhaar</span> means Sunita. Anything that changes the khata is read back first. Wiping the khata is never done by voice: one misheard "haan" would lose everything.</p></div></div>
   </div>
 </section>
 
@@ -199,11 +200,11 @@
       <thead><tr><th>For each sentence</th><th>Bolo's rules</th><th>An LLM call</th></tr></thead>
       <tbody>
         <tr><td>Time to understand the words</td><td class="yes">Under 1 ms (0.4 ms average)</td><td>A trip to a server, plus the model's own time</td></tr>
-        <tr><td>Weak or dropped connection</td><td class="yes">Keeps working once the words are heard</td><td class="no">Waits, or fails</td></tr>
-        <tr><td>A shop with 50 entries a day</td><td class="yes">60–120 paid calls a month (the 4–8% the rules can't finish)</td><td class="no">About 1,500 paid calls a month</td></tr>
+        <tr><td>Weak or dropped connection</td><td class="yes">Android app: no difference. Website: keeps working once the words are heard</td><td class="no">Waits, or fails</td></tr>
+        <tr><td>A shop with 50 entries a day</td><td class="yes">Android app: none. Website: 60–120 paid calls a month (the 4–8% the rules can't finish)</td><td class="no">About 1,500 paid calls a month</td></tr>
         <tr><td>Same sentence, same answer</td><td class="yes">Always, so a fix stays fixed</td><td class="no">Usually; changing the prompt can shift other answers</td></tr>
         <tr><td>Re-test all 238,419 sentences after a change</td><td class="yes">About a minute on a laptop, free</td><td class="no">Hours, and a bill every time</td></tr>
-        <tr><td>What leaves the phone</td><td class="yes">Nothing, for 92–96% of sentences</td><td class="no">Every sentence, with customer names</td></tr>
+        <tr><td>What leaves the phone</td><td class="yes">Android app: nothing. Website: nothing, for 92–96% of sentences</td><td class="no">Every sentence, with customer names</td></tr>
         <tr><td>Odd phrasing it has never seen</td><td>Misses some, then reads back or asks</td><td class="yes">Often handles it</td></tr>
       </tbody>
     </table>
@@ -215,11 +216,11 @@
   <div class="card">
     <div class="legend"><span><i style="background:var(--brand)"></i>Right: 90</span><span><i style="background:var(--accent)"></i>Wrong amount or type, read back, so the shopkeeper hears it and says "nahi": 8</span><span><i style="background:#7d8a86"></i>Asks a question it didn't need: 1</span><span><i style="background:var(--red)"></i>Other miss: 1</span></div>
     <div class="sq" id="sq" role="img" aria-label="Of 100 hard sentences: 90 right, 8 wrong but read back, 1 unneeded question, 1 other miss"></div>
-    <p class="small" style="margin-top:10px">Measured: 90.4% right, 7.5% read back wrong, 1.0% unneeded or wrong question, 1.1% other, on 170,871 sentences. On the 421 hand-checked sentences, the only 3 misses are all read back. This is why the read-back matters more than any single model: it catches mistakes from the rules and from the AI.</p>
+    <p class="small" style="margin-top:10px">Measured after the ten rounds: 90.4% right, 7.5% read back wrong, 1.0% unneeded or wrong question, 1.1% other, on 170,871 sentences. On the 421 hand-checked sentences, the only 3 misses are all read back. This is why the read-back matters more than any single model: it catches mistakes from the rules and from the AI.</p>
   </div>
 
   <h3>Where each sentence goes</h3>
-  <p>Every test sentence was run through the app's own routing rules to see which ones would leave the phone.</p>
+  <p>This is the website. Every test sentence was run through its routing rules to see which ones would leave the phone. The Android app has no such step: what its rules can't finish, it asks about.</p>
   <div class="card">
     <div class="legend"><span><i style="background:var(--brand)"></i>Rules in the app only</span><span><i style="background:var(--speech)"></i>Audio sent for a second listen</span><span><i style="background:var(--accent)"></i>Text sent to the AI model</span></div>
     <div class="chart" id="splitChart"></div>
@@ -237,11 +238,11 @@
 
 <section id="pipeline">
   <h2>How it works</h2>
-  <p class="lede">The phone hears the words, then seven small steps inside the app turn them into one khata action or one question.</p>
+  <p class="lede">The phone hears the words, then seven small steps inside the app turn them into one action or one question.</p>
 
   <div class="card svgbox">
     <svg viewBox="-24 0 984 472" role="img" aria-labelledby="pipeT">
-      <title id="pipeT">From voice to khata: speech to text, clean up, words, numbers, who, what, decide, read back, save; cloud second listen and AI model as rare side paths</title>
+      <title id="pipeT">From voice to khata: speech to text, clean up, words, numbers, who, what, decide, read back, save; cloud second listen and AI model as rare side paths, on the website only</title>
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d8a86"/></marker>
         <marker id="aro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
@@ -257,7 +258,7 @@
         .lnd{stroke:#b45309;stroke-width:1.5;fill:none;stroke-dasharray:5 4}
       </style>
       <rect class="bxs" x="10" y="20" width="160" height="80" rx="10"/>
-      <text class="t1" x="24" y="46">Hear</text><text class="t2" x="24" y="67">phone's speech service</text><text class="t2" x="24" y="85">(needs internet)</text>
+      <text class="t1" x="24" y="46">Hear</text><text class="t2" x="24" y="67">app: on the phone</text><text class="t2" x="24" y="85">website: online</text>
       <rect class="bxg" x="205" y="20" width="160" height="80" rx="10"/>
       <text class="t1" x="219" y="46">1. Clean up</text><text class="t2" x="219" y="67">numbers said in parts,</text><text class="t2" x="219" y="85">words said twice</text>
       <rect class="bxg" x="400" y="20" width="160" height="80" rx="10"/>
@@ -288,7 +289,7 @@
       <path class="lnd" d="M850 390 H900 V300 H460 V256" marker-end="url(#aro)"/>
       <text class="tg" x="-8" y="322" style="fill:#b45309">new text, from the top</text>
       <text class="tg" x="250" y="292" style="fill:#b45309">misheard?</text><text class="tg" x="560" y="292" style="fill:#b45309">rules stuck?</text>
-      <text class="tg" x="950" y="466" text-anchor="end" style="fill:#0b6e4f">green: inside the app, every sentence · blue: the phone's speech service · orange: only when needed</text>
+      <text class="tg" x="950" y="466" text-anchor="end" style="fill:#0b6e4f">green: inside the app, every sentence · blue: speech to text · orange: website only, when needed</text>
     </svg>
   </div>
 
@@ -296,7 +297,8 @@
   <table class="card" style="display:table">
     <thead><tr><th style="width:130px">Step</th><th>What it handles</th><th style="width:260px">Example</th></tr></thead>
     <tbody>
-      <tr><td><b>Hear</b></td><td>The phone's own speech service (Chrome on Android) turns voice into text. Free, but needs a connection.</td><td>voice → <span class="say">Sunita ko 300 udhaar</span></td></tr>
+      <tr><td><b>Hear</b></td><td>Android app: a 78 MB Hindi speech model (Vosk) inside the app, offline. It gives up to four guesses, and Bolo keeps the one that makes sense. Website: the browser's speech service, which needs a connection.</td><td>voice → <span class="say">Sunita ko 300 udhaar</span></td></tr>
+      <tr><td><b>App command?</b></td><td>Checked first: is this about the app, not money? It steps aside if the sentence has anything it doesn't expect, such as an amount or an extra name.</td><td><span class="say">kal ki entry dikhao</span> → opens the list<br><span class="say">Sunita ko 300 udhaar</span> → on to step 1</td></tr>
       <tr><td><b>1. Clean up</b></td><td>Numbers said digit by digit or in pieces. Words Android sends twice. A number word stuck to digits.</td><td><span class="say">paanch shunya shunya</span> → 500<br><span class="say">4 4425</span> → 4425</td></tr>
       <tr><td><b>2. Words</b></td><td>Hindi and Marathi script is turned into English letters, and spellings like <span class="say">udhaar</span>, <span class="say">udhar</span>, <span class="say">उधार</span> become one word. Marathi endings are split off: <span class="say">सुनीताला</span> → Sunita + ला.</td><td><span class="say">इमरान ने 500 दिए</span> → <span class="say">imran ne 500 diye</span></td></tr>
       <tr><td><b>3. Numbers</b></td><td>Number words in three languages, sau/hazaar/lakh, dedh/dhai/sawa/saade/paune, "2k", Indian commas. Dates, times, temperatures and ranges are marked as not money.</td><td><span class="say">saade teen hazaar</span> → 3500<br><span class="say">12 tareekh</span> → a date</td></tr>
@@ -327,12 +329,13 @@
   <p class="lede">Our own test set said 99.7%. A friend testing on an Android phone found two bugs in ten minutes: one entry saved as double the money, and "4 hajar charso pacchis" shown as ₹44,42,54,425.</p>
   <p>The test set shared our blind spots, because we wrote both the rules and the test sentences. So we asked a separate AI agent, which never saw the rules, to write a much bigger and nastier set. Its one rule: label every sentence by what the speaker meant, never by what Bolo says. Bolo's first score on it was <b>71.8%</b>.</p>
 
-  <div class="grid g3">
+  <div class="grid g2">
     <div class="card"><div class="small">Hand-checked</div><div style="font-size:30px;font-weight:750">421</div><p class="small">Written and checked one by one. The app's tests fail if this drops below 98%. Today: 99.3%.</p></div>
     <div class="card"><div class="small">Machine-built</div><div style="font-size:30px;font-weight:750">67,127</div><p class="small">From 589 sentence patterns × names × amounts × languages, plus realistic mishearings. Labels come from the pattern, never from Bolo. Today: 99.8%.</p></div>
-    <div class="card"><div class="small">Hard set</div><div style="font-size:30px;font-weight:750">170,871</div><p class="small">Written by the separate agent: 1,531 one at a time, the rest from its own patterns, with 28 kinds of mishearing. First run 71.8%, today 90.4%.</p></div>
+    <div class="card"><div class="small">Hard set</div><div style="font-size:30px;font-weight:750">170,871</div><p class="small">Written by the separate agent: 1,531 one at a time, the rest from its own patterns, with 28 kinds of mishearing. First run 71.8%, 90.4% after ten rounds, 90.3% today.</p></div>
+    <div class="card"><div class="small">App commands</div><div style="font-size:30px;font-weight:750">1,859</div><p class="small">Counted apart from the money sentences above: 155 written by hand by a separate agent, 1,704 built from patterns. That agent had read the rules, so this is not a blind score. Hand-written: 75.5% on the first run, 95.5% after fixes. Pattern-built: 58.2%, then 87.3%.</p></div>
   </div>
-  <p class="small" style="margin-top:12px">These are scores on written sentences, not yet on recordings from real shops. 90.4% is after we fixed what the hard set showed us, so it is no longer a blind score; 71.8% was.</p>
+  <p class="small" style="margin-top:12px">These are scores on written sentences, not yet on recordings from real shops. The app-command run also caught a dangerous one: <span class="say">haan, sab mita do</span> ("yes, delete everything") deleted the last entry. Bolo now refuses it, and a test keeps it that way. 90.4% is after we fixed what the hard set showed us, so it is no longer a blind score; 71.8% was.</p>
 
   <h3>How we use them</h3>
   <div class="card svgbox">
@@ -404,7 +407,10 @@
     <thead><tr><th>Weak spot</th><th class="num">Right today</th><th>What we do about it</th></tr></thead>
     <tbody>
       <tr><td>No score yet on recordings from real shops</td><td class="num">n/a</td><td>The app keeps a voice log; with permission, those sentences become test cases</td></tr>
-      <tr><td>Voice needs internet (the phone's speech service)</td><td class="num">n/a</td><td>With no network, Bolo switches to number buttons; nothing is lost</td></tr>
+      <tr><td>Android app: the on-phone speech model mishears more than a cloud one would, mostly in long sentences and English words (<span class="say">entry</span> heard as <span class="say">andar</span>)</td><td class="num">not scored</td><td>Bolo checks up to four guesses, reads every entry back, and treats known mishearings as what was meant</td></tr>
+      <tr><td>Website: voice needs internet</td><td class="num">n/a</td><td>With no network, it switches to number buttons; nothing is lost</td></tr>
+      <tr><td>Android app: the Hindi voice's licence allows non-commercial use only</td><td class="num">n/a</td><td>Fine for a demo. It has to be replaced before Bolo is sold</td></tr>
+      <tr><td>App commands in English (<span class="say">Merge Sunita into Lakshmi</span>)</td><td class="num">33%</td><td>Hindi and Hinglish came first, as the app hears Hindi; the same actions have buttons</td></tr>
       <tr><td>Marathi sentences / Indian English sentences</td><td class="num">81.6% / 84.7%</td><td>More word lists and number words; Marathi fractions like सव्वाशे are the weakest part</td></tr>
       <tr><td>Names split oddly (<span class="say">in Ram</span> for Imran)</td><td class="num">76%</td><td>A second listen on the same audio, and "sounds like an existing customer" checks</td></tr>
       <tr><td>Corrections mid-sentence (<span class="say">400 udhaar, nahi nahi, Pinky ko</span>)</td><td class="num">85%</td><td>The read-back catches it; the shopkeeper says "nahi" and repeats</td></tr>
@@ -420,7 +426,7 @@
     <div class="card"><h4>Real shops, real voices</h4><p class="small">Put Bolo in a few kirana shops and turn their voice logs (with permission) into test sentences, so the score reflects real counters.</p></div>
     <div class="card"><h4>The LLM comparison</h4><p class="small">Score an LLM on its own against the same 238,419 sentences: accuracy, seconds per sentence on shop Wi-Fi, and rupees per 1,000 entries.</p></div>
     <div class="card"><h4>More languages</h4><p class="small">Kannada and Tamil glue endings onto names and numbers, like Marathi. Each needs its own word lists, number words and ending rules, plus its own slice of the test set.</p></div>
-    <div class="card"><h4>A small model on the phone</h4><p class="small">The 4–8% that go to the cloud today could go to a small model on the phone, trained on these test sets, so even the odd ones work offline.</p></div>
+    <div class="card"><h4>A small model on the phone</h4><p class="small">The 4–8% the rules can't finish could go to a small model on the phone, trained on these test sets, so even the odd ones work offline.</p></div>
   </div>
   <p style="margin-top:22px">Further out: a few months of clean udhaar and payment entries is a record of how a shop runs. That could help an owner show their history when they ask for a working-capital loan.</p>
 </section>
@@ -567,6 +573,7 @@
 <script type="module">
 import { trace, splitEntries } from '../js/parser.js';
 import { decide } from '../js/decide.js';
+import { readCommand } from '../js/commands.js';
 
 const CUSTOMERS = ['Ramesh Patil', 'Ramesh Sharma', 'Sunita', 'Imran', 'Pinky', 'Gupta Ji', 'Lakshmi'].map((name, i) => ({ id: 'c' + i, name }));
 const $ = (s) => document.querySelector(s);
@@ -617,6 +624,28 @@ function stepsHtml(t, d, why) {
 }
 const run = (sentence, book) => { const t = trace(sentence, { mode: book, customers: CUSTOMERS }); return { t, d: decide(t.result) }; };
 
+/* app commands: what the app would do, in plain words */
+const SCREEN = { home: 'the home screen', khata: 'the customer list', entries: 'the entries list', report: 'the monthly record', cats: 'the categories' };
+const names = (l) => l.map((c) => c.name).join(' or ');
+const PERIOD = { all: '', today: "today's ", yesterday: "yesterday's ", week: "the last 7 days' ", month: "this month's " };
+function commandSays(c) {
+  switch (c.do) {
+    case 'screen': return `Opens ${SCREEN[c.tab]}`;
+    case 'khata': return c.sort ? 'Sorts the customer list' : `Opens the customer list${{ due: ': only those who owe', adv: ': only those with an advance', clear: ': only those with nothing due' }[c.show] || ''}`;
+    case 'entries': return `Shows ${PERIOD[c.period] || ''}${c.kind && c.kind !== 'all' ? (INTENT[c.kind] || c.kind).toLowerCase() + ' ' : ''}entries`;
+    case 'search': return `Searches ${c.where === 'khata' ? 'customers' : 'entries'} for "${c.q}"`;
+    case 'month': return 'Opens that month\'s record and speaks the total';
+    case 'rename': return c.name ? `Asks: ${names(c.who)} ka naam ${c.name} kar doon?` : `Asks for ${names(c.who)}'s new name`;
+    case 'merge': return `Asks before moving ${names(c.from)}'s entries to ${names(c.into)}`;
+    case 'entry-fix': return 'Reads the entry back and asks before changing it';
+    case 'restore': return 'Asks before bringing back the last deleted entry';
+    case 'wipe': return 'Refuses: the whole khata is never wiped by voice';
+    case 'back': return 'Goes back';
+    default: return 'Runs an app command';
+  }
+}
+const commandHtml = (s, c) => `<div class="steps"><div>Heard</div><div>${esc(s)}</div><div>What</div><div>App command (no money in it)</div><div>Bolo does</div><div><span class="reply">${esc(commandSays(c))}</span></div></div>`;
+
 /* try it */
 const CHIPS = [
   ['Two Rameshes', 'Ramesh ko 300 udhaar', 'dukaan'],
@@ -629,14 +658,18 @@ const CHIPS = [
   ['Two at once', 'Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha', 'dukaan'],
   ['Payment by UPI', 'Imran bhai ne 500 GPay kiye', 'dukaan'],
   ['Home book', 'bete ko 500 pocket money di', 'ghar'],
+  ['Run the app', 'sirf baaki wale dikhao', 'dukaan'],
+  ['Fix by voice', 'Imran ka naam Imran Khan karo', 'dukaan'],
+  ['Misheard on a real phone', 'कल के अंदर दिखा', 'dukaan'],
 ];
 $('#tryChips').innerHTML = CHIPS.map(([label, s], i) => `<button data-i="${i}" title="${esc(s)}"><b>${esc(label)}</b> · ${esc(s)}</button>`).join('');
 $('#tryChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [, s, book] = CHIPS[b.dataset.i]; $('#tryIn').value = s; $('#tryBook').value = book; tryIt(); });
 function tryIt() {
   const a = performance.now();
   const text = $('#tryIn').value, book = $('#tryBook').value;
-  const parts = splitEntries(text, { mode: book, customers: CUSTOMERS });
-  const out = parts
+  const cmd = readCommand(text, { customers: CUSTOMERS, book });
+  const parts = !cmd && splitEntries(text, { mode: book, customers: CUSTOMERS });
+  const out = cmd ? commandHtml(text, cmd) : parts
     ? `<p class="small" style="margin:0 0 8px"><b>${parts.length} entries in one sentence.</b> Bolo reads them back together and saves them with one "haan".</p>` +
       parts.map((p, i) => { const r = run(p.text, book); return `<div class="ex" style="margin:8px 0"><div class="head"><span class="t">Entry ${i + 1}</span></div>${stepsHtml(r.t, r.d)}</div>`; }).join('')
     : (() => { const r = run(text, book); return stepsHtml(r.t, r.d); })();
