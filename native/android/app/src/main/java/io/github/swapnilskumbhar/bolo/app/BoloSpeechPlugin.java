@@ -167,6 +167,10 @@ public class BoloSpeechPlugin extends Plugin {
 
         // Vosk finishes a phrase at each pause; keep the finished phrases and add the current one.
         StringBuilder said = new StringBuilder();
+        // Usually the phrase is already finished when the mic stops (Bolo waits for a pause), so the other
+        // readings come with that last finished phrase, not with getFinalResult(). Keep them.
+        String beforeLast = "";
+        List<String> lastAlts = new ArrayList<>();
         String shown = "";
         short[] buf = new short[RATE / 10]; // 100 ms
         long t0 = SystemClock.elapsedRealtime();
@@ -177,7 +181,12 @@ public class BoloSpeechPlugin extends Plugin {
                 if (n == 0) continue;
                 String now;
                 if (rz.acceptWaveForm(buf, n)) {
-                    append(said, best(rz.getResult()));
+                    List<String> a = alternatives(rz.getResult());
+                    if (!a.isEmpty()) {
+                        beforeLast = said.toString();
+                        lastAlts = a;
+                        append(said, a.get(0));
+                    }
                     now = said.toString();
                 } else {
                     now = join(said.toString(), partial(rz.getPartialResult()));
@@ -191,6 +200,7 @@ public class BoloSpeechPlugin extends Plugin {
             List<String> alts = alternatives(rz.getFinalResult());
             List<String> out = new ArrayList<>();
             for (String a : alts) out.add(join(said.toString(), a));
+            if (out.isEmpty()) for (String a : lastAlts) out.add(join(beforeLast, a));
             if (out.isEmpty() || out.get(0).isEmpty()) { out.clear(); out.add(shown); }
             if (!out.get(0).isEmpty()) matches(dedupe(out));
             // Counts only, never the words: the khata stays private even in debug logs.
@@ -227,11 +237,6 @@ public class BoloSpeechPlugin extends Plugin {
 
     private static String partial(String json) {
         try { return clean(new JSONObject(json).optString("partial")); } catch (Exception e) { return ""; }
-    }
-
-    private static String best(String json) {
-        List<String> a = alternatives(json);
-        return a.isEmpty() ? "" : a.get(0);
     }
 
     /** Result JSON is {"text": ...} or, with alternatives on, {"alternatives": [{"text": ...}, ...]}. */

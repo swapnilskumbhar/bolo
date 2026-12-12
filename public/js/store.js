@@ -178,6 +178,8 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
   };
   const save = () => { try { storage?.setItem(key, JSON.stringify(state)); } catch { /* storage full or blocked */ } listeners.forEach((f) => f(state)); };
 
+  /** Deleted and undone entries wait in a small bin, so "wapas lao" can bring them back. */
+  const toTrash = (e) => { state.trash = [{ ...e, personName: api.customer(e.personId)?.name, deletedAt: Date.now() }, ...(state.trash || [])].slice(0, 30); };
   const api = {
     get state() { return state; },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
@@ -302,6 +304,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       const e = state.entries.filter((x) => !x.seed).pop() || null;
       if (!e) return null;
       state.entries = state.entries.filter((x) => x !== e);
+      toTrash(e);
       dropOrphan(e);
       save();
       return e;
@@ -370,7 +373,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       const e = api.entry(id);
       if (!e) return { error: 'missing' };
       state.entries = state.entries.filter((x) => x !== e);
-      state.trash = [{ ...e, personName: api.customer(e.personId)?.name, deletedAt: Date.now() }, ...(state.trash || [])].slice(0, 30);
+      toTrash(e);
       dropOrphan(e);
       save();
       return { entry: e };

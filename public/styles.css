@@ -221,3 +221,16 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .nightgrid div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .nightgrid small { display: block; color: var(--muted); font-size: .8rem; }
 .nightgrid b { font-size: 1.15rem; }
+
+/* The mic on every other screen, and over open sheets. */
+.dock { position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 30; max-width: 560px; margin: 0 auto; padding: 0 14px; pointer-events: none; }
+.dock > * > * { pointer-events: auto; }
+.dock .card { margin: 0 0 10px; max-height: 58vh; overflow: auto; box-shadow: 0 8px 30px rgba(0,0,0,.28); }
+.dockbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.docktext { background: #1c2422; color: #fff; border-radius: 14px; padding: 9px 13px; margin: 0; font-size: .92rem; flex: 0 1 auto; }
+.mic.mini { width: 64px; height: 64px; flex: none; box-shadow: 0 4px 16px rgba(0,0,0,.3); display: grid; place-items: center; }
+.mic.mini svg { width: 30px; height: 30px; }
+body.docked .screen { padding-bottom: 96px; }
+body.docked .sheet-in { padding-bottom: 150px; }
+body.docked .toast { bottom: auto; top: calc(70px + env(safe-area-inset-top)); z-index: 31; }
+@media print { .dock { display: none; } }

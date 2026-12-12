@@ -221,3 +221,13 @@ test('shops: old data becomes the first shop, then add, rename, switch, delete',
   assert.equal(shops.remove('main').error, 'last');
   assert.equal(shops.list().length, 1);
 });
+
+test('an undone entry can be brought back ("hatai hui entry wapas lao")', () => {
+  const s = createStore(null);
+  const e = s.add({ book: 'dukaan', intent: 'credit_given', person: { name: 'Farhan' }, amount: 300 });
+  s.undo();
+  assert.equal(s.customers().some((c) => c.name === 'Farhan'), false);
+  s.restoreEntry(s.state.trash[0].id);
+  assert.equal(s.balance(e.personId), 300);
+  assert.equal(s.customer(e.personId).name, 'Farhan');
+});
