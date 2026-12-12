@@ -13,6 +13,9 @@ const OPEN = W('kholo khol khola khole kholen kholiye kholna dikhao dikha dikhai
 const DO = W('karo kar kardo karna kariye kijiye do de dijiye karke hai hain he ho hona chahiye please zara ab abhi mujhe bhi na ji to toh');
 const GLUE = W('ka ki ke ko mein me men par pe se wala wali wale vala vali vale screen page tab the');
 const ENTRY = W('entry entri entries entrij entriyan entriyaan entriyon');
+// "Entry" as the on-device recognizer wrote it for a real speaker: कैंटर, अंदर, अंतर, इंट्री. Believed only in
+// "<day> ki ___ dikhao", where the worst outcome is opening a list.
+const ENTRY_MISHEARD = W('kaintar kentar kantar andar antar ant intri intree enter inter entar lenden len den');
 const KHATA = W('khata khate khaata account');
 const CUST = W('grahak graahak grahako customer customers party');
 const LIST = W('list lists suchi soochi naam names');
@@ -82,6 +85,13 @@ export function readCommand(text, ctx = {}) {
     if (!q) return { do: 'search', q: '', where: inEntries ? 'entries' : 'khata' };
     const isCustomer = matchCustomers(q.split(' ').map(canon), customers).length > 0;
     return { do: 'search', q, where: inEntries ? 'entries' : inKhata || isCustomer || tab === 'khata' ? 'khata' : 'entries' };
+  }
+
+  // "Pichle saat din ki entry dikhao": the 7 is days, not money.
+  if (has(W('din')) && has(ENTRY, ENTRY_MISHEARD) && has(OPEN, W('dekha')) && w.some((x) => x === '7' || x === 'sat')) {
+    const rest = w.filter((x) => x !== '7' && ![ENTRY, ENTRY_MISHEARD, OPEN, ONLY, ALL, LIST, DO, GLUE, LAST, W('din pichle saat dekha')].some((set) => set.has(x)));
+    const kind = pick(KIND, rest);
+    if (rest.every((x) => KIND.some(([, set]) => set.has(x)))) return { do: 'entries', period: 'week', kind: kind || 'all' };
   }
 
   /* ---------- everything below has no amount in it ---------- */
@@ -175,6 +185,10 @@ export function readCommand(text, ctx = {}) {
   const kinds = new Set(KIND.flatMap(([, set]) => [...set])), periods = new Set(PERIOD.flatMap(([, set]) => [...set]));
   if ((ei >= 0 || (tab === 'entries' && has(ONLY))) && has(OPEN, ONLY) && only(ENTRY, OPEN, ONLY, ALL, LIST, DO, GLUE, FILTER_FILL, kinds, periods)) {
     return { do: 'entries', period: pick(PERIOD, w) || 'all', kind: pick(KIND, w) || 'all' };
+  }
+
+  if (ei < 0 && has(ENTRY_MISHEARD) && has(periods) && has(OPEN, W('dekha')) && only(ENTRY_MISHEARD, OPEN, DO, GLUE, FILTER_FILL, periods, W('dekha'))) {
+    return { do: 'entries', period: pick(PERIOD, w), kind: 'all' };
   }
 
   /* ---------- 📒 customers: filters and sorting ---------- */

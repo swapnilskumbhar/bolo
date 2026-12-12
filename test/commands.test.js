@@ -29,6 +29,14 @@ test('screens, filters and search', () => {
   is('सब दिखाओ', { do: 'entries' }, 'entries');
 });
 
+test('real speech from a phone: "entry" misheard, and a week said as 7 days', () => {
+  for (const t of ['कल के अंतर देखा', 'कल के अंदर दिखा', 'कल कैंटर दिखा']) is(t, { do: 'entries', period: 'yesterday' });
+  is('पिछले सात दिन की एंट्री दिखाओ', { do: 'entries', period: 'week', kind: 'all' });
+  is('पिछले सात दिन के इंट्री दिखा', { do: 'entries', period: 'week' });
+  is('pichle 7 din ki udhaar entry dikhao', { do: 'entries', period: 'week', kind: 'credit_given' });
+  assert.equal(cmd('Kal ki bikri dikhao'), null); // a question: the parser answers with the amount
+});
+
 test('customers, entries, shops and settings', () => {
   is('इमरान का नाम इमरान खान करो', { do: 'rename', name: 'Imran Khan' });
   is('इमरान का नाम बदलो', { do: 'rename', name: '' });

@@ -6,6 +6,7 @@ import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudi
 import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 // localStorage on the website, SQLite on the phone in the Android app (see storage.js).
 import { storage } from './storage.js';
+import { plugin } from './native.js';
 import { readCommand, withOpenCustomer } from './commands.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
@@ -1011,7 +1012,7 @@ function parchiButton(e) {
 
 /* ------------------------------ customer mobile numbers ------------------------------ */
 const ASKED_KEY = 'bolo.askedPhone';
-const canPickContact = () => 'contacts' in navigator && 'ContactsManager' in window;
+const canPickContact = () => isNative() || ('contacts' in navigator && 'ContactsManager' in window);
 /** A mobile number in what was said or typed: "98765 43210", "nau aath saat…", "+91-98765-43210". */
 function phoneFrom(text) {
   const t = fixSpokenNumbers(String(text || ''));
@@ -1024,6 +1025,10 @@ function markAskedPhone(id) { const a = askedList(); if (!a.includes(id)) { a.pu
 /** Pick a contact from the phone (Android Chrome). Returns { name, phone } or null. */
 async function pickContact() {
   try {
+    if (isNative()) {
+      const c = await plugin('BoloContacts').pick();
+      return c.phone ? { name: c.name || '', phone: normalizePhone(c.phone) || '' } : null;
+    }
     const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
     if (!c) return null;
     return { name: (c.name || [])[0] || '', phone: (c.tel || []).map((t) => normalizePhone(t)).find(Boolean) || '' };
@@ -1051,6 +1056,17 @@ function handlePhoneReply(text) {
   if (ph) {
     savePhoneFor(id, entryId, ph);
     say(`${c.name} ka number ${sayDigits(ph)} save. Ab boliye: ${c.name} ko parchi bhejo.`);
+    return true;
+  }
+  // "Phone contact se chunna hai". In a browser this needs a tap, so there the 📇 button does it.
+  if (isNative() && /contact|kontakt|कॉन्टैक्ट|कांटैक्ट|कॉन्टेक्ट|कांटेक्ट|कॉन्ट्रैक्ट|कंटेंट|संपर्क/i.test(text)) {
+    stopSpeaking();
+    pickContact().then((c) => {
+      if (!c) return say('Koi contact nahi chuna.');
+      if (!c.phone) return say('Is contact mein mobile number nahi mila.');
+      savePhoneFor(id, entryId, c.phone);
+      say(`${store.customer(id).name} ka number save. Ab boliye: ${store.customer(id).name} ko parchi bhejo.`);
+    });
     return true;
   }
   const t = text.toLowerCase();
@@ -1473,16 +1489,24 @@ const today8 = () => new Date().toISOString().slice(0, 10);
 
 function backupBlob() { return new Blob([JSON.stringify(store.exportData())], { type: 'application/json' }); }
 function backupName() { return `bolo-backup-${today8()}.json`; }
-function saveFile(blob, name) {
+/** Give a file to the shopkeeper. Returns true once it is really on its way (app: an app was picked; website: downloaded). */
+async function saveFile(blob, name) {
+  if (isNative()) {
+    // Not blob.text(): it drops the BOM that makes Excel read Hindi names correctly.
+    const data = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blob.arrayBuffer());
+    try { return !!(await plugin('BoloShare').share({ name, data, mime: blob.type.split(';')[0], title: 'Kahan bhejna hai?' })).shared; } catch { return false; }
+  }
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }
 function markBackedUp() { setPref(BACKUP_KEY, String(Date.now())); renderBackupNote(); }
 
 /** Share the backup file (WhatsApp to yourself, Drive, email). Falls back to a download. */
 async function shareBackup() {
+  if (isNative()) return downloadBackup(); // Android's own share screen
   const file = new File([backupBlob()], backupName(), { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -1494,10 +1518,15 @@ async function shareBackup() {
   }
   downloadBackup();
 }
-function downloadBackup() { saveFile(backupBlob(), backupName()); markBackedUp(); toast('✓ Backup file download ho gayi'); }
-function downloadCSV() {
-  saveFile(new Blob(['﻿' + store.entriesCSV()], { type: 'text/csv;charset=utf-8' }), `bolo-entries-${today8()}.csv`);
-  toast('✓ Excel (CSV) file download ho gayi');
+const NOT_SENT = 'File nahi bheji gayi. Phir se koshish kijiye.';
+async function downloadBackup() {
+  if (!await saveFile(backupBlob(), backupName())) return toast(NOT_SENT);
+  markBackedUp();
+  toast(isNative() ? '✓ Backup bhej diya' : '✓ Backup file download ho gayi');
+}
+async function downloadCSV() {
+  const ok = await saveFile(new Blob(['﻿' + store.entriesCSV()], { type: 'text/csv;charset=utf-8' }), `bolo-entries-${today8()}.csv`);
+  toast(!ok ? NOT_SENT : isNative() ? '✓ Excel (CSV) file bhej di' : '✓ Excel (CSV) file download ho gayi');
 }
 
 async function restoreFromFile(ev) {
@@ -1536,8 +1565,10 @@ function showBackup() {
   const d = backupAge();
   const t = 'Backup file WhatsApp pe khud ko bhej dijiye, ya phone mein save kar lijiye. Phone kho jaye ya badle, toh usi file se poora khata wapas aa jayega.';
   showInfo('💾', t, '<div class="cbtns"><button class="btn yes sm" data-act="backup-share">📲 Backup bhejo</button>' +
-    '<button class="btn sm opt" data-act="backup-file">⬇️ Download</button><button class="btn sm opt" data-act="backup-csv">📊 Excel (CSV)</button></div>' +
+    (isNative() ? '' : '<button class="btn sm opt" data-act="backup-file">⬇️ Download</button>') + '<button class="btn sm opt" data-act="backup-csv">📊 Excel (CSV)</button></div>' +
     `<p class="muted">${d === null ? 'Abhi tak backup nahi liya.' : `Aakhri backup: ${d ? `${d} din pehle` : 'aaj'}.`}</p>`);
+  // In the app the share screen can open from a voice command; browsers allow it only from a tap.
+  if (isNative()) return say('Kahan bhejna hai, chuniye.').then(shareBackup);
   return say('Backup bhejo button dabaiye. WhatsApp pe khud ko bhej dijiye.');
 }
 

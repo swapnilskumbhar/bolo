@@ -8,10 +8,12 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Bolo's own plugins: on-device hearing, on-device voice, and SQLite storage.
+        // Bolo's own plugins: on-device hearing, on-device voice, SQLite storage, sharing files, picking a contact.
         registerPlugin(BoloSpeechPlugin.class);
         registerPlugin(BoloVoicePlugin.class);
         registerPlugin(BoloDbPlugin.class);
+        registerPlugin(BoloSharePlugin.class);
+        registerPlugin(BoloContactsPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Back button: the page closes an open sheet or goes back to the 🎙️ Bolo screen
