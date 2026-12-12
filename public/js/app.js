@@ -87,6 +87,89 @@ function setHandsFree(on, msg) {
   else { listening?.abort(); if (msg) { lastViaVoice = false; say(msg); } }
 }
 
+/* ------------------------------ what was heard, open to correction ------------------------------ */
+// The sentence Bolo acted on stays above the card until it is saved. Tap it, fix the wrong word, and it is
+// read again as if said that way. The recognizer's other guesses are offered too: often one of them is right.
+let heard = null; // { text, alts, logId, edit }
+function setHeard(text, alts = [], logId = null) {
+  heard = text ? { text, alts: [...new Set(alts)].filter((a) => a && a !== text).slice(0, 3), logId, edit: false } : null;
+  renderHeard();
+}
+function renderHeard() {
+  const el = $('#heard');
+  el.classList.toggle('hidden', !heard);
+  document.body.classList.toggle('has-heard', !!heard);
+  if (!heard) { el.innerHTML = ''; return; }
+  el.innerHTML = heard.edit
+    ? `<form data-form="heard"><label for="heardIn">Galat shabd theek kijiye</label><textarea id="heardIn" rows="2" enterkeyhint="done" autocomplete="off">${esc(heard.text)}</textarea>` +
+      (heard.alts.length ? `<div class="alts"><small>Ya aapne yeh bola?</small>${heard.alts.map((a, i) => `<button type="button" class="chip" data-act="heard-alt" data-i="${i}">${esc(a)}</button>`).join('')}</div>` : '') +
+      '<div class="actions"><button class="btn yes">✓ Theek hai</button><button type="button" class="btn no" data-act="heard-close">Rehne do</button></div></form>'
+    : `<button type="button" class="heardrow" data-act="heard-edit"><span><small>Maine suna</small>“${esc(heard.text)}”</span><b>✏️ Theek karo</b></button>`;
+}
+/** Stop talking, listening and any auto-save: the shopkeeper is correcting something by hand. */
+function holdForEdit() { clearAuto(); $('#card .autonote')?.remove(); stopSpeaking(); listening?.abort(); }
+function editHeard() {
+  if (!heard) return;
+  holdForEdit();
+  heard.edit = true;
+  renderHeard();
+  const box = $('#heardIn');
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+/** Read the corrected sentence from the start. Nothing from the wrong reading is kept. */
+function resubmit(text) {
+  const v = String(text || '').trim();
+  if (!v) return;
+  if (heard?.logId) {
+    const log = heardLog(), x = log.find((h) => h.id === heard.logId);
+    if (x) { x.fixed = v; try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ } }
+  }
+  holdForEdit();
+  pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
+  renderCard(null);
+  lastViaVoice = false;
+  return handleCommand(v);
+}
+/** The amount or the name on the card, tapped: a box in its place. */
+function editField(field) {
+  const e = pending;
+  if (!e) return;
+  holdForEdit();
+  const at = $(`#card [data-act="edit-${field}"]`);
+  const value = field === 'amount' ? e.amount : field === 'phone' ? e.phone : e.person?.name || '';
+  at.outerHTML = `<form class="inline" data-form="pend-${field}"><input ${field === 'person' ? 'list="custNames" maxlength="40"' : 'inputmode="decimal"'} value="${esc(value)}" autocomplete="off" aria-label="${{ amount: 'Rakam', person: 'Naam', phone: 'Mobile number' }[field]}"><button class="btn yes">OK</button></form>` +
+    (field === 'person' ? `<datalist id="custNames">${store.customers().map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>` : '');
+  const box = $(`#card [data-form="pend-${field}"] input`);
+  box.focus(); box.select();
+}
+function saveField(field, value) {
+  const e = pending;
+  if (!e) return;
+  lastViaVoice = false;
+  if (e.kind === 'customer') {
+    if (field === 'phone') {
+      const ph = normalizePhone(value);
+      if (!ph) return toast(CUST_ERR.phone());
+      e.phone = ph;
+    } else e.person = { ...e.person, name: value.trim() };
+    renderCustomerConfirm();
+    return say(customerReadback(e), { listen: true });
+  }
+  if (field === 'amount') {
+    const a = readAmount(value);
+    if (!(a > 0)) return toast('Sahi rakam likhiye.');
+    e.amount = a; e.bigOk = true;
+    if (e.splits) { e.splits = null; e.mode = 'cash'; }
+    if (e.items?.length === 1) e.items[0].amount = a;
+  } else {
+    const p = resolvePersonName(value, store.customers());
+    if (!p) return toast('Naam likhiye.');
+    if (p.ambiguous) { e.person = null; e.candidates = p.candidates; } else { e.person = p; e.candidates = null; }
+  }
+  route(e);
+}
+
 function showLive(text) { $('#live').textContent = text ? `“${text}”` : ''; }
 
 /* ------------------------------ input ------------------------------ */
@@ -126,6 +209,7 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
     const { name } = store.customer(cust.id);
     text = withOpenCustomer(text, name); alts = alts.map((a) => withOpenCustomer(a, name));
   }
+  setHeard(text, alts);
   const cmd = readCommand(text, commandCtx());
   if (cmd) return runCommand(cmd);
   let r = parse(text, ctx());
@@ -135,11 +219,11 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   for (const a of alts) {
     if (a === text) continue;
     const r2 = parse(a, ctx());
-    if (score(r2) > score(r) + 0.04) { r = r2; best = a; showLive(a); }
+    if (score(r2) > score(r) + 0.04) { r = r2; best = a; showLive(a); setHeard(a, [text, ...alts]); }
   }
   // The first guess was not a money sentence: another guess may be an app command ("khata kholo" heard as "khata khola").
   if (r.intent === 'unclear') {
-    for (const a of alts) { const c = readCommand(a, commandCtx()); if (c) { showLive(a); return runCommand(c); } }
+    for (const a of alts) { const c = readCommand(a, commandCtx()); if (c) { showLive(a); setHeard(a, [text, ...alts]); return runCommand(c); } }
   }
   source ||= lastViaVoice ? 'chrome' : 'typed';
   // Hybrid: only when Chrome's reading looks wrong, the same audio goes to cloud speech-to-text.
@@ -150,7 +234,7 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
         const r2 = parse(ct, ctx());
         const won = score(r2) > score(r);
         recordCloudResult(storage, won);
-        if (won) { r = r2; best = ct; source = 'cloud'; showLive(ct); }
+        if (won) { r = r2; best = ct; source = 'cloud'; showLive(ct); setHeard(ct, [text, ...alts]); }
       }
     } else if (source === 'chrome' && ai.stt && canRecord() && !hearAgainUsed) {
       // This phone can't record while Chrome listens: ask once to repeat, and send that to the cloud.
@@ -160,7 +244,7 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
     }
   }
   hearAgainUsed = false;
-  if (lastViaVoice) r.logId = logHeard(best, alts, r, source);
+  if (lastViaVoice) { r.logId = logHeard(best, alts, r, source); if (heard) heard.logId = r.logId; }
   // Several entries in one breath: "Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha".
   const many = splitEntries(best, ctx());
   if (many) return startMany(many.map((x) => ({ ...x.result, logId: r.logId })));
@@ -210,12 +294,11 @@ function route(r) {
 
 function notUnderstood() {
   failures++;
-  renderCard(null);
-  if (failures >= 2) {
-    openPad();
-    return say('Samajh nahi aaya. Button se likh dijiye, ya phir se boliye.');
-  }
-  return say(ui.book === 'ghar' ? 'Samajh nahi aaya. Aise boliye: momos pe 200 kharch kiye.' : 'Samajh nahi aaya. Aise boliye: Ramesh ko 500 udhaar diya.');
+  // The sentence is open for correction right away; the button screen is one tap below it.
+  renderCard('<p class="say">Samajh nahi aaya. Upar galat shabd theek kijiye, ya phir se boliye.</p><button class="linkbtn" data-act="pad">🔢 Button se likhiye</button>');
+  if (heard) { heard.edit = true; renderHeard(); }
+  return say(failures >= 2 ? 'Samajh nahi aaya. Likh kar theek kar dijiye, ya button se likhiye.'
+    : ui.book === 'ghar' ? 'Samajh nahi aaya. Aise boliye: momos pe 200 kharch kiye.' : 'Samajh nahi aaya. Aise boliye: Ramesh ko 500 udhaar diya.');
 }
 
 /* ------------------------------ follow-up questions ------------------------------ */
@@ -277,8 +360,9 @@ function handleAnswer(text, optionIndex = null) {
   route(entry);
 }
 
-function cancelAll(msg) {
+function cancelAll(msg, { keepHeard = false } = {}) {
   clearAuto();
+  if (!keepHeard) setHeard(null); // after a "nahi" it stays, so the mistake can be fixed instead of said again
   pending = null; ask = null; phoneAsk = null; queue = [];
   renderCard(null);
   if (msg) say(msg);
@@ -436,22 +520,28 @@ function applyFix(e, text) {
   return changed;
 }
 
+const NOT_WRITTEN = 'Theek hai, nahi likha. Upar theek kijiye, ya phir se boliye.';
+const WANTS_EDIT = /^\s*((isko|ise|इसको|इसे)\s+)?(edit|badlo|badal do|sudharo|theek karo|thik karo|एडिट|बदलो|बदल दो|सुधारो|ठीक करो)(\s+(karo|kar do|करो|कर दो))?\s*[.!]?\s*$/i;
 function handleConfirmReply(text) {
   const yn = yesNo(text);
   if (yn.answer === 'yes') return commit();
+  if (WANTS_EDIT.test(text)) { editHeard(); return say('Galat shabd theek kijiye.'); }
   if (pending.kind === 'customer' || pending.kind === 'fix' || pending.kind === 'multi' || pending.kind === 'app') {
-    if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.');
+    if (yn.answer === 'no') return cancelAll(pending.kind === 'multi' ? 'Theek hai, kuch nahi likha. Ek ek karke boliye.' : 'Theek hai, kuch nahi badla.', { keepHeard: true });
     pending = null;
     return handleCommand(text);
   }
   if (yn.answer === 'no') {
     if (yn.rest && applyFix(pending, yn.rest)) return route(pending);
-    cancelAll('Theek hai, nahi likha. Phir se boliye.');
+    cancelAll(NOT_WRITTEN, { keepHeard: true });
     return;
   }
   const cmd = readCommand(text, commandCtx()); // "Sunita ko dhoondo" must not turn this entry into Sunita's
   if (cmd) return runCommand(cmd);
-  if (applyFix(pending, text)) return route(pending);
+  if (applyFix(pending, text)) {
+    if (text.trim().split(/\s+/).length > 3) setHeard(text); // a whole new sentence, not just "600"
+    return route(pending);
+  }
   pending = null;
   return handleCommand(text);
 }
@@ -459,6 +549,7 @@ function handleConfirmReply(text) {
 function commit() {
   if (!pending) return;
   clearAuto();
+  setHeard(null); // saved: from here the entry itself is what gets changed
   if (pending.kind === 'customer') return commitCustomer();
   if (pending.kind === 'fix') return commitFix();
   if (pending.kind === 'app') return commitApp();
@@ -580,6 +671,8 @@ const HELP = [
 ];
 
 function runCommand(c) {
+  // A screen that opened needs no correcting; a change waiting for "haan", or a "nahi mila", does.
+  queueMicrotask(() => { if (!pending && !ask && $('#card').classList.contains('hidden')) setHeard(null); });
   stopSpeaking();
   clearAuto();
   // "Wapas jao" with the button pad open closes the pad; any other command replaces it.
@@ -741,8 +834,8 @@ function dock() {
   $('#dock').classList.toggle('hidden', !on);
   document.body.classList.toggle('docked', on);
   const c = $('#card');
-  if (on && c.parentElement.id !== 'dockCard') $('#dockCard').append(c);
-  if (!on && c.parentElement.id === 'dockCard') $('#home .backup').before(c);
+  if (on && c.parentElement.id !== 'dockCard') $('#dockCard').append($('#heard'), c);
+  if (!on && c.parentElement.id === 'dockCard') $('#home .backup').before($('#heard'), c);
 }
 function dockSays(text) {
   const t = $('#dockText');
@@ -810,8 +903,8 @@ function renderCustomerConfirm() {
   const bal = c.person.id ? `<small>${balanceText(store.balance(c.person.id))}</small>` : '';
   renderCard(`<div class="card-head"><span class="badge ${c.op === 'delete' ? 'expense' : 'info'}">${badge}</span>` +
     '<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>' +
-    `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>` +
-    (c.phone ? `<div class="amount sm">📞 ${fmtPhone(c.phone)}</div>` : '') +
+    (c.op === 'add' ? `<div class="who"><button type="button" class="editable" data-act="edit-person" aria-label="Naam badlo">👤 ${esc(c.person.name)} <i>✏️</i></button> ${bal}</div>` : `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>`) +
+    (c.phone ? `<button type="button" class="amount sm editable" data-act="edit-phone" aria-label="Number badlo">📞 ${fmtPhone(c.phone)} <i>✏️</i></button>` : '') +
     `<p class="say">${esc(customerReadback(c, false))}</p>` +
     '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
 }
@@ -966,6 +1059,7 @@ function onCustClick(ev) {
 /* ------------------------------ commands ------------------------------ */
 function doUndo() {
   pending = null; ask = null;
+  setHeard(null);
   const e = store.undo();
   renderAll();
   if (!e) { showInfo('↩', 'Hatane ke liye koi nayi entry nahi hai.'); return say('Hatane ke liye koi nayi entry nahi hai.'); }
@@ -1768,7 +1862,7 @@ function showInfo(icon, text, extra = '', big = null) {
 
 function renderConfirm() {
   const e = pending;
-  const who = e.person ? `<div class="who">👤 ${esc(e.person.name)}${e.person.isNew ? ' <em>naya grahak</em>' : ''}` +
+  const who = e.person ? `<div class="who"><button type="button" class="editable" data-act="edit-person" aria-label="Naam badlo">👤 ${esc(e.person.name)} <i>✏️</i></button>${e.person.isNew ? ' <em>naya grahak</em>' : ''}` +
     (e.person.id ? ` <small>${balanceOf(e.person) < 0 ? `abhi ₹${R(-balanceOf(e.person))} advance` : `abhi baaki ₹${R(balanceOf(e.person))}`}</small>` : '') + '</div>' : '';
   const items = e.items?.filter((i) => i.name || i.qty).length
     ? `<ul class="items">${e.items.map((i) => `<li><span>${esc(i.name || '—')}${i.qty ? ` <small>${R(i.qty)} ${esc(i.unit || '')}</small>` : ''}</span>` +
@@ -1788,7 +1882,7 @@ function renderConfirm() {
     ` <button data-act="alt" class="chip">₹${R(e.bigCheck.alt)} karo</button></div>` : '';
   const src = e.source === 'ai' ? '<small class="muted">✨ AI se samjha</small>' : '';
   renderCard(`<div class="card-head"><span class="badge ${e.intent}">${ICON[e.intent]} ${LABEL[e.intent]}</span>${src}` +
-    `<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>${who}<div class="amount">₹${R(e.amount)}</div>${items}${modes}${flip}${big}` +
+    `<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>${who}${(e.items?.length || 0) < 2 ? `<button type="button" class="amount editable" data-act="edit-amount" aria-label="Rakam badlo">₹${R(e.amount)} <i>✏️</i></button>` : `<div class="amount">₹${R(e.amount)}</div>`}${items}${modes}${flip}${big}` +
     `<p class="say">${esc(readback(e))}</p>` +
     '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
 }
@@ -2273,8 +2367,13 @@ function bind() {
     if (!a) return;
     const act = a.dataset.act;
     if (act === 'yes') { stopSpeaking(); listening?.abort(); commit(); }
-    else if (act === 'no') { stopSpeaking(); listening?.abort(); cancelAll('Theek hai, nahi likha. Phir se boliye.'); }
+    else if (act === 'no') { stopSpeaking(); listening?.abort(); cancelAll(NOT_WRITTEN, { keepHeard: true }); }
     else if (act === 'cancel' || act === 'close') { stopSpeaking(); listening?.abort(); cancelAll(); }
+    else if (act === 'heard-edit') editHeard();
+    else if (act === 'heard-close') { if (heard) { heard.edit = false; renderHeard(); } }
+    else if (act === 'heard-alt') resubmit(heard?.alts[Number(a.dataset.i)]);
+    else if (act === 'pad') openPad();
+    else if (act.startsWith('edit-')) editField(act.slice(5));
     else if (act === 'mode' && pending) { pending.mode = a.dataset.mode; pending.modeDefaulted = false; renderConfirm(); }
     else if (act === 'intent' && pending) { pending.intent = a.dataset.intent; if (pending.intent !== 'purchase' && pending.intent !== 'expense') pending.category = pending.intent === 'income' ? 'Aamdani' : null; renderConfirm(); }
     else if (act === 'alt' && pending) { pending.amount = pending.bigCheck.alt; if (pending.items?.length === 1) pending.items[0].amount = pending.amount; pending.bigOk = true; pending.splits = null; confirmEntry(pending); }
@@ -2319,10 +2418,14 @@ function bind() {
     fillList();
   });
 
+  // Enter means "done" in the correction box, as in any one-line field.
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'heardIn') { ev.preventDefault(); ev.target.form.requestSubmit(); } });
   document.addEventListener('submit', (ev) => {
     const f = ev.target.closest('form[data-form]');
     if (!f) return;
     ev.preventDefault();
+    if (f.dataset.form === 'heard') { resubmit(f.querySelector('textarea').value); return; }
+    if (f.dataset.form.startsWith('pend-')) { saveField(f.dataset.form.slice(5), f.querySelector('input').value); return; }
     if (f.dataset.form === 'cust') { if (cust) saveCustForm(f); return; }
     if (f.dataset.form === 'phone') {
       const ph = normalizePhone(f.elements.phone.value);

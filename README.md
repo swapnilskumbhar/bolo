@@ -163,7 +163,8 @@ These are typed transcripts, not audio, so they measure the parser, not speech r
   - Bolo asks which way the money went when that's unclear.
   - Amounts over 10× the usual get a warning ("52,000 ya 5,200?").
   - Similar names get a follow-up question.
-- **Works when voice fails.** After two misses, or with no internet, a big-button screen opens: icon → number pad → name → cash/UPI.
+- **A mistake is fixed, not repeated.** What Bolo heard stays on screen until it is saved: tap it, fix the wrong word (or pick another of the recognizer's guesses), and it is read again. The name and the amount on the card can be tapped and changed too.
+- **Works when voice fails.** When nothing is heard twice in a row, or with no internet, a big-button screen opens: icon → number pad → name → cash/UPI.
 - **Cheap phones.** No framework and no build step, under 100 KB of JS in total. All data stays on the phone in `localStorage`.
 - **Money insights:**
   - Cash expected in the drawer (galla)

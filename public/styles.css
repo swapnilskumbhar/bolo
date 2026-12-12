@@ -234,3 +234,23 @@ body.docked .screen { padding-bottom: 96px; }
 body.docked .sheet-in { padding-bottom: 150px; }
 body.docked .toast { bottom: auto; top: calc(70px + env(safe-area-inset-top)); z-index: 31; }
 @media print { .dock { display: none; } }
+
+/* What was heard, and fixing it. */
+.heard { margin-top: 12px; }
+.heardrow { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1.5px dashed var(--brand); border-radius: 14px; padding: 10px 12px; }
+.heardrow small { display: block; color: var(--muted); }
+.heardrow b { flex: none; color: var(--brand); font-size: .88rem; }
+.heard form { background: var(--card); border: 2px solid var(--brand); border-radius: 16px; padding: 12px; }
+.heard label { font-weight: 700; font-size: .9rem; }
+.heard textarea { width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 1.1rem; resize: none; }
+.heard .alts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.heard .alts .chip { white-space: normal; text-align: left; }
+.editable { display: block; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; padding: 2px 0; text-align: left; }
+.who .editable { display: inline-block; font-weight: 600; }
+.amount.editable { font-size: 2.2rem; font-weight: 800; } .amount.sm.editable { font-size: 1.4rem; }
+.editable i { font-style: normal; font-size: .95rem; opacity: .75; }
+body.has-heard .live { display: none; }
+.dock .heard { margin: 0 0 8px; } .dock .heardrow, .dock .heard form { box-shadow: 0 4px 18px rgba(0,0,0,.22); }
+.card { scroll-margin-bottom: 96px; } /* scrolled into view above the bottom bar, so "Haan" is never hidden */
+.heard .actions { margin-top: 12px; }
+body.has-heard .docktext { display: none; } /* the same words are already in the box above */
