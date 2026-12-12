@@ -66,6 +66,7 @@ test('no money sentence is ever taken for an app command', () => {
   const tabs = ['home', 'khata', 'entries', 'report'];
   const check = (text, list) => { for (const tab of tabs) assert.equal(readCommand(text, { customers: list, shops, tab }), null, `${tab}: ${text}`); };
   for (const c of [...cases, ...holdout]) check(c[0], evalCustomers);
-  for (const c of goldCases()) check(c.sentence, CUSTOMERS);
-  for (const [i, c] of build().cases.entries()) if (i % 10 === 0) check(c.sentence, CUSTOMERS);
+  const money = (c) => c.intent !== 'app_command'; // the gold group "app" also holds near-misses, which stay in this check
+  for (const c of goldCases().filter(money)) check(c.sentence, CUSTOMERS);
+  for (const [i, c] of build().cases.filter(money).entries()) if (i % 10 === 0) check(c.sentence, CUSTOMERS);
 });

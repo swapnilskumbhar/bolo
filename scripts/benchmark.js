@@ -1,4 +1,4 @@
-// Runs every dataset sentence through Bolo's real decision path (parser.js -> decide.js, the same rules as app.js)
+// Runs every dataset sentence through Bolo's real decision path (commands.js, then parser.js -> decide.js, the same order and rules as app.js)
 // and scores the action and the kind of reply against the expected answer.
 //
 //   npm run bench                  gold + generated (+ real voice, if any) -> dataset/results.json, docs/dataset-data.js
@@ -10,9 +10,10 @@ import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '../public/js/parser.js';
+import { readCommand, withOpenCustomer } from '../public/js/commands.js';
 import { needsAI, needsCloud } from '../public/js/hybrid.js';
 import { decide } from '../public/js/decide.js';
-import { CUSTOMERS, mismatch, intentOf, responseKindOf, show } from '../dataset/common.js';
+import { CUSTOMERS, ONE_SHOP, mismatch, intentOf, responseKindOf, show } from '../dataset/common.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PATHS = {
@@ -25,14 +26,58 @@ export const loadJsonl = (p) => (existsSync(p) ? readFileSync(p, 'utf8').split('
 
 // The fields that decide whether the money / command itself is right (ignoring cash-vs-UPI, category and period).
 const CORE = { save: ['intent', 'amount', 'person'], ask: ['question'], answer_query: ['query', 'person'], customer_op: ['op', 'person'], fix_entry: ['op', 'person'],
-  cash_out: ['amount'], cash_in: ['amount'], opening: ['amount'], cash_count: ['amount'], remind: ['person'] };
+  cash_out: ['amount'], cash_in: ['amount'], opening: ['amount'], cash_count: ['amount'], remind: ['person'], parchi: ['person'],
+  app_command: ['do', 'person', 'from', 'into', 'to', 'name', 'book', 'key', 'on'] };
 const core = (a) => Object.fromEntries(Object.entries(a).filter(([k]) => k === 'type' || (CORE[a.type] || []).includes(k)));
+
+/**
+ * An app command (commands.js) -> { action, response }. The same rules as runCommand() in app.js, without the screen or the ledger:
+ * it assumes there is an entry to fix or bring back. Several customers with the name -> "Kaunse Ramesh?".
+ */
+export function decideCommand(cmd, { book = 'dukaan', shops = ONE_SHOP } = {}) {
+  const choose = (list) => ({ action: { type: 'ask', question: 'choose_person', intent: null, amount: null, person: null, candidates: list.map((c) => c.name) }, response: { kind: 'ask', question: 'choose_person' } });
+  const act = (extra = {}, kind) => { const action = { type: 'app_command', do: cmd.do, ...extra }; return { action, response: { kind: kind || responseKindOf(action) } }; };
+  switch (cmd.do) {
+    case 'rename': return cmd.who.length > 1 ? choose(cmd.who) : act({ person: cmd.who[0].name, name: cmd.name || null });
+    case 'merge': {
+      if (cmd.from.length > 1) return choose(cmd.from);
+      const others = cmd.into.filter((x) => x.id !== cmd.from[0].id);
+      if (others.length > 1) return choose(others);
+      // Both names are the same customer: "Dono naam ek hi grahak ke hain."
+      return act({ from: cmd.from[0].name, into: (others[0] || cmd.into[0]).name }, others.length ? null : 'answer');
+    }
+    case 'entry-fix':
+      if (cmd.whose.length > 1) return choose(cmd.whose);
+      if (cmd.to?.length > 1) return choose(cmd.to);
+      return act({ person: cmd.whose[0]?.name || null, mode: cmd.mode || null, intent: cmd.intent || null, to: cmd.to?.[0].name || null });
+    case 'khata': return act({ show: cmd.show || 'all', sort: cmd.sort || null });
+    // Ghar has only spends and income to filter by, and no customer list to search.
+    case 'entries': return act({ period: cmd.period || 'all', kind: !cmd.kind || (book === 'ghar' && !['expense', 'income'].includes(cmd.kind)) ? 'all' : cmd.kind });
+    case 'search': return act({ q: cmd.q, where: book === 'ghar' ? 'entries' : cmd.where });
+    case 'screen': return act({ tab: cmd.tab }, (book === 'ghar' ? ['home', 'entries', 'cats'] : ['home', 'khata', 'entries', 'report']).includes(cmd.tab) ? null : 'answer');
+    case 'shops': return act({}, shops.some((s) => !s.active) ? null : 'done');
+    case 'shop-open': return act({ name: cmd.name }, shops.find((s) => s.id === cmd.id)?.active ? 'answer' : null);
+    case 'shop-add': case 'shop-rename': return act({ name: cmd.name || null });
+    default: { const { do: _, ...rest } = cmd; return act(rest); }
+  }
+}
+
+/** What the app does with one sentence, in handleCommand()'s order: app commands first, then the money parser. */
+function bolo(c) {
+  const customers = c.customers || CUSTOMERS, shops = c.shops || ONE_SHOP;
+  const text = withOpenCustomer(c.sentence, c.open); // the customer whose page is open: "iska naam badlo"
+  const cmd = readCommand(text, { customers, shops, book: c.book, tab: c.tab || 'home' });
+  if (cmd) return { ...decideCommand(cmd, { book: c.book, shops }), intent: 'app_command', ai: false, cloud: false };
+  const r = parse(text, { mode: c.book, customers });
+  // decide.js has no case for the parchi yet (app.js route() does): mirror doParchi() here.
+  const d = r.intent === 'parchi' && !r.candidates?.length ? { action: { type: 'parchi', person: r.person?.name || null }, response: { kind: 'answer' } }
+    : decide(r.intent === 'parchi' ? { ...r, intent: 'remind' } : r); // "Kaunse Ramesh?" is the same question as for a reminder
+  return { ...d, intent: r.intent, ai: needsAI(r), cloud: needsCloud(r, { customers }) };
+}
 
 /** Score one case. */
 export function runCase(c) {
-  const customers = c.customers || CUSTOMERS;
-  const r = parse(c.sentence, { mode: c.book, customers });
-  const { action, response } = decide(r);
+  const { action, response, intent, ai, cloud } = bolo(c);
   const miss = mismatch(c.action, action);
   const alt = miss ? (c.alsoOk || []).find((a) => !mismatch(a, action)) : null;
   const ok = !miss || !!alt;
@@ -41,7 +86,7 @@ export function runCase(c) {
   const respOk = expKinds.some((e) => e.kind === response.kind && (e.kind !== 'ask' || !e.question || e.question === response.question));
   return {
     ok, coreOk, respOk, miss: ok ? null : miss, got: action, gotKind: response.kind,
-    gotIntent: intentOf(action) || r.intent, parserIntent: r.intent, ai: needsAI(r), cloud: needsCloud(r, { customers }),
+    gotIntent: intentOf(action) || intent, parserIntent: intent, ai, cloud,
   };
 }
 
@@ -106,8 +151,8 @@ function hybridView(rows) {
 export function gitInfo() {
   try {
     const commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-    // Uncommitted edits to the parser (or the cloud/AI rules) since that commit.
-    const dirty = execSync('git status --porcelain -- public/js/parser.js public/js/hybrid.js', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() !== '';
+    // Uncommitted edits to the readers (or the decision and cloud/AI rules) since that commit.
+    const dirty = execSync('git status --porcelain -- public/js/parser.js public/js/commands.js public/js/decide.js public/js/hybrid.js', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() !== '';
     return { commit, parserChanged: dirty };
   } catch { return { commit: null, parserChanged: null }; }
 }
@@ -124,12 +169,16 @@ export function runAll({ sample = false } = {}) {
     generatedFile: sample || !existsSync(PATHS.generated) ? 'sample-2000.jsonl' : 'bolo-dataset.jsonl',
     scores: {
       gold: tally(rows.gold), generated: tally(gen), generated_clean: tally(gen.filter((r) => !r.c.noise)), generated_noise: tally(gen.filter((r) => r.c.noise)),
+      // Money sentences and app commands apart, so neither hides a change in the other.
+      gold_money: tally(rows.gold.filter((r) => r.c.group !== 'app')), gold_app: tally(rows.gold.filter((r) => r.c.group === 'app')),
+      generated_money: tally(gen.filter((r) => r.c.group !== 'app')), generated_app: tally(gen.filter((r) => r.c.group === 'app')),
       gold_clean: tally(rows.gold.filter((r) => !r.c.noise)), gold_noise: tally(rows.gold.filter((r) => r.c.noise)), real_voice: tally(rows.real_voice),
     },
     gold: stats(rows.gold), generated: stats(gen), real_voice: rows.real_voice.length ? stats(rows.real_voice) : null,
     confusion: { gold: confusion(rows.gold), generated: confusion(gen) },
     failureReasons: { gold: reasons(rows.gold), generated: reasons(gen) },
     topFailures: { gold: failurePatterns(rows.gold, 30), generated: failurePatterns(gen, 60) },
+    appCommands: { gold: breakdown(rows.gold.filter((r) => r.c.group === 'app'), (c) => c.action.do || c.action.type), generated: breakdown(gen.filter((r) => r.c.group === 'app'), (c) => c.action.do || c.action.type) },
     hybrid: { gold: hybridView(rows.gold), generated: hybridView(gen) },
   };
   results.seconds = (Date.now() - t0) / 1000;
@@ -140,8 +189,10 @@ export function runAll({ sample = false } = {}) {
 export function pageData(results, rows) {
   const summary = existsSync(PATHS.summary) ? JSON.parse(readFileSync(PATHS.summary, 'utf8')) : null;
   const sampleIds = new Set(loadJsonl(PATHS.sample).map((c) => c.id));
+  // An app command can mean something else on another screen.
+  const where = (c) => [c.tab && `on the ${c.tab} screen`, c.open && `${c.open}'s page is open`, c.shops && 'several shops'].filter(Boolean).join(', ');
   const row = (set) => ({ c, res }) => [set, c.sentence, c.book, c.lang, c.group, c.intent, c.noise || '', show(c.action) + ((c.alsoOk || []).length ? ` (or: ${c.alsoOk.map(show).join(', ')})` : ''),
-    show(res.got), res.ok ? 1 : 0, c.note || ''];
+    show(res.got), res.ok ? 1 : 0, [where(c), c.note].filter(Boolean).join(' · ')];
   const examples = [
     ...rows.gold.map(row('gold')),
     ...rows.generated.filter((r) => sampleIds.has(r.c.id)).slice(0, 1500).map(row('generated')),
@@ -158,7 +209,7 @@ export function pageData(results, rows) {
   return {
     runAt: results.runAt, commit: results.commit, seconds: results.seconds, generatedFile: results.generatedFile, scores: results.scores, summary,
     gold: pick(results.gold), generated: { ...pick(results.generated), byAmountForm: results.generated.byAmountForm, byNameKind: results.generated.byNameKind },
-    real_voice: pick(results.real_voice), grid, goldGrid, confusion: results.confusion.generated, hybrid: results.hybrid,
+    real_voice: pick(results.real_voice), appCommands: results.appCommands, grid, goldGrid, confusion: results.confusion.generated, hybrid: results.hybrid,
     topFailures: results.topFailures.generated.slice(0, 15).map((p) => ({ tpl: p.tpl, group: p.group, lang: p.lang, field: p.field, count: p.count, of: p.of, example: p.examples[0] })),
     history: existsSync(PATHS.history) ? JSON.parse(readFileSync(PATHS.history, 'utf8')) : [],
     columns: ['set', 'sentence', 'book', 'lang', 'group', 'intent', 'noise', 'expected', 'got', 'ok', 'note'], examples,
@@ -168,7 +219,7 @@ export function pageData(results, rows) {
 export function historyEntry(results) {
   const s = results.scores;
   return { date: results.runAt.slice(0, 10), at: results.runAt, commit: results.commit, parserChanged: results.parserChanged,
-    gold: s.gold.pct, goldN: s.gold.n, generated: s.generated.pct, generatedN: s.generated.n, clean: s.generated_clean.pct, noise: s.generated_noise.pct,
+    gold: s.gold.pct, goldN: s.gold.n, goldMoney: s.gold_money.pct, goldApp: s.gold_app.pct, generatedMoney: s.generated_money.pct, generatedApp: s.generated_app.pct, generated: s.generated.pct, generatedN: s.generated.n, clean: s.generated_clean.pct, noise: s.generated_noise.pct,
     realVoice: s.real_voice.pct, realVoiceN: s.real_voice.n, file: results.generatedFile };
 }
 export function recordHistory(results) {
@@ -192,9 +243,13 @@ if (/benchmark\.js$/.test(process.argv[1] || '')) {
   const s = results.scores;
   console.log(`Bolo benchmark  (${results.seconds}s, parser at ${results.commit || 'no git'}${results.parserChanged ? ' + local changes' : ''})`);
   console.log(line('Gold (hand-checked)', s.gold));
+  console.log(line('  gold, money', s.gold_money));
+  console.log(line('  gold, app commands', s.gold_app));
   console.log(line('  gold, clean', s.gold_clean));
   console.log(line('  gold, misheard', s.gold_noise));
   console.log(line(`Generated`, s.generated));
+  console.log(line('  generated, money', s.generated_money));
+  console.log(line('  generated, app', s.generated_app));
   console.log(line('  generated, clean', s.generated_clean));
   console.log(line('  generated, noise', s.generated_noise));
   console.log(line('Real voice log', s.real_voice));

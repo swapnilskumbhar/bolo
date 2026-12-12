@@ -57,7 +57,7 @@ export function importVoiceLogs(files) {
 const LEXICON_FOR = {
   sale: 'SALE', purchase: 'PURCHASE (or VENDOR_MARK)', expense: 'EXPENSE / a CATEGORY_WORDS entry', income: 'INCOME / SALARY', credit_given: 'CREDIT_STRONG / GIVE',
   payment_received: 'PAY_IN (or PAY_IN_PHRASES)', cash_count: 'GALLA / COUNT', cash_out: 'GALLA / TAKE_OUT', cash_in: 'GALLA / PUT_IN', opening: 'OPENING',
-  query: 'QUERY / REPORT / BRIEF', customer: 'CUST / ADD_WORDS / SHOW / REMOVE', fix: 'ENTRY / CHANGE', undo: 'UNDO / LAST', remind: 'REMIND', backup: 'BACKUP',
+  query: 'QUERY / REPORT / BRIEF', customer: 'CUST / ADD_WORDS / SHOW / REMOVE', fix: 'ENTRY / CHANGE', undo: 'UNDO / LAST', remind: 'REMIND', backup: 'BACKUP', app_command: 'the word lists in commands.js',
   unclear: 'HONORIFIC / name handling',
 };
 function wordsOf(sentence) {
@@ -127,15 +127,18 @@ function report(results, rows, imported, history) {
   L.push(`Run ${results.runAt.slice(0, 16).replace('T', ' ')} UTC on parser commit \`${results.commit || 'unknown'}\`${results.parserChanged ? ' (with local changes in public/js)' : ''}. Generated file: ${results.generatedFile}.`, '');
   L.push('This report only suggests changes. Nothing here edits the parser. Counts are "up to": one sentence can appear under several suggestions.', '');
   L.push('## Scores', '', '| Set | Sentences | Action right | Core (intent, amount, person) | Reply kind right |', '|---|---:|---:|---:|---:|');
-  for (const [name, k] of [['Gold (hand-checked)', 'gold'], ['Generated, clean', 'generated_clean'], ['Generated, recognition noise', 'generated_noise'], ['Generated, all', 'generated'], ['Real voice log', 'real_voice']]) {
+  for (const [name, k] of [['Gold (hand-checked)', 'gold'], ['Generated, clean', 'generated_clean'], ['Generated, recognition noise', 'generated_noise'], ['Generated, all', 'generated'], ['Gold, money sentences', 'gold_money'], ['Gold, app commands', 'gold_app'], ['Generated, money sentences', 'generated_money'], ['Generated, app commands', 'generated_app'], ['Real voice log', 'real_voice']]) {
     const x = s[k];
     L.push(`| ${name} | ${x.n} | ${x.n ? `${x.pct}%` : '-'} | ${x.n ? `${x.core}%` : '-'} | ${x.n ? `${x.response}%` : '-'} |`);
   }
   L.push('');
+  const said = Object.entries(results.appCommands.gold);
+  L.push('App commands in the gold set, by command (right / sentences): ' + said.map(([k, v]) => `${k} ${v.ok}/${v.n}`).join(' · ') + '.', '');
   if (history.length > 1) {
     const prev = history[history.length - 2], cur = history[history.length - 1];
     const d = (a, b) => (a == null || b == null ? '' : `${b - a >= 0 ? '+' : ''}${Math.round((b - a) * 10) / 10}`);
-    L.push(`Since the last run (${prev.date}, \`${prev.commit || '?'}\`): gold ${d(prev.gold, cur.gold)}, generated ${d(prev.generated, cur.generated)}, noise ${d(prev.noise, cur.noise)} points.`, '');
+    L.push(`Since the last run (${prev.date}, \`${prev.commit || '?'}\`): gold money sentences ${d(prev.goldMoney ?? prev.gold, cur.goldMoney)}, generated money sentences ${d(prev.generatedMoney ?? prev.generated, cur.generatedMoney)} points` +
+      `${prev.goldApp == null ? '. App commands are new in this run; the totals include them, so they cannot be compared with earlier totals' : `, gold app commands ${d(prev.goldApp, cur.goldApp)}, generated app commands ${d(prev.generatedApp, cur.generatedApp)}`}.`, '');
   }
   if (imported) L.push(`Voice log import: ${imported.added} new real sentences added, ${imported.skipped} skipped (already there or incomplete). Real set now has ${imported.total}.`, '');
 
