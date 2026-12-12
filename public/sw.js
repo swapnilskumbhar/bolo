@@ -1,7 +1,7 @@
 // Network first, cache as fallback: the app shell still opens on a bad connection.
 // Paths are relative so the same files work at / (Docker) and /bolo/ (GitHub Pages).
-const CACHE = 'bolo-shell-v15';
-const SHELL = ['./', 'styles.css', 'js/app.js', 'js/parser.js', 'js/store.js', 'js/speech.js', 'js/hybrid.js', 'js/storage.js', 'js/translit.js', 'js/commands.js', 'js/native.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'bolo-shell-v18';
+const SHELL = ['./', 'styles.css', 'js/app.js', 'js/parser.js', 'js/store.js', 'js/speech.js', 'js/hybrid.js', 'js/storage.js', 'js/translit.js', 'js/commands.js', 'js/learn.js', 'js/native.js', 'icon.svg', 'manifest.webmanifest'];
 const HOME = new URL('./', self.location).href;
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

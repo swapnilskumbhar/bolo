@@ -57,8 +57,7 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Kiska 15 din se zyada baaki hai? | Overdue dues, each with a WhatsApp reminder button |
 | Mahine ka record banao | Monthly record (sales, purchases, dues), printable as PDF |
 | Last wala hata do | Undo |
-| Naya grahak Raju, number 98765 43210 | Adds a customer with a WhatsApp number (read back digit by digit first) |
-| Imran ka number 91234 56780 hai | Saves a customer's number, so 📲 reminders open their chat directly |
+| Naya grahak Raju | Adds a customer. Mobile numbers are typed or picked from the contacts, never spoken |
 | Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
 | Imran ko parchi bhej do | The WhatsApp parchi for Imran's latest udhaar or payment (asks for the number if there isn't one) |
 | Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
@@ -164,6 +163,7 @@ These are typed transcripts, not audio, so they measure the parser, not speech r
   - Amounts over 10× the usual get a warning ("52,000 ya 5,200?").
   - Similar names get a follow-up question.
 - **A mistake is fixed, not repeated.** What Bolo heard stays on screen until it is saved: tap it, fix the wrong word (or pick another of the recognizer's guesses), and it is read again. The name and the amount on the card can be tapped and changed too.
+- **It learns names it can't hear.** Names outside the speech model's vocabulary always come out wrong. Correct one once and, after the "haan", Bolo remembers how it sounds (`public/js/learn.js`). Kept on the phone with the customer; tap ✕ on the customer's page to forget it.
 - **Works when voice fails.** When nothing is heard twice in a row, or with no internet, a big-button screen opens: icon → number pad → name → cash/UPI.
 - **Cheap phones.** No framework and no build step, under 100 KB of JS in total. All data stays on the phone in `localStorage`.
 - **Money insights:**

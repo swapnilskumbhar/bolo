@@ -263,6 +263,20 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       return { customer: c, archived: used };
     },
 
+    /** How the recognizer writes this customer's name when it can't hear it (learn.js). One phrase means one customer. */
+    learnName(id, phrase) {
+      const c = api.customer(id), p = String(phrase || '').trim().slice(0, 60);
+      if (!c || !p) return { error: 'missing' };
+      for (const x of state.customers) if (x.heardAs) x.heardAs = x.heardAs.filter((h) => h !== p);
+      c.heardAs = [p, ...(c.heardAs || [])].slice(0, 12);
+      save();
+      return { customer: c };
+    },
+    forgetName(id, phrase) {
+      const c = api.customer(id);
+      if (c?.heardAs) { c.heardAs = c.heardAs.filter((h) => h !== phrase); save(); }
+    },
+
     /** Move every entry of `fromId` to `toId` (e.g. a misheard "Rames" into "Ramesh Patil"). */
     mergeCustomers(fromId, toId) {
       const from = api.customer(fromId), to = api.customer(toId);
@@ -270,6 +284,7 @@ export function createStore(storage = globalThis.localStorage, key = KEY) {
       let moved = 0;
       for (const e of state.entries) if (e.personId === fromId) { e.personId = toId; moved++; }
       if (!to.phone && from.phone) to.phone = from.phone;
+      if (from.heardAs) to.heardAs = [...new Set([...(to.heardAs || []), ...from.heardAs])].slice(0, 12);
       delete to.archived;
       delete to.fromEntry;
       state.customers = state.customers.filter((x) => x.id !== fromId);

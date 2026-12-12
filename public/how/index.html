@@ -25,6 +25,7 @@
   .say { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
   header.top .say { background: rgba(255,255,255,.16); color: #fff; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 0; }
+  .back { display: inline-block; color: #fff; opacity: .9; text-decoration: none; font-weight: 650; margin-bottom: 10px; }
   .cta a { text-decoration: none; font-weight: 650; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.5); color: #fff; }
   .cta a.main { background: #fff; color: var(--brand); border-color: #fff; }
   .short { margin-top: 24px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 14px 18px; display: grid; grid-template-columns: 70px 1fr; gap: 6px 12px; font-size: 16px; max-width: 860px; }
@@ -113,6 +114,7 @@
 
 <header class="top">
   <div class="wrap">
+    <a class="back" href="../index.html">‹ Back to Bolo</a>
     <div class="kicker">Built for the Scaler × Wispr Flow "India Runs on Voice" finale</div>
     <h1>Bolo: a khata you can talk to</h1>
     <p class="sub">A kirana shopkeeper says <span class="say">Sunita ko teen sau udhaar</span>. Bolo writes ₹300 against Sunita's name, reads it back, and saves it when they say "haan". It understands Hindi, Marathi, English, or all three in one sentence.</p>
@@ -137,7 +139,7 @@
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#problem">Problem</a><a href="#see">Try it</a><a href="#usp">What's different</a><a href="#llm">Why not just an LLM?</a>
+  <a href="#problem">Problem</a><a href="#see">Try it</a><a href="#say">What you can say</a><a href="#usp">What's different</a><a href="#llm">Why not just an LLM?</a>
   <a href="#pipeline">How it works</a><a href="#examples">Examples</a><a href="#dataset">Test sets</a><a href="#limits">Limits</a><a href="#vision">Next</a>
 </div></nav>
 
@@ -155,9 +157,9 @@
 
 <section id="see">
   <h2>Try it</h2>
-  <p class="lede">On the left is the real app. On the right, the same parser file the app uses runs in your browser and shows each step.</p>
+  <p class="lede" id="seeLede">On the left is the real app. On the right, the same parser file the app uses runs in your browser and shows each step.</p>
   <div class="see">
-    <div class="phone"><iframe src="../" title="Bolo app" loading="lazy" allow="microphone"></iframe></div>
+    <div class="phone" id="livePhone"></div>
     <div>
       <div class="card" style="margin-top:0">
         <div class="try">
@@ -173,9 +175,25 @@
   </div>
 </section>
 
+<section id="say">
+  <h2>What you can say</h2>
+  <p class="lede">Tap a sentence to see how Bolo reads it. Marked ✋: Bolo reads it back and waits for "haan".</p>
+  <div class="grid g2" id="sayList">
+    <div class="card"><h4>Entries</h4><div class="chips"><button data-say="Sunita ko 300 udhaar diya">Sunita ko 300 udhaar diya ✋</button><button data-say="Sunita ne 200 Paytm kiye">Sunita ne 200 Paytm kiye ✋</button><button data-say="Imran se 100 mile cash">Imran se 100 mile cash ✋</button><button data-say="Aaj 4500 ki bikri, 3000 cash 1500 PhonePe">Aaj 4500 ki bikri, 3000 cash 1500 PhonePe ✋</button><button data-say="Tamatar 3 crate 1200">Tamatar 3 crate 1200 ✋</button><button data-say="Chai 20 kharcha">Chai 20 kharcha ✋</button><button data-say="Sunita ko 100 udhaar, Imran ne 50 diye aur chai 20 kharcha">Sunita ko 100 udhaar, Imran ne 50 diye aur chai 20 kharcha ✋</button></div></div>
+    <div class="card"><h4>Correcting</h4><div class="chips"><button data-say="Last wala hata do">Last wala hata do</button><button data-say="Hatai hui entry wapas lao">Hatai hui entry wapas lao ✋</button><button data-say="Sunita wali entry 100 nahi 150 thi">Sunita wali entry 100 nahi 150 thi ✋</button><button data-say="Sunita wala 150 hata do">Sunita wala 150 hata do ✋</button><button data-say="Last entry UPI kar do">Last entry UPI kar do ✋</button><button data-say="Last entry Imran ke naam karo">Last entry Imran ke naam karo ✋</button></div></div>
+    <div class="card"><h4>Cash drawer</h4><div class="chips"><button data-say="Subah galle mein 2000 the">Subah galle mein 2000 the</button><button data-say="Galle mein 3150 hain">Galle mein 3150 hain</button><button data-say="Galle se 500 nikale">Galle se 500 nikale ✋</button><button data-say="Galle mein 1000 dale">Galle mein 1000 dale ✋</button><button data-say="Galle mein kitna cash hona chahiye?">Galle mein kitna cash hona chahiye?</button></div></div>
+    <div class="card"><h4>Questions</h4><div class="chips"><button data-say="Aaj kitni bikri hui?">Aaj kitni bikri hui?</button><button data-say="Is mahine kitna kharcha hua?">Is mahine kitna kharcha hua?</button><button data-say="Aaj UPI pe kitna aaya?">Aaj UPI pe kitna aaya?</button><button data-say="Kiska baaki hai?">Kiska baaki hai?</button><button data-say="Kiska 15 din se zyada baaki hai?">Kiska 15 din se zyada baaki hai?</button><button data-say="Sunita ka hisaab kya hai?">Sunita ka hisaab kya hai?</button><button data-say="Kitne grahak hain?">Kitne grahak hain?</button><button data-say="Aaj ka haal batao">Aaj ka haal batao</button><button data-say="Din ka hisaab">Din ka hisaab</button></div></div>
+    <div class="card"><h4>Customers</h4><div class="chips"><button data-say="Naya grahak Suresh">Naya grahak Suresh ✋</button><button data-say="Imran ka naam Imran Khan karo">Imran ka naam Imran Khan karo ✋</button><button data-say="Pinky ko Sunita mein jodo">Pinky ko Sunita mein jodo ✋</button><button data-say="Sunita ka khata band karo">Sunita ka khata band karo ✋</button><button data-say="Sunita ka hisaab dikhao">Sunita ka hisaab dikhao</button></div></div>
+    <div class="card"><h4>WhatsApp and backup</h4><div class="chips"><button data-say="Imran ko parchi bhejo">Imran ko parchi bhejo ✋</button><button data-say="Sunita ko yaad dilao">Sunita ko yaad dilao ✋</button><button data-say="Sabko yaad dilao">Sabko yaad dilao</button><button data-say="Backup bhejo">Backup bhejo</button></div></div>
+    <div class="card"><h4>Screens and search</h4><div class="chips"><button data-say="Khata kholo">Khata kholo</button><button data-say="Kal ki entry dikhao">Kal ki entry dikhao</button><button data-say="Pichle 7 din ki entry dikhao">Pichle 7 din ki entry dikhao</button><button data-say="Udhaar ki entry dikhao">Udhaar ki entry dikhao</button><button data-say="Sirf baaki wale dikhao">Sirf baaki wale dikhao</button><button data-say="Purana baaki pehle dikhao">Purana baaki pehle dikhao</button><button data-say="Naam se lagao">Naam se lagao</button><button data-say="Sunita ko dhoondo">Sunita ko dhoondo</button><button data-say="Tamatar dhoondo">Tamatar dhoondo</button><button data-say="Pichle mahine ka record dikhao">Pichle mahine ka record dikhao</button><button data-say="Mahine ka record banao">Mahine ka record banao</button><button data-say="Aur dikhao">Aur dikhao</button><button data-say="Wapas jao">Wapas jao</button><button data-say="Home par jao">Home par jao</button></div></div>
+    <div class="card"><h4>Shops and settings</h4><div class="chips"><button data-say="Ghar ka khata kholo">Ghar ka khata kholo</button><button data-say="Dukaan ka khata kholo">Dukaan ka khata kholo</button><button data-say="Dukaan badlo">Dukaan badlo</button><button data-say="Nayi dukaan Gupta Store jodo">Nayi dukaan Gupta Store jodo ✋</button><button data-say="Dukaan ka naam Sharma Store rakho">Dukaan ka naam Sharma Store rakho ✋</button><button data-say="Lagataar sunna chalu karo">Lagataar sunna chalu karo</button><button data-say="Chhote jawab band karo">Chhote jawab band karo</button><button data-say="Auto save chalu karo">Auto save chalu karo</button><button data-say="Main kya kya bol sakta hoon?">Main kya kya bol sakta hoon?</button><button data-say="Bolo kaise kaam karta hai?">Bolo kaise kaam karta hai?</button></div></div>
+  </div>
+  <p class="small" style="margin-top:12px">While Bolo waits: <span class="say">haan</span>, <span class="say">nahi</span>, <span class="say">nahi, 600</span> or <span class="say">badlo</span>. With a customer's page open, <span class="say">isko 50 udhaar diya</span> means that customer. Only by tapping: starting the mic, mobile numbers, Send inside WhatsApp, restoring a backup, deleting a shop, and wiping the khata. These are examples, not fixed phrases: the same thing can be said in other words, in Hindi script or Marathi too.</p>
+</section>
+
 <section id="usp">
   <h2>What's different</h2>
-  <p class="lede">Nine things that make Bolo different from typing into a khata app or talking to a general voice assistant.</p>
+  <p class="lede">Ten things that make Bolo different from typing into a khata app or talking to a general voice assistant.</p>
   <div class="grid g2">
     <div class="card usp"><div class="ic">1</div><div><h4>It reads back before it saves</h4><p>Every money entry is spoken back: <span class="say">Sunita ko 300 rupaye udhaar. Kul baaki 650. Sahi hai?</span> It waits for "haan". One word wrong? Tap what Bolo heard and fix it, pick another of its guesses, or tap the name or the amount. In quick mode, a sure entry saves after 3 seconds unless they say "nahi".</p></div></div>
     <div class="card usp"><div class="ic">2</div><div><h4>It asks one question instead of guessing</h4><p>Two customers called Ramesh? <span class="say">Kaunse Ramesh? Patil ya Sharma?</span> "300-400" said as a guess? <span class="say">Kitne rupaye?</span> "Imran 500"? <span class="say">Aapne diye ya aapko mile?</span></p></div></div>
@@ -184,8 +202,9 @@
     <div class="card usp"><div class="ic">5</div><div><h4>Every number on this page comes from a test run</h4><p>238,419 test sentences in three sets. Over the last ten rounds of fixes, no sentence in the hand-checked or machine-built sets that passed before started failing.</p></div></div>
     <div class="card usp"><div class="ic">6</div><div><h4>The khata stays on the phone</h4><p>In the Android app, data leaves only when the shopkeeper sends it: a parchi or a backup, through the app they pick. On the website, an unclear sentence can go to an AI model, its audio to a second listen, and the daily summaries to a cloud voice, if those are switched on.</p></div></div>
     <div class="card usp"><div class="ic">7</div><div><h4>It keeps up with a rush</h4><p>Say several entries in one go: <span class="say">Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha</span> becomes three entries and one "haan". With <b>Lagataar sunna</b> on, Bolo listens again after every entry, no tap needed. At closing, <span class="say">din ka hisaab</span> reads out the day.</p></div></div>
-    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
+    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The customer's number is typed or picked from the phone's contacts. It is never taken from speech: one misheard digit would send the parchi to a stranger.</p></div></div>
     <div class="card usp"><div class="ic">9</div><div><h4>The app itself runs by voice</h4><p><span class="say">Khata kholo</span>, <span class="say">sirf baaki wale dikhao</span>, <span class="say">Imran ka naam Imran Khan karo</span>, <span class="say">last entry UPI kar do</span>. The mic is on every screen. With Sunita's page open, <span class="say">isko 500 udhaar</span> means Sunita. Anything that changes the khata is read back first. Wiping the khata is never done by voice: one misheard "haan" would lose everything.</p></div></div>
+    <div class="card usp"><div class="ic">10</div><div><h4>It learns the names it can't hear</h4><p>A speech model only writes words it knows, so some names never come out right. Fix one once, and after your "haan" Bolo remembers how that name sounds to it: <span class="say">भरोसा था</span> means Harshita from then on. This stays on the phone, and can be undone on the customer's page.</p></div></div>
   </div>
 </section>
 
@@ -408,6 +427,7 @@
     <tbody>
       <tr><td>No score yet on recordings from real shops</td><td class="num">n/a</td><td>The app keeps a voice log; with permission, those sentences become test cases</td></tr>
       <tr><td>Android app: the on-phone speech model mishears more than a cloud one would, mostly in long sentences and English words (<span class="say">entry</span> heard as <span class="say">andar</span>)</td><td class="num">not scored</td><td>Bolo checks up to four guesses, reads every entry back, and treats known mishearings as what was meant</td></tr>
+      <tr><td>Names outside the speech model's vocabulary</td><td class="num">not scored</td><td>Tap the name and correct it once; Bolo learns it. The first time will still be wrong</td></tr>
       <tr><td>Website: voice needs internet</td><td class="num">n/a</td><td>With no network, it switches to number buttons; nothing is lost</td></tr>
       <tr><td>Android app: the Hindi voice's licence allows non-commercial use only</td><td class="num">n/a</td><td>Fine for a demo. It has to be replaced before Bolo is sold</td></tr>
       <tr><td>App commands in English (<span class="say">Merge Sunita into Lakshmi</span>)</td><td class="num">33%</td><td>Hindi and Hinglish came first, as the app hears Hindi; the same actions have buttons</td></tr>
@@ -440,6 +460,18 @@
 
 <div class="tip" id="tip"></div>
 
+<script>
+// On the website the real app runs beside the text. Inside the Android app it must not: a second copy of Bolo
+// would write to the same khata.
+(function () {
+  var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  var box = document.getElementById('livePhone');
+  if (native) { box.parentNode.style.gridTemplateColumns = '1fr'; box.remove(); document.getElementById('seeLede').textContent = "The same parser the app uses, showing each step."; }
+  else box.innerHTML = '<iframe src="../" title="Bolo app" loading="lazy" allow="microphone"></iframe>';
+  // Android's back button asks the page first (MainActivity): go back to the khata.
+  window.boloBack = function () { location.href = '../index.html'; return true; };
+})();
+</script>
 <!-- Charts: plain script, so they still draw if the parser below fails to load -->
 <script>
 (function () {
@@ -582,7 +614,7 @@ const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
 const INTENT = { credit_given: 'Udhaar given', payment_received: 'Payment received', sale: 'Sale', purchase: 'Stock bought', expense: 'Expense', income: 'Income',
   cash_out: 'Cash out of the drawer', cash_in: 'Cash into the drawer', opening: 'Morning cash', cash_count: 'Cash count', customer: 'Customer', query: 'Question',
-  fix: 'Fix an old entry', undo: 'Undo', remind: 'Reminder', backup: 'Backup', unclear: 'Not clear yet' };
+  fix: 'Fix an old entry', parchi: 'Parchi on WhatsApp', undo: 'Undo', remind: 'Reminder', backup: 'Backup', unclear: 'Not clear yet' };
 const KIND = { sale: 'Bikri', purchase: 'Maal kharida', expense: 'Kharcha', income: 'Aamdani', cash_out: 'Galle se nikale', cash_in: 'Galle mein dale', opening: 'Subah ka galla', cash_count: 'Galle mein gine' };
 function sayBack(d) {
   const a = d.action;
@@ -593,12 +625,16 @@ function sayBack(d) {
     const cat = a.category && !['Aamdani', 'Salary', 'Stock', 'Dukaan kharcha'].includes(a.category) ? ' (' + a.category + ')' : '';
     return `${KIND[a.intent] || a.intent} ${inr(a.amount)}${a.mode && a.mode !== 'split' ? ', ' + a.mode : ''}${cat}. Sahi hai?`;
   }
-  if (['cash_out', 'cash_in', 'opening', 'cash_count'].includes(a.type)) return `${KIND[a.type]} ${inr(a.amount)}. Sahi hai?`;
-  if (a.type === 'customer_op') return a.op === 'add' ? `Naya grahak ${a.person}${a.phone ? ', number ' + a.phone : ''}. Sahi hai?` : `${a.person}: ${a.op}`;
-  if (a.type === 'remind') return a.person ? `${a.person} ko WhatsApp reminder` : 'Sabko reminder';
+  if (a.type === 'parchi') return `${a.person ? a.person + ' ko parchi bhejne' : 'Parchi bhejne'} ke liye WhatsApp kholoon?`;
+  if (a.type === 'opening') return `Subah ka galla ${inr(a.amount)} likh liya`;
+  if (a.type === 'cash_count') return `Compares ${inr(a.amount)} with what the drawer should hold, and says how much is short or extra`;
+  if (['cash_out', 'cash_in'].includes(a.type)) return `${KIND[a.type]} ${inr(a.amount)}. Sahi hai?`;
+  if (a.type === 'customer_op') return a.op === 'add' ? `Naya grahak ${a.person}. Sahi hai?` : a.op === 'phone' ? `${a.person}: number yahan likhiye` : a.op === 'delete' ? `${a.person} ko khate se hata doon? (refused while money is due)` : `Opens ${a.person}'s page`;
+  if (a.type === 'remind') return a.person ? `${a.person} ko yaad dilane ke liye WhatsApp kholoon?` : 'Opens the list of everyone who owes, each with a WhatsApp button';
   if (a.type === 'answer_query') return '(answers the question from the khata)';
   if (a.type === 'fix_entry') return `Purani entry ${a.op === 'delete' ? 'hatani' : 'badalni'} hai. Sahi hai?`;
-  if (a.type === 'undo') return 'Pichhli entry hata di';
+  if (a.type === 'undo') return 'Removes the last entry at once ("wapas lao" brings it back)';
+  if (a.type === 'backup') return 'Opens the backup, ready to send';
   if (a.type === 'not_understood') return 'Samajh nahi aaya, dobara boliye';
   return a.type;
 }
@@ -617,12 +653,12 @@ function stepsHtml(t, d, why) {
   if (t.phone) rows.push(['Phone number', esc(t.phone)]);
   rows.push(['Words', t.tokens.map(tokHtml).join('')]);
   rows.push(['Who', esc(who(r))]);
-  rows.push(['What', esc(INTENT[r.intent] || r.intent) + (r.amount != null ? ' · ' + inr(r.amount) : r.intent !== 'customer' ? ' · amount not clear' : '') + (r.category ? ' · ' + esc(r.category) : '')]);
+  rows.push(['What', esc(INTENT[r.intent] || r.intent) + (r.amount != null ? ' · ' + inr(r.amount) : ['credit_given', 'payment_received', 'sale', 'purchase', 'expense', 'income', 'unclear'].includes(r.intent) ? ' · amount not clear' : '') + (r.category ? ' · ' + esc(r.category) : '')]);
   rows.push(['Bolo says', `<span class="reply">${esc(sayBack(d))}</span>`]);
   if (why) rows.push(['Why', `<span class="why">${why}</span>`]);
   return `<div class="steps">${rows.map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join('')}</div>`;
 }
-const run = (sentence, book) => { const t = trace(sentence, { mode: book, customers: CUSTOMERS }); return { t, d: decide(t.result) }; };
+const run = (sentence, book) => { const t = trace(sentence, { mode: book, customers: CUSTOMERS }); const p = t.result; return { t, d: p.intent === 'parchi' && !p.candidates?.length ? { action: { type: 'parchi', person: p.person?.name }, response: { kind: 'confirm' } } : decide(p) }; };
 
 /* app commands: what the app would do, in plain words */
 const SCREEN = { home: 'the home screen', khata: 'the customer list', entries: 'the entries list', report: 'the monthly record', cats: 'the categories' };
@@ -641,6 +677,14 @@ function commandSays(c) {
     case 'restore': return 'Asks before bringing back the last deleted entry';
     case 'wipe': return 'Refuses: the whole khata is never wiped by voice';
     case 'back': return 'Goes back';
+    case 'more': return 'Shows more of the list';
+    case 'book': return c.book === 'ghar' ? 'Opens the home book' : 'Opens the shop book';
+    case 'shops': return 'Asks which shop to open';
+    case 'shop-add': return `Asks: nayi dukaan ${c.name} banaoon?`;
+    case 'shop-rename': return `Asks: dukaan ka naam ${c.name} kar doon?`;
+    case 'setting': return `Turns ${{ handsfree: 'non-stop listening', short: 'short replies', auto: 'auto-save' }[c.key]} ${c.on ? 'on' : 'off'}`;
+    case 'help': return 'Shows what you can say';
+    case 'how': return 'Opens this page';
     default: return 'Runs an app command';
   }
 }
@@ -680,6 +724,14 @@ $('#tryGo').addEventListener('click', tryIt);
 $('#tryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryIt(); });
 tryIt();
 
+/* the full list: tap to try */
+$('#sayList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-say]');
+  if (!b) return;
+  $('#tryIn').value = b.dataset.say; $('#tryBook').value = 'dukaan'; tryIt();
+  $('#tryIn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 /* worked examples */
 const EXAMPLES = [
   ['Android repeated the sentence', 'Sunita Sunita Sunita ko 300 udhaar Sunita ko 300 udhaar', 'dukaan',
@@ -689,7 +741,7 @@ const EXAMPLES = [
   ['Two customers with the same name', 'Ramesh ko 460 udhaar diya', 'dukaan',
     'Ramesh Patil and Ramesh Sharma are both in the khata. Bolo asks rather than picking one.'],
   ['Phone number said digit by digit', 'Raju ka number add karo nine eight seven six five four three two one zero', 'dukaan',
-    'Ten single digits in a row make a 10-digit number starting with 6–9, so it is a phone number. "add karo" makes Raju a new customer.'],
+    'Ten single digits in a row make a 10-digit number starting with 6–9, so it is a phone number, not ₹98 crore. Bolo opens Raju\'s form to type it or pick it from the contacts: a number is never saved from speech.'],
   ['A guess is not an amount', 'Sunita ko 300-400 ka saman diya udhaar', 'dukaan',
     '"300-400" is a range. Saving 300 or 400 would be a guess, so Bolo asks.'],
   ['A date next to the money', '12 tareekh ko Imran ne 500 diye', 'dukaan',
