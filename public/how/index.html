@@ -186,7 +186,7 @@
     <div class="card usp"><div class="ic">5</div><div><h4>Every number on this page comes from a test run</h4><p>238,419 test sentences in three sets. Over the last ten rounds of fixes, no sentence in the hand-checked or machine-built sets that passed before started failing.</p></div></div>
     <div class="card usp"><div class="ic">6</div><div><h4>The khata stays on the phone</h4><p>In the Android app, data leaves only when the shopkeeper sends it: a parchi or a backup, through the app they pick. On the website, an unclear sentence can go to an AI model, its audio to a second listen, and the daily summaries to a cloud voice, if those are switched on.</p></div></div>
     <div class="card usp"><div class="ic">7</div><div><h4>It keeps up with a rush</h4><p>Say several entries in one go: <span class="say">Sunita ko 300 udhaar, Imran ne 500 diye aur chai 20 kharcha</span> becomes three entries and one "haan". With <b>Lagataar sunna</b> on, Bolo listens again after every entry, no tap needed. At closing, <span class="say">din ka hisaab</span> reads out the day.</p></div></div>
-    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The first time, Bolo asks for their number: say it (even digit by digit), type it, or pick it from the phone's contacts.</p></div></div>
+    <div class="card usp"><div class="ic">8</div><div><h4>The customer gets a parchi on WhatsApp</h4><p>After an udhaar or payment, say <span class="say">Imran ko parchi bhejo</span> and "haan". WhatsApp opens with the entry and the new balance written out; the shopkeeper taps Send. The customer's number is typed or picked from the phone's contacts. It is never taken from speech: one misheard digit would send the parchi to a stranger.</p></div></div>
     <div class="card usp"><div class="ic">9</div><div><h4>The app itself runs by voice</h4><p><span class="say">Khata kholo</span>, <span class="say">sirf baaki wale dikhao</span>, <span class="say">Imran ka naam Imran Khan karo</span>, <span class="say">last entry UPI kar do</span>. The mic is on every screen. With Sunita's page open, <span class="say">isko 500 udhaar</span> means Sunita. Anything that changes the khata is read back first. Wiping the khata is never done by voice: one misheard "haan" would lose everything.</p></div></div>
     <div class="card usp"><div class="ic">10</div><div><h4>It learns the names it can't hear</h4><p>A speech model only writes words it knows, so some names never come out right. Fix one once, and after your "haan" Bolo remembers how that name sounds to it: <span class="say">भरोसा था</span> means Harshita from then on. This stays on the phone, and can be undone on the customer's page.</p></div></div>
   </div>
@@ -610,7 +610,7 @@ function sayBack(d) {
     return `${KIND[a.intent] || a.intent} ${inr(a.amount)}${a.mode && a.mode !== 'split' ? ', ' + a.mode : ''}${cat}. Sahi hai?`;
   }
   if (['cash_out', 'cash_in', 'opening', 'cash_count'].includes(a.type)) return `${KIND[a.type]} ${inr(a.amount)}. Sahi hai?`;
-  if (a.type === 'customer_op') return a.op === 'add' ? `Naya grahak ${a.person}${a.phone ? ', number ' + a.phone : ''}. Sahi hai?` : `${a.person}: ${a.op}`;
+  if (a.type === 'customer_op') return a.op === 'add' ? `Naya grahak ${a.person}. Sahi hai?` : a.op === 'phone' ? `${a.person}: number yahan likhiye` : `${a.person}: ${a.op}`;
   if (a.type === 'remind') return a.person ? `${a.person} ko WhatsApp reminder` : 'Sabko reminder';
   if (a.type === 'answer_query') return '(answers the question from the khata)';
   if (a.type === 'fix_entry') return `Purani entry ${a.op === 'delete' ? 'hatani' : 'badalni'} hai. Sahi hai?`;
@@ -705,7 +705,7 @@ const EXAMPLES = [
   ['Two customers with the same name', 'Ramesh ko 460 udhaar diya', 'dukaan',
     'Ramesh Patil and Ramesh Sharma are both in the khata. Bolo asks rather than picking one.'],
   ['Phone number said digit by digit', 'Raju ka number add karo nine eight seven six five four three two one zero', 'dukaan',
-    'Ten single digits in a row make a 10-digit number starting with 6–9, so it is a phone number. "add karo" makes Raju a new customer.'],
+    'Ten single digits in a row make a 10-digit number starting with 6–9, so it is a phone number, not ₹98 crore. Bolo opens Raju\'s form to type it or pick it from the contacts: a number is never saved from speech.'],
   ['A guess is not an amount', 'Sunita ko 300-400 ka saman diya udhaar', 'dukaan',
     '"300-400" is a range. Saving 300 or 400 would be a guess, so Bolo asks.'],
   ['A date next to the money', '12 tareekh ko Imran ne 500 diye', 'dukaan',

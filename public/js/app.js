@@ -1,6 +1,6 @@
 // Bolo app: the voice loop (speak -> read back -> "Sahi hai?" -> haan/nahi),
 // follow-up questions, the button fallback, and the khata / record screens.
-import { parse, transliterate, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, findPhone, fixSpokenNumbers, splitEntries, formatINR as R } from './parser.js';
+import { parse, transliterate, yesNo, readAmount, readMode, matchOption, readDirection, resolvePersonName, splitEntries, formatINR as R } from './parser.js';
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice, rehear } from './speech.js';
 import { toDevanagari } from './translit.js';
@@ -33,7 +33,6 @@ const ui = { book: pref('bolo.book', 'dukaan'), lang: pref('bolo.lang', 'hi-IN')
 let ai = { available: false, model: null, stt: false, tts: false };
 let pending = null; // entry waiting for "Sahi hai?"
 let ask = null; // follow-up question waiting for an answer
-let phoneAsk = null; // { id, entryId, tries }: waiting for a customer's mobile number after an entry
 let queue = []; // entries said in one breath that still need a question, handled one after another
 let handsFree = false; // rush mode: listen again after every entry, no tap needed
 let hfQuiet = 0; // silent listens in a row while hands-free
@@ -53,7 +52,7 @@ const GALLA_ONLY = ['cash_out', 'cash_in']; // move cash in the drawer; not a sa
 const EXAMPLES = {
   dukaan: ['Ramesh ko 460 udhaar diya', 'Sunita ne 200 Paytm kiye', 'Imran ke 500 cash aa gaye', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe',
     'Tamatar 3 crate 1200', 'Galle mein kitna cash hona chahiye?', 'Kiska 15 din se zyada baaki hai?', 'Last wala hata do',
-    'Naya grahak Raju, number 98765 43210', 'Imran ka number 91234 56780 hai', 'Sunita ka hisaab dikhao',
+    'Naya grahak Raju', 'Sunita ka hisaab dikhao',
     'Galle mein 3150 hain', 'Din ka hisaab', 'Sunita ko 300 udhaar, Imran ne 500 diye', 'Aaj ka haal batao', 'Sunita wali entry 300 nahi 350 thi', 'Galle se 500 nikale', 'Backup bhejo'],
   ghar: ['Aaj ka haal batao','Aaj 500 ke momos khaye, Zomato pe 2k gaye aur auto ke 80', 'Petrol dedh hazaar', 'Is mahine khane pe kitna gaya?',
     'Is mahine Zomato pe kitna gaya?', 'Last wala hata do'],
@@ -79,7 +78,7 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
 const HF_STOP = /^\s*(bas|bas karo|band karo|band|ruko|ruk jao|stop|ho gaya|khatam|बस|रुको|बंद करो|थांबा)\s*[.!]?\s*$/i;
 function keepListening() {
   if (!handsFree) return;
-  setTimeout(() => { if (handsFree && !listening && !pending && !ask && !phoneAsk && !queue.length) startListening(); }, 450);
+  setTimeout(() => { if (handsFree && !listening && !pending && !ask && !queue.length) startListening(); }, 450);
 }
 function setHandsFree(on, msg) {
   handsFree = on; hfQuiet = 0;
@@ -141,7 +140,7 @@ function resubmit(text) {
     if (x) { x.fixed = v; try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ } }
   }
   holdForEdit();
-  pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
+  pending = null; ask = null; queue = []; failures = 0;
   renderCard(null);
   lastViaVoice = false;
   const done = handleCommand(v);
@@ -154,8 +153,8 @@ function editField(field) {
   if (!e) return;
   holdForEdit();
   const at = $(`#card [data-act="edit-${field}"]`);
-  const value = field === 'amount' ? e.amount : field === 'phone' ? e.phone : e.person?.name || '';
-  at.outerHTML = `<form class="inline" data-form="pend-${field}"><input ${field === 'person' ? 'list="custNames" maxlength="40"' : 'inputmode="decimal"'} value="${esc(value)}" autocomplete="off" aria-label="${{ amount: 'Rakam', person: 'Naam', phone: 'Mobile number' }[field]}"><button class="btn yes">OK</button></form>` +
+  const value = field === 'amount' ? e.amount : e.person?.name || '';
+  at.outerHTML = `<form class="inline" data-form="pend-${field}"><input ${field === 'person' ? 'list="custNames" maxlength="40"' : 'inputmode="decimal"'} value="${esc(value)}" autocomplete="off" aria-label="${{ amount: 'Rakam', person: 'Naam' }[field]}"><button class="btn yes">OK</button></form>` +
     (field === 'person' ? `<datalist id="custNames">${store.customers().map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>` : '');
   const box = $(`#card [data-form="pend-${field}"] input`);
   box.focus(); box.select();
@@ -191,12 +190,6 @@ function setField(field, value) {
   // A name Bolo made up from what it heard, replaced by the real one. A known customer picked by mistake teaches nothing.
   if (field === 'person' && e.person?.isNew && heard) { const phrase = nameSpan(heard.text); if (phrase) corrected = { phrase }; }
   if (e.kind === 'customer') {
-    if (field === 'phone') {
-      const ph = normalizePhone(value);
-      if (!ph) { toast(CUST_ERR.phone()); return false; }
-      e.phone = ph;
-      return true;
-    }
     const name = resolvePersonName(value, [])?.name;
     if (!name) { toast('Naam likhiye.'); return false; }
     e.person = { ...e.person, name };
@@ -243,7 +236,6 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   if (handsFree && !pending && !ask && HF_STOP.test(text)) return setHandsFree(false, 'Theek hai, lagataar sunna band.');
   if (pending) return handleConfirmReply(text);
   if (ask) return handleAnswer(text);
-  if (phoneAsk && handlePhoneReply(text)) return;
   return handleCommand(text, alts, recording, source);
 }
 
@@ -431,7 +423,7 @@ function handleAnswer(text, optionIndex = null) {
 function cancelAll(msg, { keepHeard = false } = {}) {
   clearAuto();
   if (!keepHeard) setHeard(null); // after a "nahi" it stays, so the mistake can be fixed instead of said again
-  pending = null; ask = null; phoneAsk = null; queue = [];
+  pending = null; ask = null; queue = [];
   renderCard(null);
   if (msg) say(msg);
 }
@@ -641,13 +633,6 @@ function commit() {
   if (e.personId && (e.intent === 'credit_given' || e.intent === 'payment_received')) {
     const c = store.customer(e.personId);
     showInfo('✓', `Likh diya: ${describe(e)}`, parchiButton(e));
-    // First entry for someone with no number: ask for it once, so the parchi can go to their WhatsApp.
-    if (c && !c.phone && !askedPhone(c.id) && !queue.length) {
-      markAskedPhone(c.id);
-      phoneAsk = { id: c.id, entryId: e.id, tries: 0 };
-      say(`${afterSave(e)} ${c.name} ka mobile number boliye, toh parchi seedha WhatsApp pe jayegi. Ya "baad mein" boliye.`, { listen: true });
-      return;
-    }
     tell(opt.short() ? afterSave(e) : `${afterSave(e)} Parchi bhejne ka button neeche hai.`);
     return;
   }
@@ -702,7 +687,7 @@ const commandCtx = () => ({ customers: store.customers(), shops: shops.list(), b
 
 /** Yes/no before a change: the same card and the same "haan" as an entry. run() makes the change and returns what to say. */
 function confirmApp({ badge, text, run, yes = '✓ Haan', body = '' }) {
-  ask = null; phoneAsk = null;
+  ask = null;
   pending = { kind: 'app', run };
   renderCard(`<div class="card-head"><span class="badge info">${badge}</span><button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>` +
     `<p class="q">${esc(text)}</p>${body}` +
@@ -753,7 +738,7 @@ function runCommand(c) {
   clearAuto();
   // "Wapas jao" with the button pad open closes the pad; any other command replaces it.
   if (c.do !== 'back') closePad();
-  pending = null; ask = null; phoneAsk = null; queue = []; failures = 0;
+  pending = null; ask = null; queue = []; failures = 0;
   renderCard(null);
   const go = (tab, text) => { closeSheets(); setTab(tab); return say(text); };
   const none = (text) => { showInfo('🔍', text); return say(text); };
@@ -785,7 +770,9 @@ function runCommand(c) {
       return go('entries', n ? `${n} entry mili.` : 'Is samay ki koi entry nahi.');
     }
     case 'search': {
-      const where = ui.book === 'dukaan' ? c.where : 'entries';
+      // Not a customer? Then it may be an item or an amount in the entries ("tamatar dhoondo" said on the Khata screen).
+      const isCust = !c.q || khataRows().some((x) => found(c.q, x.name, x.phone));
+      const where = ui.book === 'dukaan' && isCust ? c.where : 'entries';
       Object.assign(view[where], where === 'khata' ? { q: c.q, show: 'all', limit: PAGE } : { q: c.q, period: 'all', kind: 'all', limit: PAGE });
       const n = where === 'khata' ? khataRows().filter((x) => found(c.q, x.name, x.phone)).length : entriesShown().length;
       return go(where, !c.q ? 'Kya dhoondna hai?' : n ? `${n} ${where === 'khata' ? 'grahak mila' : 'entry mili'}.` : 'Kuch nahi mila.');
@@ -924,7 +911,6 @@ function dockSays(text) {
 
 /* ------------------------------ customers by voice ------------------------------ */
 const fmtPhone = (p) => (p ? `${p.slice(0, 5)} ${p.slice(5)}` : '');
-const sayDigits = (p) => p.split('').join(' ');
 const balanceText = (b) => (b > 0 ? `₹${R(b)} baaki` : b < 0 ? `₹${R(-b)} advance` : 'hisaab saaf');
 const CUST_ERR = {
   empty: () => 'Naam likhiye.',
@@ -946,51 +932,50 @@ function doCustomer(r) {
     openCustomer(p.id);
     return say(`${p.name}: ${balanceText(store.balance(p.id)).replace('₹', '')}.`);
   }
+  // A number in the sentence is not taken from speech: open the form, where it is typed or picked from the contacts.
+  if (op === 'phone' || (op === 'add' && p?.id && r.customer.phone)) {
+    cancelAll();
+    openCustomerForm(p?.id || null, { name: p?.name || '', phone: lastViaVoice ? store.customer(p?.id)?.phone || '' : r.customer.phone || '' });
+    return say('Number yahan likhiye, ya contact se chuniye.');
+  }
   if (op === 'add') {
     if (!p?.name) {
-      const { phone } = r.customer;
       return askApp('Naye grahak ka naam boliye, ya likhiye.', null, (t) => {
         const q = resolvePersonName(t, store.customers());
         if (!q?.name) return false;
-        doCustomer({ text: t, customer: { op: 'add', phone }, person: q });
+        doCustomer({ text: t, customer: { op: 'add' }, person: q });
         return true;
       });
     }
-    if (p.id) {
-      if (!r.customer.phone) { cancelAll(); openCustomer(p.id); return say(`${p.name} pehle se khate mein hai.`); }
-      op = 'phone';
-    }
+    closeCust(); // a form left open for someone else
+    if (p.id) { cancelAll(); openCustomer(p.id); return say(`${p.name} pehle se khate mein hai.`); }
   }
-  if (op === 'phone' && !p?.id) op = 'add';
   if (op === 'delete') {
     if (!p?.id) { const t = `${p?.name || 'Is naam'} naam ka grahak nahi mila.`; showInfo('🔍', t); return say(t); }
     const bal = store.balance(p.id);
     if (bal !== 0) { const t = custError({ error: 'balance', balance: bal, customer: p }); showInfo('⚠️', t); return say(t); }
   }
-  pending = { kind: 'customer', op, person: p, phone: r.customer.phone || '', text: r.text };
+  pending = { kind: 'customer', op, person: p, text: r.text };
   ask = null;
   renderCustomerConfirm();
   say(customerReadback(pending), { listen: true });
 }
 
-function customerReadback(c, spoken = true) {
+function customerReadback(c) {
   const name = c.person.name;
-  const num = spoken ? sayDigits(c.phone) : fmtPhone(c.phone);
-  if (c.op === 'add') return `Naya grahak ${name}${c.phone ? `, number ${num}` : ''}. Sahi hai?`;
-  if (c.op === 'phone') return `${name} ka number ${num} save karoon? Sahi hai?`;
+  if (c.op === 'add') return `Naya grahak ${name}. Sahi hai?`;
   const n = store.entriesOf(c.person.id).length;
   return `${name} ko khate se hata doon?${n ? ` Purani ${n} entries record mein rahengi.` : ''} Sahi hai?`;
 }
 
 function renderCustomerConfirm() {
   const c = pending;
-  const badge = { add: '➕ Naya grahak', phone: '📞 Number', delete: '🗑️ Grahak hatana' }[c.op];
+  const badge = { add: '➕ Naya grahak', delete: '🗑️ Grahak hatana' }[c.op];
   const bal = c.person.id ? `<small>${balanceText(store.balance(c.person.id))}</small>` : '';
   renderCard(`<div class="card-head"><span class="badge ${c.op === 'delete' ? 'expense' : 'info'}">${badge}</span>` +
     '<button class="x" data-act="cancel" aria-label="Cancel">✕</button></div>' +
     (c.op === 'add' ? `<div class="who"><button type="button" class="editable" data-act="edit-person" aria-label="Naam badlo">👤 ${esc(c.person.name)} <i>✏️</i></button> ${bal}</div>` : `<div class="who">👤 ${esc(c.person.name)} ${bal}</div>`) +
-    (c.phone ? `<button type="button" class="amount sm editable" data-act="edit-phone" aria-label="Number badlo">📞 ${fmtPhone(c.phone)} <i>✏️</i></button>` : '') +
-    `<p class="say">${esc(customerReadback(c, false))}</p>` +
+    `<p class="say">${esc(customerReadback(c))}</p>` +
     '<div class="actions"><button class="btn yes" data-act="yes">✓ Haan, sahi hai</button><button class="btn no" data-act="no">✗ Nahi</button></div>');
 }
 
@@ -998,8 +983,7 @@ function commitCustomer() {
   const c = pending, fix = corrected;
   pending = null;
   let r;
-  if (c.op === 'add') r = store.addCustomer(c.person.name, c.phone);
-  else if (c.op === 'phone') r = store.updateCustomer(c.person.id, { phone: c.phone });
+  if (c.op === 'add') r = store.addCustomer(c.person.name);
   else r = store.deleteCustomer(c.person.id);
   renderCard(null);
   renderAll();
@@ -1008,9 +992,8 @@ function commitCustomer() {
   if (c.op === 'add') learnFrom(fix, r.customer.id);
   const name = r.customer.name;
   if (c.op === 'delete') { toast(`🗑️ ${name} ko khate se hata diya`); return say(`${name} ko hata diya.`); }
-  if (c.op === 'add') { toast(`✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${name}`); return say(`${name} khate mein jud gaye.`); }
-  toast(`✓ ${name} ka number save: ${fmtPhone(r.customer.phone)}`);
-  return say(`${name} ka number save ho gaya.`);
+  toast(`✓ ${r.restored ? 'Wapas jod diya' : 'Naya grahak'}: ${name}`);
+  return say(`${name} khate mein jud gaye.`);
 }
 
 /* ------------------------------ customer sheet ------------------------------ */
@@ -1182,7 +1165,7 @@ function parchiLink(e) {
 function parchiButton(e) {
   const c = store.customer(e.personId);
   if (c.phone) return `<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko parchi bhejo</a>`;
-  // No number yet: add it right here (typed, spoken, or from the phone's contacts), then the parchi goes straight to them.
+  // No number yet: add it right here (typed, or from the phone's contacts), then the parchi goes straight to them.
   return `<form class="phoneform" data-form="phone" data-id="${c.id}" data-entry="${e.id}" novalidate>` +
       `<label>${esc(c.name)} ka mobile number (WhatsApp parchi ke liye)</label>` +
       `<div class="row"><input name="phone" inputmode="tel" maxlength="16" autocomplete="off" placeholder="98765 43210">` +
@@ -1193,17 +1176,8 @@ function parchiButton(e) {
 }
 
 /* ------------------------------ customer mobile numbers ------------------------------ */
-const ASKED_KEY = 'bolo.askedPhone';
+// A number is typed or picked from the contacts, never spoken: one misheard digit sends a parchi to a stranger.
 const canPickContact = () => isNative() || ('contacts' in navigator && 'ContactsManager' in window);
-/** A mobile number in what was said or typed: "98765 43210", "nau aath saat…", "+91-98765-43210". */
-function phoneFrom(text) {
-  const t = fixSpokenNumbers(String(text || ''));
-  return findPhone(t)?.phone || normalizePhone(t.replace(/[^\d+]/g, '')) || null;
-}
-function askedList() { try { return JSON.parse(storage.getItem(ASKED_KEY) || '[]'); } catch { return []; } }
-function askedPhone(id) { return askedList().includes(id); }
-function markAskedPhone(id) { const a = askedList(); if (!a.includes(id)) { a.push(id); setPref(ASKED_KEY, JSON.stringify(a.slice(-500))); } }
-
 /** Pick a contact from the phone (Android Chrome). Returns { name, phone } or null. */
 async function pickContact() {
   try {
@@ -1221,51 +1195,11 @@ async function pickContact() {
 function savePhoneFor(id, entryId, phone) {
   const r = store.updateCustomer(id, { phone });
   if (r.error) return r;
-  phoneAsk = null;
   renderAll();
   const e = store.entry(entryId);
   if (e) showInfo('📞', `${r.customer.name} ka number save: ${fmtPhone(r.customer.phone)}`, parchiButton(e));
   else toast(`✓ ${r.customer.name} ka number save: ${fmtPhone(r.customer.phone)}`);
   return r;
-}
-
-/** Bolo asked for a number after an entry. Returns true if this reply was about that. */
-function handlePhoneReply(text) {
-  const { id, entryId } = phoneAsk;
-  const c = store.customer(id);
-  if (!c) { phoneAsk = null; return false; }
-  const ph = phoneFrom(text);
-  if (ph) {
-    savePhoneFor(id, entryId, ph);
-    say(`${c.name} ka number ${sayDigits(ph)} save. Ab boliye: ${c.name} ko parchi bhejo.`);
-    return true;
-  }
-  // "Phone contact se chunna hai". In a browser this needs a tap, so there the 📇 button does it.
-  if (isNative() && /contact|kontakt|कॉन्टैक्ट|कांटैक्ट|कॉन्टेक्ट|कांटेक्ट|कॉन्ट्रैक्ट|कंटेंट|संपर्क/i.test(text)) {
-    stopSpeaking();
-    pickContact().then((c) => {
-      if (!c) return say('Koi contact nahi chuna.');
-      if (!c.phone) return say('Is contact mein mobile number nahi mila.');
-      savePhoneFor(id, entryId, c.phone);
-      say(`${store.customer(id).name} ka number save. Ab boliye: ${store.customer(id).name} ko parchi bhejo.`);
-    });
-    return true;
-  }
-  const t = text.toLowerCase();
-  if (yesNo(text).answer === 'no' || /baad|later|skip|chhodo|rehne|nahi pata|pata nahi|बाद|नंतर|नको/.test(t)) {
-    phoneAsk = null;
-    say('Theek hai, baad mein jod lenge.');
-    return true;
-  }
-  // Only digits, but not a valid number (9 digits heard): ask once more. Anything with words is a new sentence.
-  const onlyDigits = /^[\d\s+\-().,]+$/.test(fixSpokenNumbers(text).replace(/\b(number|mera|uska|iska|hai|ka|ki)\b/gi, '').trim());
-  if (onlyDigits && phoneAsk.tries < 1) {
-    phoneAsk.tries++;
-    say('Number 10 digit ka hona chahiye. Phir se boliye.', { listen: true });
-    return true;
-  }
-  phoneAsk = null; // something else: treat it as a new sentence
-  return false;
 }
 
 /* ------------------------------ galla milan (cash count) ------------------------------ */
@@ -1386,9 +1320,7 @@ function doParchi(r) {
   const c = store.customer(e.personId);
   if (c.phone) return confirmWhatsApp(`${c.name} ko parchi bhejne ke liye WhatsApp kholoon?`, parchiLink(e), () => showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e)));
   showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e));
-  // The number can be spoken too; the parchi button then goes straight to them.
-  phoneAsk = { id: c.id, entryId: e.id, tries: 0 };
-  return say(`${c.name} ka number nahi hai. Mobile number boliye, ya neeche likhiye.`, { listen: true });
+  return say(`${c.name} ka number nahi hai. Neeche likhiye, ya contact se chuniye.`);
 }
 
 /** "Haan" opens WhatsApp with the message ready. Sending it is always the shopkeeper's own tap, inside WhatsApp. */
