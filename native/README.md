@@ -97,3 +97,8 @@ adb logcat -s BoloSpeech BoloVoice Capacitor/Console
   The other Hindi Piper voices are `pratham` (same licence) and `rohan` (IIT Madras IndicTTS
   licence). Check the licence before selling the app; to change the voice, edit `VOICE` in
   `scripts/fetch-models.sh` and `VOICE_FILE` in `BoloVoicePlugin.java`.
+
+## Bolo AI (a second app, for testing)
+`cd android && ./gradlew assembleAi` builds **Bolo AI** beside the normal app (`…bolo.app.ai`, files in `app/src/ai`).
+It has internet permission and sends sentences the rules can't finish (the text and the customer names, never audio) to OpenAI.
+Tap the label at the top to enter an OpenAI key; it is kept on the phone and is never in the APK. The normal app is unchanged: no internet permission, no AI.

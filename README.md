@@ -26,7 +26,7 @@ Open **http://localhost:3000** in **Chrome** (desktop or Android).
 - If you have no mic, tap the example chips or type the same sentences. They go through the same parser.
 
 ### Optional AI parser
-Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPENAI_API_KEY`. Sentences the offline parser is unsure about (below 0.7 confidence for typed text, 0.85 for speech) are then sent to the AI model with a strict JSON schema: Claude Haiku 5.5 or an OpenAI model (default `gpt-4o-mini`).
+Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPENAI_API_KEY`. Sentences the offline parser can't finish on its own are then sent to the AI model with a strict JSON schema: Claude Haiku 5.5 or an OpenAI model (default `gpt-4o-mini`).
 
 - With a key set, the status pill says **"✨ AI on · Claude"** or **"✨ AI on · OpenAI"**.
 - Without a key, the pill says **"AI key not set · offline parser"** and everything runs on the offline parser.
@@ -59,7 +59,7 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 | Last wala hata do | Undo |
 | Naya grahak Raju | Adds a customer. Mobile numbers are typed or picked from the contacts, never spoken |
 | Sunita ka hisaab dikhao | Opens Sunita's page: balance, number and every entry |
-| Imran ko parchi bhej do | The WhatsApp parchi for Imran's latest udhaar or payment (asks for the number if there isn't one) |
+| Imran ko parchi bhej do | The parchi for Imran's latest udhaar or payment, on screen, to share as a PDF |
 | Sunita ka khata band karo | Removes a customer (refused while money is still due or held as advance) |
 
 | Galle mein 3150 hain | **Galla milan:** compares the counted cash with what the entries say should be in the drawer ("₹250 kam hai") and tracks shortfalls through the week |
@@ -83,7 +83,7 @@ Copy `.env.example` to `.env` and set **either** `ANTHROPIC_API_KEY` **or** `OPE
 
 Wiping the whole khata or deleting a shop always needs a tap.
 
-**Digital parchi:** after every udhaar or payment is saved, one tap sends the customer a WhatsApp receipt ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
+**Digital parchi:** after every udhaar or payment is saved, one tap opens the parchi, to share as a PDF through any app or as a WhatsApp message ("₹460 udhaar likha gaya. Kul baaki ₹860"), so both sides have the same record.
 
 **Screens:** the bar at the bottom switches between 🎙️ **Bolo** (talk, today's numbers, settings), 📒 **Khata**, 🧾 **Entries** and 📄 **Record**, each a full screen. Khata and Entries have search (Latin or Devanagari: "sunita" finds "सुनीता"), filters (baaki / advance / saaf; aaj / kal / 7 din / mahina; udhaar / jama / bikri…), sorting, and show 50 at a time, so long lists stay quick. Record can step back through past months. Android's back button closes an open sheet, then returns to Bolo.
 

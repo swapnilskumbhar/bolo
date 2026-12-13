@@ -4,12 +4,14 @@ import { parse, transliterate, yesNo, readAmount, readMode, matchOption, readDir
 import { createStore, createShops, partsOf, normalizePhone } from './store.js';
 import { listenOnce, speak, stopSpeaking, canListen, isIOS, isNative, unlockAudio, canRecord, startRecorder, cloudTranscribe, setCloudVoice, rehear } from './speech.js';
 import { toDevanagari } from './translit.js';
-import { score, needsCloud, needsAI, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
+import { score, needsCloud, needsAI, needsMath, isSure, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats } from './hybrid.js';
 // localStorage on the website, SQLite on the phone in the Android app (see storage.js).
 import { storage } from './storage.js';
 import { plugin } from './native.js';
 import { misheardName, nameSpan, canLearn, applyLearned, fixHeard } from './learn.js';
 import { readCommand, withOpenCustomer } from './commands.js';
+import { drawParchi, parchiPdf } from './parchi.js';
+import { isAiApp, hasKey, setKey, askOpenAI, MODEL } from './ai-direct.js';
 
 // The API can live on another server (e.g. when the app itself is on GitHub Pages):
 // <meta name="bolo-api" content="https://my-bolo-server.example/">. Empty = same server.
@@ -110,6 +112,25 @@ function setHeard(text, alts = [], logId = null) {
   if (heard) cardHere();
   renderHeard();
 }
+/** Bolo AI only: who worked out the meaning of this sentence. (The words themselves always come from the phone.) */
+function byLine() {
+  if (!ai.direct) return '';
+  const [kind, text] = {
+    asking: ['ai wait', '✨ AI soch raha hai…'],
+    ai: ['ai', `✨ AI ne samjha · ${((heard.ms || 0) / 1000).toFixed(1)} second`],
+    offline: ['', '📱 Internet nahi, AI se nahi poocha'],
+    failed: ['', '📱 AI se poocha, madad nahi mili'],
+  }[heard.by] || ['', '📱 Phone ne samjha · bina AI'];
+  return `<div class="by ${kind}" role="status">${text}</div>`;
+}
+function setBy(by, ms = 0) {
+  if (!heard) return;
+  Object.assign(heard, { by, ms });
+  renderHeard();
+  if (!heard.logId) return;
+  const log = heardLog(), x = log.find((h) => h.id === heard.logId);
+  if (x) { x.by = by; if (ms) x.ms = ms; try { storage.setItem(HEARD_KEY, JSON.stringify(log)); } catch { /* storage full */ } }
+}
 function renderHeard() {
   const el = $('#heard');
   el.classList.toggle('hidden', !heard);
@@ -119,7 +140,7 @@ function renderHeard() {
     ? `<form data-form="heard"><label for="heardIn">Galat shabd theek kijiye</label><textarea id="heardIn" rows="2" enterkeyhint="done" autocomplete="off">${esc(heard.text)}</textarea>` +
       (heard.alts.length ? `<div class="alts"><small>Ya aapne yeh bola?</small>${heard.alts.map((a, i) => `<button type="button" class="chip" data-act="heard-alt" data-i="${i}">${esc(a)}</button>`).join('')}</div>` : '') +
       '<div class="actions"><button class="btn yes">✓ Theek hai</button><button type="button" class="btn no" data-act="heard-close">Rehne do</button></div></form>'
-    : `<button type="button" class="heardrow" data-act="heard-edit"><span><small>Maine suna</small>“${esc(heard.text)}”</span><b>✏️ Theek karo</b></button>`;
+    : `<button type="button" class="heardrow" data-act="heard-edit"><span><small>Maine suna</small>“${esc(heard.text)}”</span><b>✏️ Theek karo</b></button>${byLine()}`;
 }
 /** Stop talking, listening and any auto-save: the shopkeeper is correcting something by hand. */
 function holdForEdit() { clearAuto(); $('#card .autonote')?.remove(); stopSpeaking(); listening?.abort(); }
@@ -220,6 +241,7 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   if (!text) return;
   alts = alts.map(known);
   lastViaVoice = viaVoice;
+  if (parchi) closeParchi(); // the next answer comes up underneath it
   if (pending || ask) cardHere(); // never act on a card that is out of sight
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
@@ -314,12 +336,18 @@ async function handleCommand(text, alts = [], recording = null, source = null) {
   if (many) return startMany(many.map((x) => ({ ...x.result, logId: r.logId })));
   // Spoken input is messier than typed, so it goes to the AI sooner.
   // AI only when the offline parser can't build the entry itself (most sentences never reach it).
-  if (needsAI(r) && ai.available && takeCloudCredit(storage, 'ai', AI_PER_DAY).ok) {
+  const math = ai.direct && isMoney(r.intent) && needsMath(best);
+  if ((needsAI(r) || math) && ai.available && takeCloudCredit(storage, 'ai', AI_PER_DAY).ok) {
     setBusy(true);
+    if (ai.direct) setBy('asking');
+    const t0 = Date.now();
     const a = await aiParse(best);
     setBusy(false);
-    if (a && (a.confidence ?? 0) > r.confidence) { a.logId = r.logId; r = a; }
-  }
+    if (a && (math ? isMoney(a.intent) && a.amount > 0 && a.confidence >= 0.7 : (a.confidence ?? 0) > r.confidence)) { a.logId = r.logId; r = a; }
+    if (ai.direct) setBy(r.source === 'ai' ? 'ai' : navigator.onLine ? 'failed' : 'offline', Date.now() - t0);
+  } else if (ai.direct && (needsAI(r) || math)) setBy(navigator.onLine ? 'failed' : 'offline');
+  // Bolo AI without internet: a price for each is not the total, so ask for it rather than read back a wrong one.
+  if (math && r.source !== 'ai') r = { ...r, amount: null, splits: null, question: { type: 'amount', text: 'Kitne rupaye?' } };
   route(r);
 }
 
@@ -538,8 +566,8 @@ function commitMany() {
   // Parchi buttons for those with a number; one short line for those without (tap a name to add it).
   const withNo = parchi.filter((e) => store.customer(e.personId)?.phone);
   const noNum = parchi.filter((e) => !store.customer(e.personId)?.phone);
-  showInfo('✓', `Likh diya: ${saved.map(describe).join(' / ')}`, withNo.map(parchiButton).join('') +
-    (noNum.length ? `<p class="muted">Number nahi hai: ${noNum.map((e) => `<button class="linkbtn" data-act="cust-open" data-id="${e.personId}">${esc(store.customer(e.personId).name)}</button>`).join(', ')}. Naam dabakar number jodiye, phir parchi seedha jayegi.</p>` : ''));
+  showInfo('✓', `Likh diya: ${saved.map(describe).join(' / ')}`, withNo.map(parchiButton).join('') + noNum.map(parchiOpener).join('') +
+    (noNum.length ? `<p class="muted">Number nahi hai: ${noNum.map((e) => `<button class="linkbtn" data-act="cust-open" data-id="${e.personId}">${esc(store.customer(e.personId).name)}</button>`).join(', ')}. Naam dabakar number jodiye.</p>` : ''));
   return say(`Likh diya, ${saved.length} entries.`);
 }
 
@@ -716,7 +744,7 @@ function oneCustomer(list, next) {
   return askApp(`Kaunse ${first}? ${list.map((c) => c.name.split(' ').slice(1).join(' ') || c.name).join(' ya ')}?`, list.map((c) => c.name),
     (t, i) => { const k = i ?? matchOption(t, list.map((c) => c.name)); if (k < 0) return false; next(list[k]); return true; });
 }
-function closeSheets() { closeEntry(); closeCust(); closePad(); closeShops(); closeHelp(); }
+function closeSheets() { closeEntry(); closeCust(); closePad(); closeShops(); closeHelp(); closeParchi(); }
 /** Open WhatsApp. From a voice "haan" a browser may block the new tab; then the button does it. */
 function openWhatsApp(url) {
   if (isNative()) { location.href = url; return true; }
@@ -756,7 +784,7 @@ const HELP = [
     ['📖', 'Khata dekhna', 'Khata khula ho toh "isko 50 udhaar diya" bhi chalta hai', ['Sunita ka hisaab dikhao']],
   ]],
   ['📲 WhatsApp aur backup', [
-    ['📲', 'Parchi, yaad dilana', 'Bhejne ka button WhatsApp mein aap dabate hain', ['Imran ko parchi bhejo ✋', 'Sunita ko yaad dilao ✋', 'Sabko yaad dilao']],
+    ['📲', 'Parchi, yaad dilana', 'Parchi PDF mein share hoti hai, yaad WhatsApp se. Bhejte hamesha aap hain', ['Imran ko parchi bhejo', 'Sunita ko yaad dilao ✋', 'Sabko yaad dilao']],
     ['💾', 'Backup', '', ['Backup bhejo']],
   ]],
   ['📱 Screen aur dhoondna', [
@@ -811,7 +839,7 @@ function runCommand(c) {
   const go = (tab, text) => { closeSheets(); setTab(tab); return say(text); };
   const none = (text) => { showInfo('🔍', text); return say(text); };
   switch (c.do) {
-    case 'help': closeSheets(); openHelp(); return say('Udhaar, jama, bikri, kharcha, galla, grahak, sab bolkar. Poori list screen par hai.');
+    case 'help': closeSheets(); openHelp(); return say('Aap udhaar, jama, bikri, kharcha, galla aur grahak, sab bolkar likh sakte hain. Poori list screen par hai.');
     case 'who': return answerWho();
     case 'how': location.href = 'how/index.html'; return;
     case 'wipe': return none('Poora khata mitana bolkar nahi hota, taaki galti se na mite. Neeche ka button dabaiye.');
@@ -969,7 +997,7 @@ function dock() {
   if (gone && !document.body.classList.contains('card-away')) { clearAuto(); $('#card .autonote')?.remove(); if (listening && (pending || ask)) listening.abort(); }
   document.body.classList.toggle('card-away', gone);
   const away = ui.tab !== 'home' || ['cust', 'entry', 'shops', 'help'].some((id) => !$(`#${id}`).classList.contains('hidden'));
-  const on = away && $('#pad').classList.contains('hidden');
+  const on = away && ['pad', 'parchi'].every((id) => $(`#${id}`).classList.contains('hidden'));
   $('#dock').classList.toggle('hidden', !on);
   document.body.classList.toggle('docked', on);
   const c = $('#card');
@@ -1224,6 +1252,42 @@ function waUrl(phone, msg) {
   return `https://wa.me/${p ? (p.length === 10 ? `91${p}` : p) : ''}?text=${encodeURIComponent(msg)}`;
 }
 
+/** The parchi on screen. "Share" hands it as a PDF to whichever app the shopkeeper picks; WhatsApp isn't needed. */
+let parchi = null; // { file } while the sheet is open
+function openParchi(e) {
+  const c = e && store.customer(e.personId);
+  if (!c) return;
+  closeHelp();
+  const bal = store.balance(c.id), given = e.intent === 'credit_given';
+  const cv = drawParchi({
+    shop: store.state.shopName, name: c.name, given,
+    when: new Date(e.ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    label: given ? 'Udhaar likha gaya' : 'Jama hue', amount: `₹${R(e.amount)}`,
+    detail: given ? itemWords(e) : partsOf(e).map((x) => (x.mode === 'upi' ? 'UPI' : 'Cash')).join(' + '),
+    after: bal > 0 ? `Kul baaki: ₹${R(bal)}` : bal < 0 ? `Advance jama: ₹${R(-bal)}` : 'Hisaab saaf',
+  });
+  // Made now, not on the tap: a browser opens its share screen only straight after a tap.
+  const name = `parchi-${c.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')}-${new Date(e.ts).toISOString().slice(0, 10)}.pdf`;
+  parchi = { file: new File([parchiPdf(cv)], name, { type: 'application/pdf' }) };
+  $('#parchi').innerHTML = `<div class="sheet-in"><div class="card-head"><b>🧾 ${esc(c.name)} ki parchi</b><button class="x" data-act="parchi-close" aria-label="Band karo">✕</button></div>` +
+    `<div class="parchi-pic"></div><button class="btn yes wide" data-act="parchi-share">📤 Share karo (PDF)</button></div>`;
+  cv.setAttribute('role', 'img');
+  cv.setAttribute('aria-label', `${c.name}: ${describe(e)}`);
+  $('#parchi .parchi-pic').append(cv);
+  $('#parchi').classList.remove('hidden');
+  $('#toast').classList.add('hidden'); // "Likh diya" would cover the total
+}
+function closeParchi() { $('#parchi').classList.add('hidden'); $('#parchi').innerHTML = ''; parchi = null; }
+async function shareParchi() {
+  if (!parchi) return;
+  const { file } = parchi;
+  if (!isNative() && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  const ok = await saveFile(file, file.name);
+  toast(!ok ? 'Parchi nahi bheji gayi.' : isNative() ? '✓ Share ho rahi hai' : '✓ Parchi PDF download ho gayi');
+}
+
 /** Digital parchi: the customer gets the same record the shop saved. */
 function parchiLink(e) {
   const c = store.customer(e.personId);
@@ -1237,11 +1301,13 @@ function parchiLink(e) {
   return waUrl(c.phone, msg);
 }
 
+const parchiOpener = (e) => `<button class="btn yes wide" data-act="parchi-open" data-id="${e.id}">🧾 ${esc(store.customer(e.personId).name)} ki parchi</button>`;
 function parchiButton(e) {
   const c = store.customer(e.personId);
-  if (c.phone) return `<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko parchi bhejo</a>`;
+  const see = parchiOpener(e);
+  if (c.phone) return `${see}<a class="btn wa wide" target="_blank" rel="noopener" href="${esc(parchiLink(e))}">📲 ${esc(c.name)} ko WhatsApp karo</a>`;
   // No number yet: add it right here (typed, or from the phone's contacts), then the parchi goes straight to them.
-  return `<form class="phoneform" data-form="phone" data-id="${c.id}" data-entry="${e.id}" novalidate>` +
+  return `${see}<form class="phoneform" data-form="phone" data-id="${c.id}" data-entry="${e.id}" novalidate>` +
       `<label>${esc(c.name)} ka mobile number (WhatsApp parchi ke liye)</label>` +
       `<div class="row"><input name="phone" inputmode="tel" maxlength="16" autocomplete="off" placeholder="98765 43210">` +
       '<button class="btn yes sm">Save</button></div>' +
@@ -1379,8 +1445,8 @@ function showNight(speakNow) {
 }
 
 /**
- * "Imran ko parchi bhej do": the parchi for that customer's latest udhaar or payment, with the same
- * WhatsApp button as after a save. Without a name, the latest udhaar or payment of anyone.
+ * "Imran ko parchi bhej do": the parchi for that customer's latest udhaar or payment, opened on screen
+ * with its Share button. Without a name, the latest udhaar or payment of anyone.
  */
 function doParchi(r) {
   const want = r.person?.id || null;
@@ -1393,9 +1459,9 @@ function doParchi(r) {
     return say(msg);
   }
   const c = store.customer(e.personId);
-  if (c.phone) return confirmWhatsApp(`${c.name} ko parchi bhejne ke liye WhatsApp kholoon?`, parchiLink(e), () => showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e)));
   showInfo('🧾', `${c.name} ki parchi: ${describe(e)}`, parchiButton(e));
-  return say(`${c.name} ka number nahi hai. Neeche likhiye, ya contact se chuniye.`);
+  openParchi(e);
+  return say(`${c.name} ki parchi taiyaar hai. Bhejne ke liye share dabaiye.`);
 }
 
 /** "Haan" opens WhatsApp with the message ready. Sending it is always the shopkeeper's own tap, inside WhatsApp. */
@@ -1464,6 +1530,9 @@ function answerQuery(r) {
       big = t.expense;
       text = `${periodWord} kul ${R(big)} rupaye kharch hue.`;
     }
+  } else if (q.type === 'income') {
+    big = store.totals(from, to, ui.book).income;
+    text = `${periodWord} ${R(big)} rupaye ki aamdani hui.`;
   } else if (q.type === 'report') {
     view.report.month = 0;
     setTab('report');
@@ -1681,6 +1750,10 @@ function backupName() { return `bolo-backup-${today8()}.json`; }
 /** Give a file to the shopkeeper. Returns true once it is really on its way (app: an app was picked; website: downloaded). */
 async function saveFile(blob, name) {
   if (isNative()) {
+    if (blob.type === 'application/pdf') {
+      const b64 = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
+      try { return !!(await plugin('BoloShare').share({ name, base64: b64, mime: blob.type, title: 'Kahan bhejna hai?' })).shared; } catch { return false; }
+    }
     // Not blob.text(): it drops the BOM that makes Excel read Hindi names correctly.
     const data = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blob.arrayBuffer());
     try { return !!(await plugin('BoloShare').share({ name, data, mime: blob.type.split(';')[0], title: 'Kahan bhejna hai?' })).shared; } catch { return false; }
@@ -1791,7 +1864,29 @@ function downloadVoiceLog() {
 }
 
 /* ------------------------------ AI (optional) ------------------------------ */
+/** Bolo AI (a separate app): the rules first, then OpenAI from the phone when there is a key and internet. */
+function aiAppPill() {
+  const on = hasKey(storage) && navigator.onLine;
+  ai = { available: on, direct: true, model: MODEL, provider: 'openai', stt: false, tts: false };
+  const pill = $('#aiPill');
+  pill.textContent = !hasKey(storage) ? '✨ AI key dalein' : on ? '✨ AI chalu' : '📱 Offline · bina AI';
+  pill.className = `pill ${hasKey(storage) ? 'ok' : ''}`;
+  pill.title = 'Jo baat niyam se samajh nahi aati, sirf uska text aur grahakon ke naam AI ko jaate hain. Awaaz nahi.';
+}
+async function setupAiApp() {
+  setCloudVoice(null);
+  aiAppPill();
+  addEventListener('online', aiAppPill);
+  addEventListener('offline', aiAppPill);
+  $('#aiPill').addEventListener('click', () => {
+    const k = prompt(hasKey(storage) ? 'Nayi OpenAI key (khaali chhodne par purani hat jayegi)' : 'OpenAI API key');
+    if (k === null) return;
+    setKey(storage, k);
+    aiAppPill();
+  });
+}
 async function checkAI() {
+  if (isNative() && await isAiApp()) return setupAiApp();
   // The Android app works on the phone alone: hearing, voice, parser and data. No server calls.
   if (isNative() && !API) {
     ai = { available: false, stt: false, tts: false };
@@ -1822,13 +1917,18 @@ async function checkAI() {
 async function aiParse(text) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 14000);
+  const body = { text, book: ui.book, customers: store.customers().map((c) => c.name) };
   try {
-    const res = await fetch(apiUrl('api/parse'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ text, book: ui.book, customers: store.customers().map((c) => c.name) }),
-    });
-    if (!res.ok) return null;
-    const a = await res.json();
+    let a;
+    if (ai.direct) a = await askOpenAI(storage, body);
+    else {
+      const res = await fetch(apiUrl('api/parse'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(body),
+      });
+      if (!res.ok) return null;
+      a = await res.json();
+    }
+    if (!a) return null;
     const r = {
       text, book: ui.book, intent: a.intent || 'unclear', person: null, candidates: null, amount: a.amount ?? null,
       mode: a.mode || null, splits: a.splits?.length > 1 ? a.splits : null, category: a.category || null,
@@ -2066,8 +2166,8 @@ globalThis.addEventListener?.('popstate', (ev) => setTab(ev.state?.tab || 'home'
 // 🎙️ Bolo screen. false = nothing to close, so Android does its usual thing.
 globalThis.boloBack = () => {
   if ((pending || ask) && !cardAway()) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
-  const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops, help: closeHelp };
-  for (const id of ['entry', 'cust', 'pad', 'shops', 'help']) {
+  const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops, help: closeHelp, parchi: closeParchi };
+  for (const id of ['parchi', 'entry', 'cust', 'pad', 'shops', 'help']) {
     if (!$(`#${id}`).classList.contains('hidden')) { closers[id](); renderAll(); return true; }
   }
   if (ui.tab !== 'home') { setTab('home'); return true; }
@@ -2474,6 +2574,9 @@ function bind() {
     else if (act === 'pad') openPad();
     else if (act === 'help') openHelp();
     else if (act === 'help-close') closeHelp();
+    else if (act === 'parchi-open') openParchi(store.entry(a.dataset.id));
+    else if (act === 'parchi-close') closeParchi();
+    else if (act === 'parchi-share') shareParchi();
     else if (act === 'help-say') {
       // Into the box, not run at once: the examples have made-up names and amounts.
       closeSheets(); setTab('home');
@@ -2576,6 +2679,7 @@ function bind() {
   window.addEventListener('online', () => $('#netPill').classList.add('hidden'));
   window.addEventListener('offline', () => $('#netPill').classList.remove('hidden'));
   if (!navigator.onLine) $('#netPill').classList.remove('hidden');
+  $('#parchi').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) closeParchi(); });
   $('#help').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) closeHelp(); });
   $('#cust').addEventListener('click', onCustClick);
   $('#shops').addEventListener('click', onShopsClick);
@@ -2588,7 +2692,7 @@ function bind() {
   document.addEventListener('keydown', (ev) => {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); }
   });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (!$('#help').classList.contains('hidden')) closeHelp(); else if (ent) closeEntry(); else if (cust) closeCust(); else { closePad(); cancelAll(); } } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (parchi) closeParchi(); else if (!$('#help').classList.contains('hidden')) closeHelp(); else if (ent) closeEntry(); else if (cust) closeCust(); else { closePad(); cancelAll(); } } });
 }
 
 bind();

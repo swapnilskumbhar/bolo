@@ -395,3 +395,19 @@ test('"parchi bhej do": the receipt for a customer, not an entry', () => {
   assert.equal(p('Imran ko reminder bhejo').intent, 'remind');
   assert.notEqual(p('Imran ko 500 ki parchi').intent, 'parchi'); // with an amount it is not the command
 });
+
+test('"is mahine ka hisaab", "aaj ka hisaab": a question without "kitna" or "batao"', () => {
+  const p = (t, book) => parse(t, { mode: book, customers: [{ id: "c1", name: "Mukesh" }] });
+  for (const [t, period] of [['इस महीने का हिसाब', 'month'], ['आज का हिसाब', 'today'], ['is mahine ka pura hisaab', 'month'], ['kal ka hisaab', 'yesterday']]) {
+    for (const book of ['ghar', 'dukaan']) { const r = p(t, book); assert.equal(r.intent, 'query', t); assert.equal(r.query.period, period, t); }
+  }
+  assert.notEqual(p('pichhle mahine ka hisaab', 'ghar').intent, 'query'); // not answered with this month's numbers
+  assert.equal(p('aaj ka hisaab 500', 'dukaan').intent === 'query', false);
+});
+
+test('aamdani at home: an entry with an amount, a question about income without one', () => {
+  const r = parse('पचास हजार रुपए की आमदनी है', { mode: 'ghar', customers: [] });
+  assert.equal(r.intent, 'income'); assert.equal(r.amount, 50000);
+  const q = parse('इस महीने की आमदनी कितनी है', { mode: 'ghar', customers: [] });
+  assert.equal(q.query.type, 'income'); assert.equal(q.query.period, 'month');
+});

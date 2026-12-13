@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -24,7 +25,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Hands a file Bolo made (backup, Excel) to Android's share screen: WhatsApp, Drive, Files...
+ * Hands a file Bolo made (backup, Excel, parchi) to Android's share screen: WhatsApp, Drive, Files...
  * A WebView has neither navigator.share nor downloads, so the website's way does nothing in the app.
  * Bolo itself still has no internet access: the file goes only to the app the shopkeeper picks.
  */
@@ -49,19 +50,20 @@ public class BoloSharePlugin extends Plugin {
         receiver = null;
     }
 
-    /** share({ name, data, mime, title }) -> { shared }: true only if an app was picked on the share screen. */
+    /** share({ name, data or base64, mime, title }) -> { shared }: true only if an app was picked on the share screen. */
     @PluginMethod
     public void share(PluginCall call) {
         String data = call.getString("data");
         String name = new File(call.getString("name", "bolo.txt")).getName(); // a plain file name, never a path
-        if (data == null) { call.reject("data missing"); return; }
+        String base64 = call.getString("base64"); // a PDF: bytes, not text
+        if (data == null && base64 == null) { call.reject("data missing"); return; }
         try {
             File dir = new File(getContext().getCacheDir(), "share");
             File[] old = dir.listFiles();
             if (old != null) for (File f : old) f.delete(); // only the latest copy stays behind
             if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("no share folder");
             File file = new File(dir, name);
-            try (FileOutputStream out = new FileOutputStream(file)) { out.write(data.getBytes(StandardCharsets.UTF_8)); }
+            try (FileOutputStream out = new FileOutputStream(file)) { out.write(base64 != null ? Base64.decode(base64, Base64.DEFAULT) : data.getBytes(StandardCharsets.UTF_8)); }
 
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
             Intent send = new Intent(Intent.ACTION_SEND)

@@ -19,6 +19,13 @@ android {
         }
     }
     buildTypes {
+        // "Bolo AI": a second app beside Bolo, with internet, for sentences the rules can't finish (src/ai).
+        // Build: ./gradlew assembleAi. The normal app has no internet permission and is not affected.
+        ai {
+            initWith debug
+            applicationIdSuffix ".ai"
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

@@ -46,3 +46,8 @@ test('questions and commands heard right but not understood before', () => {
   assert.equal(readCommand('कुल मिलाकर कितने ग्राहक हैं हमारे पास', { customers }).do, 'khata');
   assert.equal(fixHeard('मैया ग्राहक सुरेश'), 'नया ग्राहक सुरेश');
 });
+
+test('"parchi bhejo" as the phone writes it', () => {
+  for (const t of ['मुकेश को पर भेजा था', 'जय को पर्ची बेचो', 'जय को पर्ची बेचा', 'मुकेश को पर अच्छी पेचों भी', 'रमेश पाटिल को पर भेजा']) assert.match(fixHeard(t), /^\S+( \S+)? को पर्ची भेजो$/, t);
+  for (const t of ['मुकेश को दो सौ भेजा', 'मुकेश को पैसे भेजा था', 'मुकेश को दो सौ रुपये पर भेजा', 'पेट्रोल पर दो सौ', 'मुकेश को माल बेचा']) assert.equal(fixHeard(t), t);
+});
