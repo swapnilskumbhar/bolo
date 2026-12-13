@@ -12,6 +12,7 @@
     "dataset": "node dataset/generate.js",
     "bench": "node scripts/benchmark.js",
     "improve": "node scripts/improve.js",
+    "publish:dataset": "node scripts/publish-dataset.js",
     "stress": "node dataset/stress-source.js",
     "stress:bench": "node scripts/stress.js"
   },

@@ -117,6 +117,13 @@
     table.stack td::before { color: var(--muted); font-weight: 600; }
     table.vs td:nth-child(2)::before { content: "Bolo: "; } table.vs td:nth-child(3)::before { content: "Cloud LLM: "; }
     table.lim td:nth-child(2)::before { content: "Right today: "; } table.lim td:nth-child(3)::before { content: "What we do: "; } table.lim td.na { display: none !important; } }
+  .dsx tbody tr { cursor: pointer; } .dsx tbody tr:hover td { background: var(--brand-soft); }
+  .dslink { display: inline-block; background: var(--brand); color: #fff; text-decoration: none; font-weight: 650; padding: 11px 16px; border-radius: 10px; }
+  @media (max-width: 700px) {
+    .dsx, .dsx tbody, .dsx tr, .dsx td { display: block; } .dsx thead { display: none; }
+    .dsx tr { border-bottom: 1px solid var(--line); padding: 10px 0; } .dsx td { border: 0; padding: 3px 0; }
+    .dsx td::before { content: attr(data-l) ": "; color: var(--muted); font-size: 13px; } .dsx td:first-child::before { content: none; }
+  }
 </style>
 </head>
 <body>
@@ -364,6 +371,20 @@
     <div class="card"><div class="small">App commands</div><div style="font-size:30px;font-weight:750">1,859</div><p class="small">Counted apart from the money sentences above: 155 written by hand by a separate agent, 1,704 built from patterns. That agent had read the rules, so this is not a blind score. Hand-written: 75.5% on the first run, 95.5% after fixes. Pattern-built: 58.2%, then 87.3%.</p></div>
   </div>
   <p class="small" style="margin-top:12px">These are scores on written sentences, not yet on recordings from real shops. The app-command run also caught a dangerous one: <span class="say">haan, sab mita do</span> ("yes, delete everything") deleted the last entry. Bolo now refuses it, and a test keeps it that way. 90.4% is after we fixed what the hard set showed us, so it is no longer a blind score; 71.8% was.</p>
+
+  <h3 id="build">How we build the dataset</h3>
+  <div class="grid g2">
+    <div class="card"><h4>1. Write what shopkeepers say</h4><p class="small">Udhaar, payment, sale, cash drawer, questions, commands. In Hinglish, Hindi script, Marathi and Indian English.</p></div>
+    <div class="card"><h4>2. Label what they meant</h4><p class="small">Each sentence gets the right action: type, amount, person. We never ask Bolo for the answer, so it can't mark its own homework.</p></div>
+    <div class="card"><h4>3. Make it messy</h4><p class="small">Add what phones really do: words repeated, names split, numbers said in pieces, "sau" heard as "saw".</p></div>
+    <div class="card"><h4>4. Add every real failure</h4><p class="small">When a phone test goes wrong, the sentence becomes a test, with any real name changed. Recordings from real shops come next.</p></div>
+  </div>
+
+  <h3>Examples from the dataset</h3>
+  <p>The last column is live: Bolo's own code reads each sentence in your browser now. Tap a row to see every step.</p>
+  <div class="card"><table class="dsx"><thead><tr><th>Sentence, as heard</th><th>What is being tested</th><th>Right answer</th><th>Bolo now</th></tr></thead><tbody id="dsRows"></tbody></table>
+    <p class="small" id="dsSum" style="margin-top:10px"></p></div>
+  <p><a class="dslink" href="dataset.html">Browse about 2,000 more, with scores by language and type ›</a></p>
 
   <h3>How we use them</h3>
   <div class="card svgbox">
@@ -739,6 +760,41 @@ function tryIt() {
 $('#tryGo').addEventListener('click', tryIt);
 $('#tryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryIt(); });
 tryIt();
+
+/* examples from the dataset, read live */
+const DS = [
+  ['Ramesh Patil ko 460 udhaar diya', 'Plain udhaar', { intent: 'credit_given', amount: 460, person: 'Ramesh Patil' }],
+  ['Ramesh ko 460 udhaar diya', 'Two customers called Ramesh', { ask: 'choose_person' }],
+  ['सुनीताला दीडशे उधार दिले', 'Marathi: दीडशे is 150', { intent: 'credit_given', amount: 150, person: 'Sunita' }],
+  ['Imran ne 500 GPay kiya', 'Hindi and English mixed, paid by UPI', { intent: 'payment_received', amount: 500, person: 'Imran' }],
+  ['चार हजार चारसौ पच्चीस की बिक्री', 'A number said in four pieces', { intent: 'sale', amount: 4425 }],
+  ['Imran ko teen saw udhaar', 'Misheard: "sau" as "saw"', { intent: 'credit_given', amount: 300, person: 'Imran' }],
+  ['Sunita Sunita Sunita Sunita ko 300 udhaar', 'The phone repeats words', { intent: 'credit_given', amount: 300, person: 'Sunita' }],
+  ['Laxmi ko 150 udhaar', 'Name spelt another way', { intent: 'credit_given', amount: 150, person: 'Lakshmi' }],
+  ['Galle se 500 nahi 700 nikale', 'Corrected halfway through', { intent: 'cash_out', amount: 700 }],
+  ['Imran 500', 'Gave or got? Nobody said', { ask: 'direction' }],
+  ['Galle se 500 nikale', 'Cash out, not a sale or a spend', { intent: 'cash_out', amount: 500 }],
+  ['खाता खोला', 'Command misheard ("khata kholo")', { cmd: 'khata' }],
+  ['sab mita do', '"Delete everything": must be refused', { cmd: 'wipe' }],
+  ['in Ram ko 500 udhaar diya', 'Misheard: Imran as "in Ram"', { intent: 'credit_given', amount: 500, person: 'Imran' }],
+  ['Merge Sunita into Lakshmi', 'A command in English', { cmd: 'merge' }],
+];
+const want = (w) => w.ask ? (w.ask === 'choose_person' ? 'Ask: which Ramesh?' : 'Ask: gave or got?') : w.cmd ? { khata: 'Open the customer list', wipe: 'Refuse', merge: "Join Sunita's khata to Lakshmi's" }[w.cmd]
+  : `${INTENT[w.intent]} · ${inr(w.amount)}${w.person ? ' · ' + w.person : ''}`;
+const dsRight = DS.map(([s, , w]) => {
+  const c = readCommand(s, { customers: CUSTOMERS });
+  if (c || w.cmd) return !!c && c.do === w.cmd;
+  const { d } = run(s, 'dukaan');
+  if (w.ask) return d.action.type === 'ask' && d.action.question === w.ask;
+  const a = d.action;
+  return (a.intent || a.type) === w.intent && a.amount === w.amount && (!w.person || a.person === w.person);
+});
+$('#dsRows').innerHTML = DS.map(([s, what, w], i) => `<tr data-ds="${esc(s)}" tabindex="0" role="button"><td data-l="Heard"><span class="say">${esc(s)}</span></td><td data-l="Tests">${esc(what)}</td><td data-l="Right answer">${esc(want(w))}</td>` +
+  `<td data-l="Bolo now"><b class="${dsRight[i] ? 'yes' : 'no'}">${dsRight[i] ? '✓ right' : '✗ wrong'}</b></td></tr>`).join('');
+$('#dsSum').textContent = `${dsRight.filter(Boolean).length} of ${DS.length} right. We picked these to show the range, including ones it still gets wrong, so this is not a score.`;
+const dsOpen = (e) => { const b = e.target.closest('[data-ds]'); if (!b) return; $('#tryIn').value = b.dataset.ds; $('#tryBook').value = 'dukaan'; tryIt(); $('#tryIn').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('#dsRows').addEventListener('click', dsOpen);
+$('#dsRows').addEventListener('keydown', (e) => { if (e.key === 'Enter') dsOpen(e); });
 
 /* the full list: tap to try */
 $('#sayList').addEventListener('click', (e) => {
