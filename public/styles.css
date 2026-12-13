@@ -257,3 +257,13 @@ body.has-heard .docktext { display: none; } /* the same words are already in the
 
 .toprow { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .toprow a { text-decoration: none; }
 .heardas .chip { margin: 2px; }
+
+body.card-away #heard, body.card-away #card { display: none; } /* they belong to another screen (app.js, cardPlace) */
+
+/* 💬 Kya kya bol sakte hain? */
+.helpbtn { display: block; width: 100%; margin: 10px 0 4px; }
+.helpset h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.helpkind { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+.helpkind small { display: block; color: var(--muted); margin-top: 1px; }
+.helpkind div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.helpkind .chip { white-space: normal; text-align: left; }

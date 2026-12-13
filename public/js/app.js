@@ -68,6 +68,7 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
   await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
   // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
+  if (cardAway() && (pending || ask)) return; // moved to another screen: don't listen for an answer to a hidden card
   if (typing()) return; // the box was opened while Bolo was still talking
   if (listen && lastViaVoice && canListen() && (navigator.onLine || isNative()) && !isIOS()) startListening();
   else keepListening();
@@ -106,6 +107,7 @@ function learnFrom(fix, personId) {
 }
 function setHeard(text, alts = [], logId = null) {
   heard = text ? { text, alts: [...new Set(alts)].filter((a) => a && a !== text).slice(0, 3), logId, edit: false } : null;
+  if (heard) cardHere();
   renderHeard();
 }
 function renderHeard() {
@@ -218,6 +220,7 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   if (!text) return;
   alts = alts.map(known);
   lastViaVoice = viaVoice;
+  if (pending || ask) cardHere(); // never act on a card that is out of sight
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
   // Still not a yes/no while Bolo waits for one: let the cloud hear the same audio.
@@ -233,6 +236,7 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   }
   showLive(text);
   if (viaVoice) hfQuiet = 0;
+  if ((pending || ask) && readCommand(text, commandCtx())?.do === 'who') return answerWho();
   if (handsFree && !pending && !ask && HF_STOP.test(text)) return setHandsFree(false, 'Theek hai, lagataar sunna band.');
   if (pending) return handleConfirmReply(text);
   if (ask) return handleAnswer(text);
@@ -712,7 +716,7 @@ function oneCustomer(list, next) {
   return askApp(`Kaunse ${first}? ${list.map((c) => c.name.split(' ').slice(1).join(' ') || c.name).join(' ya ')}?`, list.map((c) => c.name),
     (t, i) => { const k = i ?? matchOption(t, list.map((c) => c.name)); if (k < 0) return false; next(list[k]); return true; });
 }
-function closeSheets() { closeEntry(); closeCust(); closePad(); closeShops(); }
+function closeSheets() { closeEntry(); closeCust(); closePad(); closeShops(); closeHelp(); }
 /** Open WhatsApp. From a voice "haan" a browser may block the new tab; then the button does it. */
 function openWhatsApp(url) {
   if (isNative()) { location.href = url; return true; }
@@ -722,14 +726,78 @@ const SETTINGS = {
   short: ['Chhote jawab', (on) => { setPref('bolo.short', on ? '1' : '0'); $('#optShort').checked = on; }],
   auto: ['Apne aap save', (on) => { setPref('bolo.auto', on ? '1' : '0'); $('#optAuto').checked = on; }],
 };
+// Everything that can be said, by kind. The "Kya kya bol sakte hain?" page; /how has the same list.
+// ✋ = Bolo reads it back and waits for "haan".
 const HELP = [
-  ['🎙️ Hisaab', ['Ramesh ko 500 udhaar diya', 'Aaj 4500 ki bikri', 'Last wala hata do']],
-  ['📱 Screen', ['Khata kholo', 'Kal ki entry dikhao', 'Pichle mahine ka record dikhao', 'Wapas jao']],
-  ['🔍 Dhoondna', ['Sunita ko dhoondo', 'Sirf baaki wale dikhao', 'Purana baaki pehle dikhao']],
-  ['👤 Grahak', ['Naya grahak Raju', 'Imran ka naam Imran Khan karo', 'Rames ko Ramesh Patil mein jodo']],
-  ['🧾 Entry theek karna', ['Last entry UPI kar do', 'Last entry Imran ke naam karo', 'Hatai hui entry wapas lao']],
-  ['⚙️ Aur', ['Imran ko parchi bhejo', 'Dukaan badlo', 'Ghar ka khata kholo', 'Lagataar sunna chalu karo']],
+  ['✍️ Hisaab likhna', [
+    ['📒', 'Udhaar diya', 'Kisi ne maal liya, paise baad mein dega', ['Sunita ko 300 udhaar diya ✋']],
+    ['🤝', 'Paise mile', 'Grahak ne udhaar chukaya', ['Sunita ne 200 Paytm kiye ✋', 'Imran se 100 mile cash ✋']],
+    ['💰', 'Bikri', 'Din ki bikri, cash aur UPI alag', ['Aaj 4500 ki bikri, 3000 cash 1500 PhonePe ✋']],
+    ['📦', 'Maal kharida', 'Dukaan ke liye samaan', ['Tamatar 3 crate 1200 ✋']],
+    ['🧾', 'Kharcha', 'Chai, bijli, helper...', ['Chai 20 kharcha ✋']],
+    ['➕', 'Kai entries ek saath', '', ['Sunita ko 100 udhaar, Imran ne 50 diye aur chai 20 kharcha ✋']],
+  ]],
+  ['🧮 Galla', [
+    ['🌅', 'Subah ka cash', '', ['Subah galle mein 2000 the']],
+    ['📤', 'Nikala ya dala', 'Bikri ya kharcha nahi ginta', ['Galle se 500 nikale ✋', 'Galle mein 1000 dale ✋']],
+    ['🧮', 'Gin kar milana', 'Batata hai kitna kam ya zyada hai', ['Galle mein 3150 hain', 'Galle mein kitna cash hona chahiye?']],
+  ]],
+  ['❓ Sawaal', [
+    ['📊', 'Bikri aur kharcha', '', ['Aaj kitni bikri hui?', 'Is mahine kitna kharcha hua?', 'Aaj UPI pe kitna aaya?']],
+    ['📒', 'Baaki', '', ['Kiska baaki hai?', 'Kiska 15 din se zyada baaki hai?', 'Sunita ka hisaab kya hai?', 'Kitne grahak hain?']],
+    ['🌙', 'Poore din ka haal', '', ['Aaj ka haal batao', 'Din ka hisaab']],
+  ]],
+  ['✏️ Galti theek karna', [
+    ['↩', 'Hatana, wapas lana', '', ['Last wala hata do', 'Hatai hui entry wapas lao ✋', 'Sunita wala 150 hata do ✋']],
+    ['✏️', 'Badalna', '', ['Sunita wali entry 100 nahi 150 thi ✋', 'Last entry UPI kar do ✋', 'Last entry Imran ke naam karo ✋']],
+  ]],
+  ['👤 Grahak', [
+    ['👤', 'Jodna, badalna, hatana', 'Mobile number likh kar ya contact se', ['Naya grahak Suresh ✋', 'Imran ka naam Imran Khan karo ✋', 'Imran ko Sunita mein jodo ✋', 'Sunita ka khata band karo ✋']],
+    ['📖', 'Khata dekhna', 'Khata khula ho toh "isko 50 udhaar diya" bhi chalta hai', ['Sunita ka hisaab dikhao']],
+  ]],
+  ['📲 WhatsApp aur backup', [
+    ['📲', 'Parchi, yaad dilana', 'Bhejne ka button WhatsApp mein aap dabate hain', ['Imran ko parchi bhejo ✋', 'Sunita ko yaad dilao ✋', 'Sabko yaad dilao']],
+    ['💾', 'Backup', '', ['Backup bhejo']],
+  ]],
+  ['📱 Screen aur dhoondna', [
+    ['📱', 'Kholna', '', ['Khata kholo', 'Kal ki entry dikhao', 'Pichle 7 din ki entry dikhao', 'Udhaar ki entry dikhao', 'Pichle mahine ka record dikhao', 'Wapas jao', 'Home par jao']],
+    ['🔍', 'Dhoondna, chhantna', '', ['Sunita ko dhoondo', 'Tamatar dhoondo', 'Sirf baaki wale dikhao', 'Purana baaki pehle dikhao', 'Naam se lagao']],
+  ]],
+  ['⚙️ Dukaan aur settings', [
+    ['🏪', 'Dukaan aur ghar', '', ['Ghar ka khata kholo', 'Dukaan ka khata kholo', 'Dukaan badlo', 'Nayi dukaan Gupta Store jodo ✋', 'Dukaan ka naam Sharma Store rakho ✋']],
+    ['⚙️', 'Settings', '', ['Lagataar sunna chalu karo', 'Chhote jawab band karo', 'Auto save chalu karo']],
+    ['🙋', 'Bolo ke baare mein', '', ['Bolo kya hai?', 'Aap kaun ho?', 'Aap kya karte ho?', 'Bolo kaise kaam karta hai?']],
+  ]],
 ];
+function openHelp() {
+  $('#help').innerHTML = '<div class="sheet-in"><div class="card-head"><b>💬 Kya kya bol sakte hain?</b><button class="x" data-act="help-close" aria-label="Band karo">✕</button></div>' +
+    '<p class="muted">Yeh udaharan hain, apne shabdon mein bhi bol sakte hain. ✋ matlab Bolo pehle poochhega, aap "haan" bolenge tabhi hoga. Kisi par tap karke likh sakte hain.</p>' +
+    HELP.map(([title, kinds]) => `<section class="helpset"><h3>${title}</h3>${kinds.map(([icon, name, note, list]) =>
+      `<div class="helpkind"><b>${icon} ${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}<div>${list.map((x) =>
+        `<button type="button" class="chip" data-act="help-say" data-say="${esc(x.replace(' ✋', ''))}">${esc(x)}</button>`).join('')}</div></div>`).join('')}</section>`).join('') +
+    '<p class="muted">Sirf button se: mic chalu karna, mobile number, backup wapas lana, dukaan hatana, aur poora khata mitana.</p></div>';
+  $('#help').classList.remove('hidden');
+  $('#help .sheet-in').scrollTop = 0;
+}
+function closeHelp() { $('#help').classList.add('hidden'); }
+
+/** "Bolo kya hai?", "aap kaun ho?": a short answer about Bolo and this shop, at any moment. */
+function answerWho() {
+  const ghar = ui.book === 'ghar';
+  const n = store.customers().length, due = store.dues().reduce((a, c) => a + c.balance, 0);
+  const text = ghar
+    ? 'Main Bolo hoon, aapke ghar ka bolne wala hisaab. Aap boliye, main kharcha aur aamdani likhta hoon, aur batata hoon paisa kahan gaya.'
+    : `Main Bolo hoon, ${store.state.shopName} ka bolne wala khata. Aap boliye, main udhaar, jama, bikri, kharcha aur galla likhta hoon, aur batata hoon kiska kitna baaki hai.` +
+      (n ? ` Abhi ${n} grahak hain${due > 0 ? `, aur ₹${R(due)} baaki hai` : ''}.` : '');
+  const all = text + (isNative() ? ' Sab kuch isi phone par rehta hai, bina internet ke.' : '');
+  const aloud = all.replace(/₹([\d,.]+)/g, '$1 rupaye');
+  // An entry is waiting: answer, then go back to it. Nothing is lost.
+  if (pending || ask) return say(`${aloud} Ab pehle wali baat: ${ask ? ask.q.text : 'sahi hai?'}`, { listen: true });
+  failures = 0;
+  setHeard(null);
+  showInfo('🙋', all, '<div class="cbtns"><button class="btn yes sm" data-act="help">💬 Kya kya bol sakte hain?</button><a class="btn sm opt" href="how/index.html">💡 How it works</a></div>');
+  return say(aloud);
+}
 
 function runCommand(c) {
   // A screen that opened needs no correcting; a change waiting for "haan", or a "nahi mila", does.
@@ -743,10 +811,8 @@ function runCommand(c) {
   const go = (tab, text) => { closeSheets(); setTab(tab); return say(text); };
   const none = (text) => { showInfo('🔍', text); return say(text); };
   switch (c.do) {
-    case 'help':
-      closeSheets(); setTab('home');
-      showInfo('💡', 'Aise boliye:', HELP.map(([h, list]) => `<h4>${h}</h4>${list.map((x) => `<p class="muted">“${esc(x)}”</p>`).join('')}`).join(''));
-      return say('Hisaab likhna, screen kholna, dhoondna, naam badalna, sab bolkar ho jata hai. Kuch udaharan screen par hain.');
+    case 'help': closeSheets(); openHelp(); return say('Udhaar, jama, bikri, kharcha, galla, grahak, sab bolkar. Poori list screen par hai.');
+    case 'who': return answerWho();
     case 'how': location.href = 'how/index.html'; return;
     case 'wipe': return none('Poora khata mitana bolkar nahi hota, taaki galti se na mite. Neeche ka button dabaiye.');
     case 'back': return say(globalThis.boloBack() ? 'Theek hai.' : 'Aap pehle se Bolo screen par hain.');
@@ -892,8 +958,17 @@ function entryFix(c, person) {
 
 /** Keep the mic and the card within reach: on a list or over a sheet they sit in the dock at the bottom. */
 let dockTimer;
+// The card and the "Maine suna" box belong to the screen (or open page) they came up on. Elsewhere they are out of
+// the way, and they are back when the shopkeeper returns: an entry waiting for "haan" is never lost.
+let cardPlace = null;
+const place = () => `${ui.tab}|${['cust', 'entry', 'shops', 'help'].find((id) => !$(`#${id}`).classList.contains('hidden')) || ''}`;
+const cardAway = () => cardPlace !== null && cardPlace !== place();
+function cardHere() { cardPlace = place(); dock(); }
 function dock() {
-  const away = ui.tab !== 'home' || ['cust', 'entry', 'shops'].some((id) => !$(`#${id}`).classList.contains('hidden'));
+  const gone = cardAway();
+  if (gone && !document.body.classList.contains('card-away')) { clearAuto(); $('#card .autonote')?.remove(); if (listening && (pending || ask)) listening.abort(); }
+  document.body.classList.toggle('card-away', gone);
+  const away = ui.tab !== 'home' || ['cust', 'entry', 'shops', 'help'].some((id) => !$(`#${id}`).classList.contains('hidden'));
   const on = away && $('#pad').classList.contains('hidden');
   $('#dock').classList.toggle('hidden', !on);
   document.body.classList.toggle('docked', on);
@@ -1777,6 +1852,8 @@ function setMic(state) {
 function setBusy(b, msg = 'Samajh raha hoon…') { for (const m of [$('#mic'), $('#mic2')]) m.classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
 
 async function startListening() {
+  // The mic pressed on another screen while a card waits: show the card here first, so a "haan" never saves something unseen.
+  if (pending || ask) cardHere();
   if (listening) {
     // A tap while hands-free means "stop listening for now".
     if (handsFree) { setHandsFree(false); $('#hint').textContent = 'Lagataar sunna band. Mic dabakar boliye.'; return; }
@@ -1872,6 +1949,7 @@ function renderCard(html, scroll = true) {
   if (!html) { card.classList.add('hidden'); card.innerHTML = ''; return; }
   card.innerHTML = html;
   card.classList.remove('hidden');
+  cardHere();
   if (scroll) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -1987,9 +2065,9 @@ globalThis.addEventListener?.('popstate', (ev) => setTab(ev.state?.tab || 'home'
 // Android's back button (MainActivity asks here first): close the sheet on top, else go back to the
 // 🎙️ Bolo screen. false = nothing to close, so Android does its usual thing.
 globalThis.boloBack = () => {
-  if (pending || ask) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
-  const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops };
-  for (const id of ['entry', 'cust', 'pad', 'shops']) {
+  if ((pending || ask) && !cardAway()) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
+  const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops, help: closeHelp };
+  for (const id of ['entry', 'cust', 'pad', 'shops', 'help']) {
     if (!$(`#${id}`).classList.contains('hidden')) { closers[id](); renderAll(); return true; }
   }
   if (ui.tab !== 'home') { setTab('home'); return true; }
@@ -2004,6 +2082,7 @@ function renderPanel() {
   const home = ui.tab === 'home';
   $('#home').classList.toggle('hidden', !home);
   $('#screen').classList.toggle('hidden', home);
+  dock(); // the observer sees home <-> list, not one list to another
   if (home) return;
   const p = $('#screen');
   if (ui.tab === 'khata') p.innerHTML = khataScreen();
@@ -2339,7 +2418,7 @@ function bind() {
   }
   // The dock shows the mic, the card and what Bolo heard or said whenever the home screen isn't in view.
   const docker = new MutationObserver(dock);
-  for (const id of ['home', 'cust', 'entry', 'shops', 'pad']) docker.observe($(`#${id}`), { attributes: true, attributeFilter: ['class'] });
+  for (const id of ['home', 'cust', 'entry', 'shops', 'pad', 'help']) docker.observe($(`#${id}`), { attributes: true, attributeFilter: ['class'] });
   // With a card up, the card has Bolo's words, so the dock shows what was heard; otherwise Bolo's reply.
   const talk = new MutationObserver(() => { const heard = $('#live').textContent; dockSays((!$('#card').classList.contains('hidden') || listening) && heard ? heard : $('#hint').textContent); });
   for (const id of ['hint', 'live']) talk.observe($(`#${id}`), { childList: true, characterData: true, subtree: true });
@@ -2393,6 +2472,15 @@ function bind() {
     else if (act === 'heard-close') { if (heard) { heard.edit = false; renderHeard(); } }
     else if (act === 'heard-alt') resubmit(heard?.alts[Number(a.dataset.i)]);
     else if (act === 'pad') openPad();
+    else if (act === 'help') openHelp();
+    else if (act === 'help-close') closeHelp();
+    else if (act === 'help-say') {
+      // Into the box, not run at once: the examples have made-up names and amounts.
+      closeSheets(); setTab('home');
+      $('#typeInput').value = a.dataset.say;
+      $('#typeForm').scrollIntoView({ block: 'center' });
+      toast('Naam ya rakam badal kar ➤ dabaiye, ya mic se boliye');
+    }
     else if (act.startsWith('edit-')) editField(act.slice(5));
     else if (act === 'mode' && pending) { pending.mode = a.dataset.mode; pending.modeDefaulted = false; renderConfirm(); }
     else if (act === 'intent' && pending) { pending.intent = a.dataset.intent; if (pending.intent !== 'purchase' && pending.intent !== 'expense') pending.category = pending.intent === 'income' ? 'Aamdani' : null; renderConfirm(); }
@@ -2488,6 +2576,7 @@ function bind() {
   window.addEventListener('online', () => $('#netPill').classList.add('hidden'));
   window.addEventListener('offline', () => $('#netPill').classList.remove('hidden'));
   if (!navigator.onLine) $('#netPill').classList.remove('hidden');
+  $('#help').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) closeHelp(); });
   $('#cust').addEventListener('click', onCustClick);
   $('#shops').addEventListener('click', onShopsClick);
   $('#shops').addEventListener('submit', onShopsSubmit);
@@ -2499,7 +2588,7 @@ function bind() {
   document.addEventListener('keydown', (ev) => {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); }
   });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (ent) closeEntry(); else if (cust) closeCust(); else { closePad(); cancelAll(); } } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (!$('#help').classList.contains('hidden')) closeHelp(); else if (ent) closeEntry(); else if (cust) closeCust(); else { closePad(); cancelAll(); } } });
 }
 
 bind();
