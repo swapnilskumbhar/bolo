@@ -92,3 +92,15 @@ test('no money sentence is ever taken for an app command', () => {
   for (const c of goldCases().filter(money)) check(c.sentence, CUSTOMERS);
   for (const [i, c] of build().cases.filter(money).entries()) if (i % 10 === 0) check(c.sentence, CUSTOMERS);
 });
+
+test('"home page par jao", as the phone writes it', () => {
+  for (const t of ['होम पेज पर जाएं', 'होम पेज पर जाओ', 'होमपेज पर जाओ', 'home page pe jao']) assert.deepEqual(readCommand(t, { customers: [], book: 'dukaan', tab: 'khata' }), { do: 'screen', tab: 'home' }, t);
+});
+
+test('"main kya bol sakta hoon", "kaunse actions hain": opens the list of what can be said', () => {
+  const ctx = { customers: [{ id: 'c1', name: 'Sunita' }], shops: [], book: 'dukaan', tab: 'home' };
+  for (const t of ['Mai kya bol sakta hu', 'Mai kya kar sakta hu', 'Konse actions hai', 'मैं क्या बोल सकता हूं', 'मैं क्या कर सकता हूँ', 'मैं यहाँ क्या कर सकता हूं', 'कौन सी एक्शन है',
+    'कौन कौन से एक्शन है', 'क्या क्या एक्शन हैं', 'ऐक्शन दिखाओ', 'कौन सी कमान है', 'मुझे क्या बोलना है', 'मैं क्या बोल सकता हूं था', 'मैं क्या बोल सकता हूं आगे', 'मैं क्या बोल सकता हूं है']) assert.deepEqual(readCommand(t, ctx), { do: 'help' }, t);
+  for (const t of ['Sunita kya kar sakti hai', 'Sunita ko kya bola', 'kya kharcha hua', 'aaj kya kiya', 'kaun sa grahak hai', 'kamaan 200 ki li', 'Sunita ko 300 udhaar diya']) assert.notDeepEqual(readCommand(t, ctx), { do: 'help' }, t);
+  for (const t of ['aap kaun ho', 'आप कौन हैं वह']) assert.deepEqual(readCommand(t, ctx), { do: 'who' }, t);
+});

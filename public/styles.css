@@ -267,3 +267,14 @@ body.card-away #heard, body.card-away #card { display: none; } /* they belong to
 .helpkind small { display: block; color: var(--muted); margin-top: 1px; }
 .helpkind div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .helpkind .chip { white-space: normal; text-align: left; }
+
+/* The parchi on screen, as it will be shared. Above the other sheets. */
+#parchi { z-index: 25; }
+.parchi-pic canvas { display: block; width: 100%; max-height: 64vh; object-fit: contain; margin: 10px 0 14px; border: 1px solid #d9e2de; border-radius: 12px; }
+
+/* Bolo AI: who understood this sentence, the phone or the AI. */
+.by { margin-top: 8px; padding: 8px 12px; border-radius: 12px; font-weight: 700; background: var(--brand-soft); color: var(--brand); }
+.by.ai { background: #ede9fe; color: #5b21b6; }
+.by.wait { animation: bywait 1s ease-in-out infinite alternate; }
+@keyframes bywait { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .by.wait { animation: none; } }

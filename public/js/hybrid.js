@@ -62,6 +62,24 @@ export function needsAI(r) {
   return r.intent === 'unclear' || !!r.question;
 }
 
+const RATE_NUM = /^(?:\d+|[०-९]+|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau|das|barah|pandrah|bees|pachees|tees|chalis|chaalis|pachas|pachaas|saath|sattar|assi|nabbe|sau|एक|दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|दस|बारह|पंद्रह|पन्द्रह|बीस|पच्चीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ)$/i;
+const RUPEE = /^(?:rupaye|rupay|rupees|rs|रुपये|रुपए|रुपया|रूपये)$/i;
+const UNIT = /^(?:kilo|kg|litre|liter|darjan|dozen|packet|piece|किलो|लीटर|दर्जन|पैकेट|पीस)$/i;
+/** A price for each ("50 ke do", "saath rupaye kilo", "saat rupaye ka ek", "bees bees ke chaar"): the total must be worked out. */
+export function needsMath(text) {
+  const w = String(text || '').replace(/[,.।]/g, ' ').split(/\s+/).filter(Boolean);
+  return w.some((x, i) => {
+    if (!RATE_NUM.test(x)) return false;
+    const twice = w[i + 1] === x;
+    let k = i + (twice ? 2 : 1);
+    const rupee = RUPEE.test(w[k] || '');
+    if (rupee) k++;
+    if (rupee && UNIT.test(w[k] || '')) return true;
+    if (!/^(?:ke|ka|ki|wale|wala|के|का|की|वाले|वाला)$/i.test(w[k] || '')) return false;
+    return twice || (RATE_NUM.test(w[k + 1] || '') && !/^(?:sau|सौ)$/i.test(w[k + 1]));
+  });
+}
+
 /** Sure enough to save by itself after a short countdown (when the user has turned that on). */
 export function isSure(e) {
   if (!e || e.source === 'ai' || e.bigCheck || e.candidates?.length || e.person?.isNew) return false;

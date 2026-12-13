@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../public/js/parser.js';
-import { needsCloud, needsAI, isSure, score, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats, soundsLikeCustomer } from '../public/js/hybrid.js';
+import { needsCloud, needsAI, needsMath, isSure, score, takeCloudCredit, cloudCreditLeft, recordCloudResult, cloudStats, soundsLikeCustomer } from '../public/js/hybrid.js';
 import { trimSilence, wavBytes } from '../public/js/speech.js';
 import { makeStt, makeTts, makeBudget, makeCache, estimateCost } from '../lib/voice.js';
 
@@ -145,4 +145,9 @@ test('silence is cut before paying for audio', () => {
   const wav = wavBytes(out, rate);
   assert.equal(String.fromCharCode(...wav.slice(0, 4)), 'RIFF');
   assert.equal(wav.length, 44 + out.length * 2);
+});
+
+test('needsMath: a price for each, not a total', () => {
+  for (const t of ['सुनीता को पाँच किलो चावल उधार दिए साठ रुपये किलो', 'सुनीता ने पचास के दो और तीस के तीन पैकेट उधार लिए', 'सुनीता ने एक दर्जन अंडे उधार लिए सात रुपये का एक', 'सुनीता ने बीस बीस के चार पैकेट उधार लिए', 'Sunita ko 5 kilo chawal udhaar, 60 rupaye kilo']) assert.equal(needsMath(t), true, t);
+  for (const t of ['सुनीता को तीन सौ उधार दिया', 'आज तीन हजार की बिक्री हुई', 'Sunita ko 2 kilo chawal 350 udhaar diya', 'चाय के दो सौ रुपये', 'सुनीता ने दो सौ रुपये दिए', 'पेट्रोल डेढ़ हजार', 'गल्ले में चार हजार रुपये कैश है', 'Aaj 4500 ki bikri, 3000 cash 1500 PhonePe']) assert.equal(needsMath(t), false, t);
 });

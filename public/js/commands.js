@@ -76,9 +76,17 @@ matchCustomers.exact = (words, customers) => {
  */
 const SELF = W('bolo bolon aap ap tum tu yeh ye yah app aap ka apka aapka aapke tumhara apne apni khud hai hain ho ki ke ka baare bare mein men me what is whats who are you hu ar yu vhat ij व्हाट इज हू आर यू');
 const ASKS = W('kaun kon kya karte karta karti karna kaam kam naam nam batao bata bataiye');
+const HELP_ASK = /^((bolo|main|mai|men|me|ham|hum|mujhe|hamen|yahan|yaha|ismen|isme|is|ap|app|par|pe|aur) )*kya (kya )?(bol|kar|puchh|puch|pooch|likh|bolna|karna) ?(sakta|sakti|sakte)? ?(hu|hun|hoon|hai|hain|he|ho)?$/;
+const HELP_LIST = /^((bolo|yahan|ismen|isme|is|ap|app|par|pe|men|me|mujhe|sab|sare|sabhi|aur) )*((kya|kaun|kon|kaunsa|kaunse|kaunsi|konsa|konse|konsi|si|se|sa) )*(ekshan|aikshan|action|actions|kamand|kaman|comand|comands|command|commands)( (hai|hain|he|ho|dikhao|batao|bataiye|bata|do))*$/;
+// The phone's recognizer often adds a stray word at the end: "aap kaun hain vah", "main kya bol sakta hoon tha".
+const STRAY = W('tha thi vah voh wo aage age bhi');
 function aboutBolo(w) {
+  w = [...w];
+  while (w.length > 2 && (STRAY.has(w.at(-1)) || (/^(hai|hain)$/.test(w.at(-1)) && /^(hai|hain|hun|hu|ho)$/.test(w.at(-2))))) w.pop();
   const s = w.join(' ');
   if (/^((bolo|bolon|ap|tum|yah|ye) )*(se )?kya kar (sakte|sakta|sakti) (ho|hain|hai)$/.test(s)) return { do: 'help' };
+  // "Main kya bol sakta hoon?", "mujhe kya bolna hai?", "kaunse actions hain?": the list of everything that can be said.
+  if (HELP_ASK.test(s) || HELP_LIST.test(s)) return { do: 'help' };
   if (!w.every((x) => SELF.has(x) || ASKS.has(x))) return null;
   const has = (re) => w.some((x) => re.test(x));
   if (has(/^(kaun|kon)$/)) return { do: 'who' };
@@ -171,6 +179,7 @@ export function readCommand(text, ctx = {}) {
   if (has(OFF) && only(OFF, DO, W('ise isko yeh ye'), GLUE)) return { do: 'back' };
   // "Home par jao" is often heard as "phone / khoon par jao".
   if (/^(home|hom|phone|phon|fon|khun|khoon|main|bolo) (par|pe|screen|page)( (par|pe))?( (jao|chalo|kholo|dikhao))?$/.test(w.join(' ')) || /^home?$/.test(w.join(' '))) return { do: 'screen', tab: 'home' };
+  if (/^(home ?page|hom ?pej|hom ?pez|homepej|homepage|home ?pej)( (par|pe))?( (jao|jaen|jaye|jaaye|jayen|jae|chalo|kholo|dikhao|le chalo))?$/.test(w.join(' '))) return { do: 'screen', tab: 'home' };
   if (has(W('home hom')) && has(W('jao screen')) && only(W('home hom jao screen'), OPEN, DO, GLUE)) return { do: 'screen', tab: 'home' };
   if (/^men (screen|page)/.test(w.join(' '))) return { do: 'screen', tab: 'home' }; // "main screen"
   if (only(W('aur aage zyada'), OPEN, DO) && has(W('aur aage')) && has(OPEN)) return { do: 'more' };

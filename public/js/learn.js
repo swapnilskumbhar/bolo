@@ -61,4 +61,7 @@ export function applyLearned(text, customers) {
 }
 
 /** "Naya grahak" as the on-device recognizer really wrote it: माया / मैया / महिला / मैं या / ना या ग्राहक. */
-export const fixHeard = (text) => String(text || '').replace(/^\s*(माया|मैया|महिला|नाया|मैं\s+या|में\s+या|ना\s+या)\s+(ग्राहक)(?=\s|$)/, 'नया $2');
+// "Mukesh ko parchi bhejo" comes out as "मुकेश को पर भेजा था" / "पर्ची बेचो". Only as the whole sentence, with no amount in it.
+export const fixHeard = (text) => String(text || '')
+  .replace(/^\s*(माया|मैया|महिला|नाया|मैं\s+या|में\s+या|ना\s+या)\s+(ग्राहक)(?=\s|$)/, 'नया $2')
+  .replace(/^(\s*\S+(?:\s+\S+)?\s+को)\s+(?:पर्ची|परची|पर|पर\s+अच्छी|पर\s+छी)\s+(?:भेजा|भेजो|भेजें|बेचा|बेचो|पेचों)(?:\s+(?:था|है|भी|दो))*\s*$/, '$1 पर्ची भेजो');

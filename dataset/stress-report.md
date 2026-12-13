@@ -1,6 +1,6 @@
 # Bolo stress set: results
 
-Run 2026-12-12 13:04, parser at 326b922 + local changes, stress.jsonl, 66.671 s.
+Run 2026-12-13 08:02, parser at 6b321cc, stress.jsonl, 67.324 s.
 
 An adversarial set built apart from `dataset/generate.js`: its own frames, names, number renderers and recognition-noise kinds, plus 1,500+ hand-written sentences. Labels are what the speaker meant; the parser was never run to make one. Score = the action and every labelled field match (or an `alsoOk` answer does).
 
@@ -780,10 +780,10 @@ Languages: hindi 20, hinglish 13, marathi 12, mixed 6, english 2
 | इमरानला यादीतून काढा | customer delete · Imran | not_understood |  |
 | Sunita ka naam badal ke Sunita Jadhav kar do | not_understood | app rename · Sunita · "Sunita Jadhav" | no voice rename in Bolo; must not delete or save money |
 | Pinky ka naam Priyanka kar do | not_understood | app rename · Pinky · "Priyanka" | rename |
-| Imran ka naam theek karo, Imran Shaikh likho | not_understood | app rename · Imran · "Imran Shaikh Likho" | rename |
+| Imran ka naam theek karo, Imran Shaikh likho | not_understood | app rename · Imran · "Imran Shaikh" | rename |
 | Gupta ji ka naam Rakesh Gupta kar do | not_understood | app rename · Gupta Ji · "Rakesh Gupta" | rename |
 | पिंकी का नाम बदल के प्रियंका कर दो | not_understood | app rename · Pinky · "Priyanka" | rename |
-| सुनीताचे नाव बदलून सुनीता जाधव करा | not_understood | app rename · Sunita · "Badlun Sunita Jadhav" | rename |
+| सुनीताचे नाव बदलून सुनीता जाधव करा | not_understood | app rename · Sunita · "Sunita Jadhav" | rename |
 | Murugan anna ko 400 udhaar | credit_given · ₹400 · Murugan | credit_given · ₹400 · Murugan Anna | anna = elder brother (Tamil) |
 | Selvi akka ko 250 udhaar diya | credit_given · ₹250 · Selvi | credit_given · ₹250 · Selvi Akka |  |
 | Jaspal paaji ko 500 udhaar | credit_given · ₹500 · Jaspal | credit_given · ₹500 · Jaspal Paaji | paaji = brother (Punjabi), not in the honorific list |

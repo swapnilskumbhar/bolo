@@ -1,8 +1,8 @@
 {
- "runAt": "2026-12-12T13:07:31.930Z",
- "commit": "326b922",
- "parserChanged": true,
- "seconds": 19.124,
+ "runAt": "2026-12-13T08:01:15.513Z",
+ "commit": "6b321cc",
+ "parserChanged": false,
+ "seconds": 19.443,
  "generatedFile": "bolo-dataset.jsonl",
  "scores": {
   "gold": {

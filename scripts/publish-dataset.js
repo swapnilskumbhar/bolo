@@ -8,6 +8,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const js = readFileSync(join(ROOT, 'docs', 'dataset-data.js'), 'utf8');
 const data = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1));
 const number = (x) => /\d{10}/.test(JSON.stringify(x).replace(/(\d)[ -](?=\d)/g, '$1'));
+const hard = JSON.parse(readFileSync(join(ROOT, 'dataset', 'stress-results.json'), 'utf8')); // npm run stress:bench
+data.hard = { runAt: hard.runAt, seconds: hard.seconds, ...hard.scores };
 const before = data.examples.length;
 data.examples = data.examples.filter((r) => !number(r));
 data.topFailures = data.topFailures.filter((r) => !number(r));

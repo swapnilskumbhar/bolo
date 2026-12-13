@@ -90,7 +90,8 @@
   const s = D.scores, sum = D.summary || {};
   const langs = ['hinglish', 'hindi', 'marathi', 'english'];
   const groups = Object.keys(D.generated.byGroup || {}).length;
-  const total = s.generated.n + s.gold.n + (s.real_voice.n || 0);
+  const H = D.hard; // the hard set's totals, added by scripts/publish-dataset.js
+  const total = s.generated.n + s.gold.n + (s.real_voice.n || 0) + (H ? H.all.n : 0);
 
   const card = (k, v, sub) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub || ''}</div></div>`;
   const bars = (obj, label, order) => {
@@ -127,7 +128,13 @@
 
   let html = '';
   html += `<div class="claim">Bolo is tested on <b>${fmt(total)}</b> sentences across <b>${groups}</b> situations, in Hinglish, Hindi, Marathi and Indian English.</div>`;
-  html += `<p class="muted">Last run ${esc((D.runAt || '').slice(0, 10))} on parser commit <code>${esc(D.commit || 'unknown')}</code>, all sentences scored in ${Math.round(D.seconds)} seconds. Scores are for the offline parser alone (no AI, no cloud).</p>`;
+  html += `<p class="muted">Last run ${esc((D.runAt || '').slice(0, 10))} on parser commit <code>${esc(D.commit || 'unknown')}</code>, ${H ? `our own ${fmt(s.generated.n + s.gold.n)}` : 'all'} sentences scored in ${Math.round(D.seconds)} seconds${H ? ` and the hard set in ${Math.round(H.seconds)}` : ''}. Scores are for the offline parser alone (no AI, no cloud).</p>`;
+  if (H) html += `<table><tr><th>Test set</th><th class="num">Sentences</th><th class="num">Right</th></tr>
+    <tr><td><b>Hard set.</b> Written by a separate AI agent that never saw Bolo's rules: ${fmt(H.hand.n)} one at a time, the rest from its own patterns. First blind run: 71.8%.</td><td class="num">${fmt(H.all.n)}</td><td class="num"><b>${H.all.pct}%</b></td></tr>
+    <tr><td><b>Generated set.</b> From our own sentence patterns (money ${fmt(s.generated_money.n)}, app commands ${fmt(s.generated_app.n)})</td><td class="num">${fmt(s.generated.n)}</td><td class="num"><b>${s.generated.pct}%</b></td></tr>
+    <tr><td><b>Gold set.</b> Written and checked one by one (money ${fmt(s.gold_money.n)}, app commands ${fmt(s.gold_app.n)})</td><td class="num">${fmt(s.gold.n)}</td><td class="num"><b>${s.gold.pct}%</b></td></tr>
+    <tr><td><b>Total</b></td><td class="num"><b>${fmt(total)}</b></td><td></td></tr></table>
+    <p class="muted">The "How it works" page says ${fmt(total - s.generated_app.n - s.gold_app.n)}: it counts money sentences only, and lists the ${fmt(s.generated_app.n + s.gold_app.n)} app commands separately. Everything below this table is about the generated and gold sets.</p>`;
   html += '<div class="cards">' +
     card('Hand-checked sentences', `${s.gold.pct}%`, `right on ${fmt(s.gold.ok)} of ${fmt(s.gold.n)} (gold set)`) +
     card('Generated sentences', `${s.generated.pct}%`, `right on ${fmt(s.generated.ok)} of ${fmt(s.generated.n)}`) +
@@ -168,7 +175,7 @@
   const ex = D.examples;
   const uniq = (k) => [...new Set(ex.map((r) => r[ix[k]]).filter(Boolean))].sort();
   const opt = (k, label, names) => `<select data-f="${k}"><option value="">${label}: all</option>${uniq(k).map((v) => `<option value="${esc(v)}">${esc((names && names[v]) || v)}</option>`).join('')}</select>`;
-  html += `<h2>Browse the sentences</h2><p class="muted">${fmt(ex.length)} examples: the whole gold set, an even sample of the generated set (every situation and language), and the latest real voice-log sentences. The full set is in <code>dataset/bolo-dataset.jsonl</code>.</p>`;
+  html += `<h2>Browse the sentences</h2><p class="muted">${fmt(ex.length)} examples: the whole gold set, an even sample of the generated set (every situation and language), and the latest real voice-log sentences. The full generated set is in <code>dataset/bolo-dataset.jsonl</code>.</p>`;
   html += `<div class="filters"><input type="search" id="q" placeholder="Search sentence or answer…" aria-label="Search">${opt('set', 'Set')}${opt('lang', 'Language', LANG_SHORT)}${opt('group', 'Situation', GROUP)}` +
     `<select data-f="noise"><option value="">Speech: all</option><option value="-">clean</option>${uniq('noise').map((v) => `<option value="${esc(v)}">${esc(NOISE[v] || v)}</option>`).join('')}</select>` +
     '<select data-f="ok"><option value="">Result: all</option><option value="1">right</option><option value="0">wrong</option></select></div>';

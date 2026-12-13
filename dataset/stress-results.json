@@ -1,9 +1,9 @@
 {
- "runAt": "2026-12-12T13:04:05.233Z",
- "commit": "326b922",
- "parserChanged": true,
+ "runAt": "2026-12-13T08:02:22.002Z",
+ "commit": "6b321cc",
+ "parserChanged": false,
  "file": "stress.jsonl",
- "seconds": 66.671,
+ "seconds": 67.324,
  "scores": {
   "all": {
    "n": 170871,
@@ -3257,7 +3257,7 @@
    "group": "customer_rename",
    "noise": null,
    "expected": "not_understood",
-   "got": "app rename · Imran · \"Imran Shaikh Likho\"",
+   "got": "app rename · Imran · \"Imran Shaikh\"",
    "note": "rename"
   },
   {
@@ -3281,7 +3281,7 @@
    "group": "customer_rename",
    "noise": null,
    "expected": "not_understood",
-   "got": "app rename · Sunita · \"Badlun Sunita Jadhav\"",
+   "got": "app rename · Sunita · \"Sunita Jadhav\"",
    "note": "rename"
   },
   {
