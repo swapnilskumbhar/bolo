@@ -70,6 +70,24 @@ matchCustomers.exact = (words, customers) => {
   return customers.filter((c) => { const k = c.name.trim().split(/\s+/).map(nameKey); return k.length === keys.length && k.every((x, i) => x === keys[i]); });
 };
 
+/**
+ * "Bolo kya hai?", "aap kaun ho?", "aap kya karte ho?": asking about Bolo itself. Every word must belong to such a
+ * question, so "Sunita kaun hai" or "aap ne kya likha" are left alone. Read before "bolo" is dropped as a filler.
+ */
+const SELF = W('bolo bolon aap ap tum tu yeh ye yah app aap ka apka aapka aapke tumhara apne apni khud hai hain ho ki ke ka baare bare mein men me what is whats who are you hu ar yu vhat ij व्हाट इज हू आर यू');
+const ASKS = W('kaun kon kya karte karta karti karna kaam kam naam nam batao bata bataiye');
+function aboutBolo(w) {
+  const s = w.join(' ');
+  if (/^((bolo|bolon|ap|tum|yah|ye) )*(se )?kya kar (sakte|sakta|sakti) (ho|hain|hai)$/.test(s)) return { do: 'help' };
+  if (!w.every((x) => SELF.has(x) || ASKS.has(x))) return null;
+  const has = (re) => w.some((x) => re.test(x));
+  if (has(/^(kaun|kon)$/)) return { do: 'who' };
+  if (has(/^kya$/) && (has(/^(karte|karta|karti|kam|nam)$/) || has(/^(bolo|bolon|yah|ye|ap|tum)$/)) && w.length >= 3) return { do: 'who' };
+  if (has(/^bare$/) && has(/^(batao|bata|bataiye)$/)) return { do: 'who' };
+  if (/^(vhat|what) (ij|is) bolo$|^(who|vho|hu|hau) (are|ar) (you|yu)$/.test(s)) return { do: 'who' };
+  return null;
+}
+
 /** "iska naam badlo", "isko 500 udhaar": while a customer's page is open, "this one" is that customer. */
 export function withOpenCustomer(text, name) {
   if (!name) return text;
@@ -89,6 +107,7 @@ export function readCommand(text, ctx = {}) {
   const toks = normalize(text).tokens.filter((t) => t.type === 'word');
   // "खोला" ("kholo", misheard) is cut into "kho" + "la" by the parser's Marathi suffix rule.
   for (let i = toks.length - 2; i >= 0; i--) if (toks[i].c === 'kho' && toks[i + 1].c === 'la') toks.splice(i, 2, { ...toks[i], raw: 'khola', c: 'khola' });
+  if (toks.length <= 9) { const about = aboutBolo(toks.map((t) => t.c)); if (about) return about; }
   for (const t of toks) t.c = ALIAS.get(t.c) || t.c;
   while (toks.length > 1 && FILLER.has(toks[0].c) && !matchCustomers([toks[0].c], customers).length) toks.shift();
   while (toks.length > 1 && FILLER.has(toks[toks.length - 1].c)) toks.pop();

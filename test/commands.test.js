@@ -60,6 +60,13 @@ test('"hata" or "delete" in a sentence never deletes the wrong thing', () => {
   assert.equal(cmd('theek hai'), null);
 });
 
+test('questions about Bolo itself, at any time', () => {
+  for (const t of ['बोलो क्या है', 'आप कौन हो', 'कौन हो', 'आप क्या करते हैं', 'क्या करते हो', 'बोलो क्या करता है', 'यह क्या करता है', 'यह क्या है', 'अपने बारे में बताओ', 'आपका नाम क्या है',
+    'What is Bolo?', 'Who are you', 'Aap kaun ho?', 'aap kya karte ho']) is(t, { do: 'who' });
+  is('आप क्या कर सकते हो', { do: 'help' });
+  for (const t of ['Sunita kaun hai', 'kaun baaki hai', 'kya hua', 'Bolo Sunita ko 500 udhaar', 'haan', 'kya hai', 'Mukesh ka hisaab kya hai']) assert.notEqual(cmd(t)?.do, 'who', t);
+});
+
 test('titles and words said around a command', () => {
   is('haan khata kholo', { do: 'khata' });
   is('Sunita didi ko dhoondo', { do: 'search', q: 'sunita', where: 'khata' });
