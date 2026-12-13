@@ -104,3 +104,7 @@ test('"main kya bol sakta hoon", "kaunse actions hain": opens the list of what c
   for (const t of ['Sunita kya kar sakti hai', 'Sunita ko kya bola', 'kya kharcha hua', 'aaj kya kiya', 'kaun sa grahak hai', 'kamaan 200 ki li', 'Sunita ko 300 udhaar diya']) assert.notDeepEqual(readCommand(t, ctx), { do: 'help' }, t);
   for (const t of ['aap kaun ho', 'आप कौन हैं वह']) assert.deepEqual(readCommand(t, ctx), { do: 'who' }, t);
 });
+
+test('"naam badalkar Mukesh Jadhav karo": "badalkar" is not part of the name', () => {
+  assert.equal(readCommand('मुकेश का नाम बदलकर मुकेश जाधव करो', { customers: [{ id: '1', name: 'Mukesh' }], shops: [], book: 'dukaan', tab: 'home' }).name, 'Mukesh Jadhav');
+});

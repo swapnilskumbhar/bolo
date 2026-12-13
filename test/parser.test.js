@@ -411,3 +411,12 @@ test('aamdani at home: an entry with an amount, a question about income without 
   const q = parse('इस महीने की आमदनी कितनी है', { mode: 'ghar', customers: [] });
   assert.equal(q.query.type, 'income'); assert.equal(q.query.period, 'month');
 });
+
+test('"is mahine ka kharcha", "aaj ki bikri", "saat din ka kharcha dikhao": questions, not entries', () => {
+  const q = (t, mode) => parse(t, { mode, customers: [] });
+  for (const t of ['इस महीने का खर्चा', 'इस महीने का खर्चा थी']) { const r = q(t, 'ghar'); assert.equal(r.query?.type, 'spend', t); assert.equal(r.query.period, 'month', t); }
+  assert.equal(q('आज की बिक्री', 'dukaan').query?.type, 'today');
+  assert.equal(q('सात दिन का खर्चा दिखाओ', 'ghar').query?.period, 'week');
+  for (const [t, n] of [['aaj ka kharcha 500', 500], ['आज की बिक्री तीन हजार', 3000]]) { const r = q(t, 'dukaan'); assert.notEqual(r.intent, 'query', t); assert.equal(r.amount, n, t); }
+  assert.equal(q('इंटरेस्ट दो लाख रुपए आ गया', 'ghar').intent, 'income');
+});
