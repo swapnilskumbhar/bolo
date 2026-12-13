@@ -206,7 +206,7 @@ const CORRECTION = L('sorry sori matlab galat actually balki mean');
 const NEG = L('nahi nahin nai na no nako');
 // Household income (Ghar mode): "salary aayi 50000", "tankhwah mili".
 const SALARY = L('salary salari sailri sailree selri selary saileri tankhwah tankhwa tankha tanka pagar pagaar vetan सैलरी तनख्वाह पगार वेतन');
-const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest aamdani amdani amdni आमदनी बोनस credited')]);
+const INCOME = new Set([...SALARY, ...L('income kamai bonus incentive byaj interest intrest intarest aamdani amdani amdni आमदनी बोनस credited')]);
 // Money that comes home on its own: rent from a tenant, pension, freelance pay, FD interest.
 const HOME_INCOME = L('kiraya kiraye kiraaya kirae kiraya rent bhada bhade bhadyache bhadyacha pension penshan pension freelance fd byaj vyaj dividend refund cashback ' +
   'किराया किराए किराये भाड्याचे भाडे पेंशन पेन्शन फ्रीलांस ब्याज व्याज');
@@ -1121,12 +1121,12 @@ export function parse(text, ctx = {}) {
     return (at >= anyMention.idx && at < anyMention.idx + anyMention.span) || DETAIL.has(t.c) || ABOUT.has(t.c) || HONORIFIC.has(t.c) || FILLER.has(t.c);
   });
   // "Is mahine ka hisaab", "aaj ka hisaab": a question with no "kitna" or "batao". Only today, yesterday, this week or this month.
-  const aboutPeriod = noAmount && !anyMention && /^(?:mera |apna |pura |poora )?(?:aaj|aj|kal|is (?:mahine|mahina|month|hafte|hafta|week)) (?:ka|ki|ke) (?:pura |poora |sara |total )?(?:hisab|hisaab|hisob|hishob)(?: (?:kya )?(?:hai|he))?$/.test(words.filter((t) => !FILLER.has(t.c)).map((t) => t.c).join(' '));
+  const aboutPeriod = noAmount && !anyMention && /^(?:mera |apna |pura |poora )?(?:aaj|aj|kal|is (?:mahine|mahina|month|hafte|hafta|week)) (?:ka|ki|ke) (?:pura |poora |sara |total )?(?:hisab|hisaab|hisob|hishob|kharcha|kharch|bikri|amdni|amdani|aamdani)(?: (?:kya |kitna |kitni )?(?:hai|he|tha|thi|dikha|dekha|dikhao|batao))?$/.test(words.filter((t) => !FILLER.has(t.c)).map((t) => t.c).join(' '));
   const queryish = aboutPerson || aboutPeriod || has(QUERY) || (has(REPORT) && !loanGiven) || (has(BRIEF) && !chatter) || (hasQ && amountsAll.length === 0);
   if (queryish) {
     result.intent = 'query';
     const days = nums.find((t) => t.kind === 'days');
-    const period = has(P_MONTH) ? 'month' : has(P_YESTERDAY) ? 'yesterday' : has(P_WEEK) ? 'week' : 'today';
+    const period = has(P_MONTH) ? 'month' : /\b(sat|saat|7) din\b/.test(S) ? 'week' : has(P_YESTERDAY) ? 'yesterday' : has(P_WEEK) ? 'week' : 'today';
     let type;
     const cat = words.map((t) => CATEGORY.get(t.c)).find(Boolean) ||
       (words.some((t) => ['khane', 'khana', 'food', 'khaane'].includes(t.c)) ? 'Food' : null);

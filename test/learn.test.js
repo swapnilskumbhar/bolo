@@ -48,6 +48,11 @@ test('questions and commands heard right but not understood before', () => {
 });
 
 test('"parchi bhejo" as the phone writes it', () => {
-  for (const t of ['मुकेश को पर भेजा था', 'जय को पर्ची बेचो', 'जय को पर्ची बेचा', 'मुकेश को पर अच्छी पेचों भी', 'रमेश पाटिल को पर भेजा']) assert.match(fixHeard(t), /^\S+( \S+)? को पर्ची भेजो$/, t);
+  for (const t of ['मुकेश को पर भेजा था', 'जय को पर्ची बेचो', 'जय को पर्ची बेचा', 'मुकेश को पर अच्छी पेचों भी', 'रमेश पाटिल को पर भेजा', 'सुनीता को पर चेक भेज दो', 'सुनीता को पर बेच दो']) assert.match(fixHeard(t), /^\S+( \S+)? को पर्ची भेजो$/, t);
   for (const t of ['मुकेश को दो सौ भेजा', 'मुकेश को पैसे भेजा था', 'मुकेश को दो सौ रुपये पर भेजा', 'पेट्रोल पर दो सौ', 'मुकेश को माल बेचा']) assert.equal(fixHeard(t), t);
+});
+
+test('"hisaab" heard as "hissa"', () => {
+  assert.equal(fixHeard('मुकेश का हिस्सा था'), 'मुकेश का हिसाब बताओ');
+  assert.equal(fixHeard('मुकेश का हिस्सा पाँच सौ'), 'मुकेश का हिस्सा पाँच सौ');
 });
