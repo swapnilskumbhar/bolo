@@ -68,6 +68,7 @@ async function say(text, { listen = false, cloud = 'auto' } = {}) {
   await speak(text, ui.lang, { cloud: ai.tts ? cloud : 'never' });
 
   // iPhone Safari only listens reliably after a tap, so there we wait for the mic button or Haan/Nahi.
+  if (cardAway() && (pending || ask)) return; // moved to another screen: don't listen for an answer to a hidden card
   if (typing()) return; // the box was opened while Bolo was still talking
   if (listen && lastViaVoice && canListen() && (navigator.onLine || isNative()) && !isIOS()) startListening();
   else keepListening();
@@ -106,6 +107,7 @@ function learnFrom(fix, personId) {
 }
 function setHeard(text, alts = [], logId = null) {
   heard = text ? { text, alts: [...new Set(alts)].filter((a) => a && a !== text).slice(0, 3), logId, edit: false } : null;
+  if (heard) cardHere();
   renderHeard();
 }
 function renderHeard() {
@@ -218,6 +220,7 @@ async function handleText(raw, viaVoice, alts = [], recording = null, source = n
   if (!text) return;
   alts = alts.map(known);
   lastViaVoice = viaVoice;
+  if (pending || ask) cardHere(); // never act on a card that is out of sight
   // A yes/no reply: if Chrome's first guess isn't one, another guess may be ("haan" heard as "han ji").
   if ((pending || ask) && !yesNo(text).answer) text = alts.find((a) => yesNo(a).answer) || text;
   // Still not a yes/no while Bolo waits for one: let the cloud hear the same audio.
@@ -892,7 +895,16 @@ function entryFix(c, person) {
 
 /** Keep the mic and the card within reach: on a list or over a sheet they sit in the dock at the bottom. */
 let dockTimer;
+// The card and the "Maine suna" box belong to the screen (or open page) they came up on. Elsewhere they are out of
+// the way, and they are back when the shopkeeper returns: an entry waiting for "haan" is never lost.
+let cardPlace = null;
+const place = () => `${ui.tab}|${['cust', 'entry', 'shops'].find((id) => !$(`#${id}`).classList.contains('hidden')) || ''}`;
+const cardAway = () => cardPlace !== null && cardPlace !== place();
+function cardHere() { cardPlace = place(); dock(); }
 function dock() {
+  const gone = cardAway();
+  if (gone && !document.body.classList.contains('card-away')) { clearAuto(); $('#card .autonote')?.remove(); if (listening && (pending || ask)) listening.abort(); }
+  document.body.classList.toggle('card-away', gone);
   const away = ui.tab !== 'home' || ['cust', 'entry', 'shops'].some((id) => !$(`#${id}`).classList.contains('hidden'));
   const on = away && $('#pad').classList.contains('hidden');
   $('#dock').classList.toggle('hidden', !on);
@@ -1777,6 +1789,8 @@ function setMic(state) {
 function setBusy(b, msg = 'Samajh raha hoon…') { for (const m of [$('#mic'), $('#mic2')]) m.classList.toggle('busy', b); if (b) $('#hint').textContent = msg; }
 
 async function startListening() {
+  // The mic pressed on another screen while a card waits: show the card here first, so a "haan" never saves something unseen.
+  if (pending || ask) cardHere();
   if (listening) {
     // A tap while hands-free means "stop listening for now".
     if (handsFree) { setHandsFree(false); $('#hint').textContent = 'Lagataar sunna band. Mic dabakar boliye.'; return; }
@@ -1872,6 +1886,7 @@ function renderCard(html, scroll = true) {
   if (!html) { card.classList.add('hidden'); card.innerHTML = ''; return; }
   card.innerHTML = html;
   card.classList.remove('hidden');
+  cardHere();
   if (scroll) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -1987,7 +2002,7 @@ globalThis.addEventListener?.('popstate', (ev) => setTab(ev.state?.tab || 'home'
 // Android's back button (MainActivity asks here first): close the sheet on top, else go back to the
 // 🎙️ Bolo screen. false = nothing to close, so Android does its usual thing.
 globalThis.boloBack = () => {
-  if (pending || ask) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
+  if ((pending || ask) && !cardAway()) { stopSpeaking(); listening?.abort(); cancelAll(); return true; }
   const closers = { entry: closeEntry, cust: closeCust, pad: closePad, shops: closeShops };
   for (const id of ['entry', 'cust', 'pad', 'shops']) {
     if (!$(`#${id}`).classList.contains('hidden')) { closers[id](); renderAll(); return true; }
@@ -2004,6 +2019,7 @@ function renderPanel() {
   const home = ui.tab === 'home';
   $('#home').classList.toggle('hidden', !home);
   $('#screen').classList.toggle('hidden', home);
+  dock(); // the observer sees home <-> list, not one list to another
   if (home) return;
   const p = $('#screen');
   if (ui.tab === 'khata') p.innerHTML = khataScreen();

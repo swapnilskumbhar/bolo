@@ -257,3 +257,5 @@ body.has-heard .docktext { display: none; } /* the same words are already in the
 
 .toprow { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .toprow a { text-decoration: none; }
 .heardas .chip { margin: 2px; }
+
+body.card-away #heard, body.card-away #card { display: none; } /* they belong to another screen (app.js, cardPlace) */
